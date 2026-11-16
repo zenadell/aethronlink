@@ -87,7 +87,7 @@ export function NewLinkForm({ initialSlug = "" }: { initialSlug?: string }) {
       </form>
 
       <aside className="lg:sticky lg:top-10 lg:self-start">
-        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">What your buyer sees</p>
+        <p className="mb-3 text-[13px] font-medium text-muted">What your buyer sees</p>
         <PhonePreview name={title || "Your business"} message={msg} ok={!!ps?.ok} pretty={ps?.pretty} />
       </aside>
     </div>
@@ -96,18 +96,18 @@ export function NewLinkForm({ initialSlug = "" }: { initialSlug?: string }) {
 
 export function PhonePreview({ name, message, ok, pretty }: { name: string; message: string; ok?: boolean; pretty?: string }) {
   return (
-    <div className="mx-auto w-full max-w-[320px] rounded-[38px] border border-white/15 bg-gradient-to-b from-[#1a2220] to-[#0b100e] p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,.9),0_0_80px_-30px_rgba(52,211,153,.4)]">
-      <div className="overflow-hidden rounded-[30px] bg-[#0b1411]">
-        <div className="flex items-center gap-2.5 border-b border-white/5 bg-[#101a17] px-4 pb-3 pt-6 text-ink">
-          <div className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-signal to-brand text-sm font-bold text-canvas">{name.charAt(0).toUpperCase()}</div>
+    <div className="mx-auto w-full max-w-[320px] rounded-[44px] bg-gradient-to-b from-[#e6e6ea] via-[#cfcfd4] to-[#b8b8be] p-[9px] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_40px_80px_-30px_rgba(0,0,0,.35)]">
+      <div className="overflow-hidden rounded-[36px] bg-[#f6f6f8]">
+        <div className="flex items-center gap-2.5 border-b border-black/[.06] bg-white px-4 pb-3 pt-7 text-ink">
+          <div className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-sm font-semibold text-white">{name.charAt(0).toUpperCase()}</div>
           <div className="min-w-0"><p className="truncate text-[13.5px] font-medium">{name}</p><p className="text-[11px] text-brand">{ok ? pretty : "your number"}</p></div>
         </div>
         <div className="flex h-[300px] flex-col justify-end gap-2 p-3">
-          <div className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-white/[.06] bg-[#16231f] px-3 py-2 text-[13px] text-ink">
+          <div className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-[6px] bg-[#dcf5e7] px-3 py-2 text-[13px] text-ink">
             {message.trim() || "Hi!"}
-            {"\n\n"}<span className="font-mono text-[11.5px] text-signal">(ref IG-K7Q2)</span>
+            {"\n\n"}<span className="font-mono text-[11.5px] text-brand-ink">(ref IG-K7Q2)</span>
           </div>
-          <div className="flex h-10 items-center rounded-full border border-white/5 bg-white/[.04] px-4 text-[12.5px] text-faint">Message</div>
+          <div className="flex h-10 items-center rounded-full border border-black/[.08] bg-black/[.04] px-4 text-[12.5px] text-faint">Message</div>
         </div>
       </div>
     </div>

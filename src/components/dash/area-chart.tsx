@@ -25,7 +25,7 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
   const pts = useMemo(() => vals.map((v, i) => [PAD + (i / Math.max(1, vals.length - 1)) * (W - PAD * 2), H - 24 - (v / max) * (H - 48)] as [number, number]), [vals, max]);
   const line = smooth(pts);
   const area = `${line} L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z`;
-  const color = mode === "revenue" ? "#34d399" : "#8b7bff";
+  const color = mode === "revenue" ? "#0a9f5c" : "#7b61ff";
   const fmt = (v: number) => (mode === "revenue" ? symbol + new Intl.NumberFormat("en", { notation: v >= 100000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(v) : `${v} chats`);
   const label = (s: string) => new Date(s).toLocaleDateString("en", { day: "numeric", month: "short" });
 
@@ -39,41 +39,41 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex rounded-full border border-line bg-white/[.03] p-1 text-[12.5px]">
+        <div className="flex rounded-full bg-black/[.05] p-1 text-[13px]">
           {(["revenue", "handoffs"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3.5 py-1.5 font-medium transition ${mode === m ? "bg-white/10 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" : "text-muted hover:text-ink-2"}`}>
+            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3.5 py-1.5 font-medium transition ${mode === m ? "bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_3px_rgba(0,0,0,.08)]" : "text-muted hover:text-ink-2"}`}>
               {m === "revenue" ? "Revenue" : "Chats"}
             </button>
           ))}
         </div>
-        <p className="font-mono text-[11px] text-muted">{hover !== null ? label(data[hover].date) : "Last 30 days"}</p>
+        <p className="text-[12.5px] text-muted">{hover !== null ? label(data[hover].date) : "Last 30 days"}</p>
       </div>
       <div className="relative">
         <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full touch-none sm:h-[260px]" preserveAspectRatio="none" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
           <defs>
             <linearGradient id={`fill-${mode}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={color} stopOpacity=".35" /><stop offset=".6" stopColor={color} stopOpacity=".06" /><stop offset="1" stopColor={color} stopOpacity="0" />
+              <stop offset="0" stopColor={color} stopOpacity=".2" /><stop offset=".7" stopColor={color} stopOpacity=".04" /><stop offset="1" stopColor={color} stopOpacity="0" />
             </linearGradient>
             <filter id="lglow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="5" /></filter>
           </defs>
-          {[0.25, 0.5, 0.75].map((g) => <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="rgba(255,255,255,.05)" strokeDasharray="3 6" vectorEffect="non-scaling-stroke" />)}
+          {[0.25, 0.5, 0.75].map((g) => <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="rgba(0,0,0,.06)" strokeDasharray="3 6" vectorEffect="non-scaling-stroke" />)}
           <path d={area} fill={`url(#fill-${mode})`} />
-          <path d={line} fill="none" stroke={color} strokeWidth="6" opacity=".35" filter="url(#lglow)" vectorEffect="non-scaling-stroke" />
+          
           <path key={mode} d={line} fill="none" stroke={color} strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="draw" style={{ ["--len" as string]: 2400 }} />
-          {hp && <line x1={hp[0]} x2={hp[0]} y1="0" y2={H} stroke="rgba(255,255,255,.18)" vectorEffect="non-scaling-stroke" />}
+          {hp && <line x1={hp[0]} x2={hp[0]} y1="0" y2={H} stroke="rgba(0,0,0,.15)" vectorEffect="non-scaling-stroke" />}
         </svg>
         {hp && hover !== null && (
           <>
-            <span className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas" style={{ left: `${(hp[0] / W) * 100}%`, top: `${(hp[1] / H) * 100}%`, background: color, boxShadow: `0 0 0 4px ${color}33, 0 0 20px ${color}` }} />
-            <div className="pointer-events-none absolute -translate-x-1/2 rounded-xl border border-white/10 bg-[#0d1412]/95 px-3 py-2 shadow-2xl backdrop-blur" style={{ left: `clamp(70px, ${(hp[0] / W) * 100}%, calc(100% - 70px))`, top: `max(0px, calc(${(hp[1] / H) * 100}% - 64px))` }}>
-              <p className="font-mono text-[10.5px] text-muted">{label(data[hover].date)}</p>
+            <span className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-white" style={{ left: `${(hp[0] / W) * 100}%`, top: `${(hp[1] / H) * 100}%`, background: color, boxShadow: `0 0 0 4px ${color}26, 0 2px 6px rgba(0,0,0,.2)` }} />
+            <div className="pointer-events-none absolute -translate-x-1/2 lg rounded-2xl px-3.5 py-2.5" style={{ left: `clamp(70px, ${(hp[0] / W) * 100}%, calc(100% - 70px))`, top: `max(0px, calc(${(hp[1] / H) * 100}% - 64px))` }}>
+              <p className="text-[11.5px] text-muted">{label(data[hover].date)}</p>
               <p className="text-[14px] font-semibold tabular text-ink">{fmt(vals[hover])}</p>
               <p className="text-[11px] text-muted">{mode === "revenue" ? `${data[hover].handoffs} chats` : symbol + Math.round(data[hover].revenue / 100).toLocaleString("en")}</p>
             </div>
           </>
         )}
       </div>
-      <div className="mt-2 flex justify-between font-mono text-[10.5px] text-faint">
+      <div className="mt-2 flex justify-between text-[12px] text-faint">
         <span>{label(data[0].date)}</span><span>{label(data[Math.floor(data.length / 2)].date)}</span><span>Today</span>
       </div>
     </div>

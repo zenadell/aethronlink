@@ -19,7 +19,7 @@ export default async function MockCheckout({ searchParams }: { searchParams: Pro
         <p className="text-sm text-muted">Seller · per {p.per} · {mode === "renew" ? "auto-renew" : "one-off"}</p>
         <form action={mockPay} className="mt-6 space-y-2">
           <input type="hidden" name="ref" value={ref} /><input type="hidden" name="interval" value={interval} /><input type="hidden" name="mode" value={mode} />
-          <button className="h-12 w-full rounded-full bg-ink font-semibold text-canvas">Simulate successful payment</button>
+          <button className="h-12 w-full rounded-full bg-ink font-semibold text-white">Simulate successful payment</button>
           <Link href="/dashboard/billing?error=unpaid" className="block py-2 text-sm text-muted hover:text-ink">Simulate cancel</Link>
         </form>
       </div>

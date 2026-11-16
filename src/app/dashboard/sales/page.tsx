@@ -25,7 +25,7 @@ export default async function SalesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-gradient text-[32px] font-semibold leading-tight sm:text-[40px]">Sales</h1>
-        <a href={limitsFor(user).csv ? "/api/export/sales" : "/dashboard/billing"} className={btn("secondary")}>Export CSV{!limitsFor(user).csv && <span className="rounded-full bg-signal text-canvas px-1.5 text-[10.5px] font-semibold">Seller</span>}</a>
+        <a href={limitsFor(user).csv ? "/api/export/sales" : "/dashboard/billing"} className={btn("secondary")}>Export CSV{!limitsFor(user).csv && <span className="rounded-full bg-signal text-white px-1.5 text-[10.5px] font-semibold">Seller</span>}</a>
       </div>
       <div className="grid grid-cols-3 gap-3">
         {[

@@ -4,9 +4,9 @@ export function Ring({ value, size = 132, label, sub }: { value: number; size?: 
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90">
-        <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d4f25a" /><stop offset="1" stopColor="#34d399" /></linearGradient></defs>
-        <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="9" />
-        <circle cx="60" cy="60" r={r} fill="none" stroke="url(#ring-g)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} style={{ filter: "drop-shadow(0 0 8px rgba(52,211,153,.6))", transition: "stroke-dasharray 1.2s cubic-bezier(.16,1,.3,1)" }} />
+        <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#22c983" /><stop offset="1" stopColor="#0a9f5c" /></linearGradient></defs>
+        <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(0,0,0,.06)" strokeWidth="9" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="url(#ring-g)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} style={{ transition: "stroke-dasharray 1.2s cubic-bezier(.16,1,.3,1)" }} />
       </svg>
       <div className="relative text-center">
         <p className="font-display text-[28px] font-semibold leading-none tabular text-ink">{label}</p>
@@ -17,7 +17,7 @@ export function Ring({ value, size = 132, label, sub }: { value: number; size?: 
 }
 
 /** Tiny line chart. */
-export function Sparkline({ values, color = "#34d399", className = "" }: { values: number[]; color?: string; className?: string }) {
+export function Sparkline({ values, color = "#0a9f5c", className = "" }: { values: number[]; color?: string; className?: string }) {
   const max = Math.max(1, ...values), n = values.length;
   const pts = values.map((v, i) => `${(i / Math.max(1, n - 1)) * 100},${30 - (v / max) * 26 - 2}`).join(" ");
   const id = `sp-${color.replace("#", "")}`;
@@ -31,7 +31,7 @@ export function Sparkline({ values, color = "#34d399", className = "" }: { value
 }
 
 export function Delta({ now, prev, invert = false }: { now: number; prev: number; invert?: boolean }) {
-  if (!prev) return now ? <span className="rounded-full bg-white/[.06] px-1.5 py-0.5 font-mono text-[10.5px] text-muted">new</span> : null;
+  if (!prev) return now ? <span className="rounded-full bg-black/[.06] px-1.5 py-0.5 font-mono text-[10.5px] text-muted">new</span> : null;
   const d = Math.round(((now - prev) / prev) * 100);
   const good = invert ? d <= 0 : d >= 0;
   return (

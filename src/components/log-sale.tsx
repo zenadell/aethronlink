@@ -28,9 +28,9 @@ function LogSaleDialog({ channels, currencySymbol, onClose }: { channels: Channe
   useEffect(() => { first.current?.focus(); const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-md sm:items-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal aria-labelledby="ls-title" onClick={(e) => e.stopPropagation()}
-        className="rise ring-gradient w-full max-w-md rounded-t-[28px] bg-[#0c1210] p-5 shadow-[0_40px_120px_-20px_rgba(0,0,0,.9)] sm:rounded-[28px] sm:p-6">
+        className="rise w-full max-w-md rounded-t-[30px] bg-white p-5 shadow-[0_0_0_1px_rgba(0,0,0,.05),0_40px_100px_-20px_rgba(0,0,0,.35)] sm:rounded-[28px] sm:p-6">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-start justify-between">
           <div>
@@ -42,7 +42,7 @@ function LogSaleDialog({ channels, currencySymbol, onClose }: { channels: Channe
 
         {state?.ok ? (
           <div className="mt-6 rounded-2xl bg-brand-soft p-5 text-center">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-brand text-canvas shadow-[0_0_30px_rgba(52,211,153,.7)]">✓</div>
+            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-brand text-white shadow-[0_10px_24px_-8px_rgba(10,159,92,.6)]">✓</div>
             <p className="mt-3 font-medium text-brand-ink">{state.ok}</p>
             <div className="mt-5 flex justify-center gap-2">
               <Button variant="secondary" onClick={() => location.reload()}>Log another</Button>

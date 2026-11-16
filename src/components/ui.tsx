@@ -3,15 +3,15 @@ import type { ComponentProps, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "signal" | "danger";
 const base =
-  "relative inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-[background,box-shadow,transform,color,border-color] duration-200 active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas whitespace-nowrap";
+  "relative inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-[background,box-shadow,transform,color] duration-200 active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-canvas hover:bg-white shadow-[0_0_0_1px_rgba(255,255,255,.2),0_8px_30px_-8px_rgba(255,255,255,.35)]",
-  secondary: "border border-line-strong bg-white/[.04] text-ink hover:bg-white/[.08] hover:border-white/25 backdrop-blur",
-  ghost: "text-ink-2 hover:text-ink hover:bg-white/[.06]",
-  signal: "bg-signal text-canvas hover:brightness-110 shadow-[0_0_0_1px_rgba(212,242,90,.5),0_10px_40px_-8px_rgba(212,242,90,.55)]",
-  danger: "bg-danger text-canvas hover:brightness-110",
+  primary: "bg-ink text-white hover:bg-black shadow-[0_1px_2px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.12)]",
+  secondary: "bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08),0_1px_2px_rgba(0,0,0,.05)] hover:shadow-[0_0_0_1px_rgba(0,0,0,.14),0_2px_6px_rgba(0,0,0,.08)]",
+  ghost: "text-ink-2 hover:bg-black/[.05]",
+  signal: "bg-brand text-white hover:bg-brand-ink shadow-[0_1px_2px_rgba(10,159,92,.3),0_8px_24px_-8px_rgba(10,159,92,.55),inset_0_1px_0_rgba(255,255,255,.2)]",
+  danger: "bg-danger text-white hover:brightness-110",
 };
-const sizes = { sm: "h-8 px-3.5 text-[13px]", md: "h-10 px-5 text-sm", lg: "h-12 px-7 text-[15px]" };
+const sizes = { sm: "h-8 px-3.5 text-[13px]", md: "h-10 px-5 text-[14px]", lg: "h-12 px-7 text-[15px]" };
 
 export function btn(variant: Variant = "primary", size: keyof typeof sizes = "md", extra = "") {
   return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
@@ -26,7 +26,7 @@ export function LinkButton({ variant = "primary", size = "md", className = "", .
 }
 
 export function Card({ className = "", children, id }: { className?: string; children: ReactNode; id?: string }) {
-  return <div id={id} className={`panel rounded-[22px] ${className}`}>{children}</div>;
+  return <div id={id} className={`panel rounded-[24px] ${className}`}>{children}</div>;
 }
 
 export function Label({ children, hint, htmlFor }: { children: ReactNode; hint?: ReactNode; htmlFor?: string }) {
@@ -39,7 +39,7 @@ export function Label({ children, hint, htmlFor }: { children: ReactNode; hint?:
 }
 
 export const inputCls =
-  "h-11 w-full rounded-xl border border-line-strong bg-white/[.03] px-3.5 text-[15px] text-ink placeholder:text-faint outline-none transition focus:border-brand/70 focus:bg-white/[.05] focus:ring-4 focus:ring-brand/15";
+  "h-12 w-full rounded-[14px] border-0 bg-white px-4 text-[15px] text-ink shadow-[0_0_0_1px_rgba(0,0,0,.1),0_1px_2px_rgba(0,0,0,.04)] placeholder:text-faint outline-none transition focus:shadow-[0_0_0_1.5px_var(--brand),0_0_0_5px_rgba(10,159,92,.14)]";
 
 export function Input(p: ComponentProps<"input">) {
   return <input {...p} className={`${inputCls} ${p.className ?? ""}`} />;
@@ -47,22 +47,21 @@ export function Input(p: ComponentProps<"input">) {
 
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "brand" | "warn" | "danger" | "signal"; children: ReactNode }) {
   const t = {
-    neutral: "bg-white/[.06] text-ink-2 ring-1 ring-inset ring-white/10",
-    brand: "bg-brand-soft text-brand ring-1 ring-inset ring-brand/25",
-    warn: "bg-warn-soft text-warn ring-1 ring-inset ring-warn/25",
-    danger: "bg-danger-soft text-danger ring-1 ring-inset ring-danger/25",
-    signal: "bg-signal text-canvas",
+    neutral: "bg-black/[.05] text-ink-2",
+    brand: "bg-brand-soft text-brand-ink",
+    warn: "bg-warn-soft text-warn",
+    danger: "bg-danger-soft text-danger",
+    signal: "bg-brand text-white",
   }[tone];
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${t}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${t}`}>{children}</span>;
 }
 
 export function Mark({ size = 28 }: { size?: number }) {
-  // Gradient via CSS (not SVG defs) so every copy renders even when another copy is display:none.
   return (
-    <span aria-hidden className="inline-grid shrink-0 place-items-center bg-gradient-to-br from-signal to-brand" style={{ width: size, height: size, borderRadius: size * 0.28 }}>
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 20 20">
-        <path d="M3.5 16.5 L10 3.5 L16.5 16.5" fill="none" stroke="#060908" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="10" cy="12.6" r="2" fill="#060908" />
+    <span aria-hidden className="inline-grid shrink-0 place-items-center bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_1px_2px_rgba(10,159,92,.4)]" style={{ width: size, height: size, borderRadius: size * 0.3 }}>
+      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 20 20">
+        <path d="M3.5 16.5 L10 3.5 L16.5 16.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="10" cy="12.6" r="2" fill="#fff" />
       </svg>
     </span>
   );
@@ -73,20 +72,16 @@ export function Logo({ dark: _dark = false }: { dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <Mark />
-      <span className="font-display text-[17px] font-semibold text-ink">AethronLink</span>
+      <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">AethronLink</span>
     </span>
   );
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <code className="rounded-md border border-line bg-white/[.04] px-1.5 py-0.5 font-mono text-[12px] text-ink-2">{children}</code>;
+  return <code className="rounded-md bg-black/[.05] px-1.5 py-0.5 font-mono text-[12px] text-ink-2">{children}</code>;
 }
 
-/** Small uppercase eyebrow used above section headings. */
+/** Apple-style kicker: a short coloured line above a headline. */
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <p className={`inline-flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[.18em] text-brand ${className}`}>
-      <span className="h-px w-6 bg-gradient-to-r from-transparent to-brand" />{children}
-    </p>
-  );
+  return <p className={`text-[17px] font-semibold tracking-[-0.01em] text-brand sm:text-[19px] ${className}`}>{children}</p>;
 }

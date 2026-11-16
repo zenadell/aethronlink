@@ -40,9 +40,9 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
   return (
     <div className="space-y-6">
       {created && (
-        <div className="rise ring-gradient relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#12221c] to-[#0a0f0d] p-6 sm:p-7"><div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-signal/20 blur-[80px]" />
-          <p className="relative font-mono text-[11px] uppercase tracking-[.16em] text-signal">Your link is live</p>
-          <p className="font-display text-money relative mt-2 text-[28px] font-semibold sm:text-[34px]">{base.replace(/^https?:\/\//, "")}/{link.slug}</p>
+        <div className="rise relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#e6f6ee] to-white p-6 shadow-[0_0_0_1px_rgba(10,159,92,.12)] sm:p-7">
+          <p className="relative text-[13px] font-semibold text-brand">Your link is live</p>
+          <p className="relative mt-2 text-[28px] tracking-[-0.03em] text-ink font-semibold sm:text-[34px]">{base.replace(/^https?:\/\//, "")}/{link.slug}</p>
           <p className="mt-2 max-w-xl relative text-sm text-ink-2">Here&apos;s the trick: don&apos;t share one link everywhere. Put the <b className="text-ink">Instagram</b> link in your IG bio and the <b className="text-ink">Status</b> link on your WhatsApp Status. Then you&apos;ll see which one makes money.</p>
         </div>
       )}
@@ -73,7 +73,7 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
             const q = `/api/qr?link=${link.id}${c.key ? `&ch=${c.key}` : ""}`;
             return (
               <li key={c.id ?? "direct"} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                <a href={`${q}&fmt=png&dl=1`} title="Download QR (PNG)" className="shrink-0 rounded-xl bg-white p-1.5 shadow-[0_0_24px_-8px_rgba(212,242,90,.5)] transition hover:scale-105">
+                <a href={`${q}&fmt=png&dl=1`} title="Download QR (PNG)" className="shrink-0 rounded-xl bg-white p-1.5 shadow-[0_0_24px_-8px_rgba(10,159,92,.5)] transition hover:scale-105">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={q} alt={`QR code for ${c.name}`} width={52} height={52} />
                 </a>
@@ -94,13 +94,13 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
             );
           })}
         </ul>
-        <div className="border-t border-line bg-white/[.015] p-5"><AddChannelForm linkId={link.id} presets={unused.map(({ key, name }) => ({ key, name }))} /></div>
+        <div className="border-t border-line bg-black/[.015] p-5"><AddChannelForm linkId={link.id} presets={unused.map(({ key, name }) => ({ key, name }))} /></div>
       </Card>
 
       <Card className={`p-5 ${link.useBackup ? "!border-warn/40 bg-warn-soft" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex gap-3">
-            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${link.useBackup ? "bg-warn text-canvas shadow-[0_0_24px_-4px_rgba(246,181,83,.7)]" : "bg-brand-soft text-brand ring-1 ring-inset ring-brand/25"}`}><IconShield /></div>
+            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${link.useBackup ? "bg-warn text-white shadow-[0_0_24px_-4px_rgba(246,181,83,.7)]" : "bg-brand-soft text-brand ring-1 ring-inset ring-brand/25"}`}><IconShield /></div>
             <div>
               <h2 className="font-display text-lg font-semibold">Ban switch</h2>
               <p className="max-w-lg text-sm text-muted">

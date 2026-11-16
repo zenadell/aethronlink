@@ -29,18 +29,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="relative min-h-dvh lg:grid lg:grid-cols-[268px_1fr]">
       {/* ambient light */}
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden" aria-hidden>
-        <div className="absolute -top-60 left-[30%] h-[520px] w-[720px] rounded-full bg-brand/[.08] blur-[120px]" />
-        <div className="absolute -top-40 right-[-10%] h-[420px] w-[520px] rounded-full bg-violet/[.07] blur-[120px]" />
+        <div className="absolute -top-72 left-[25%] h-[520px] w-[760px] rounded-full bg-[#c9f0dc] opacity-60 blur-[110px]" />
+        <div className="absolute -top-60 right-[-8%] h-[420px] w-[520px] rounded-full bg-[#d6e8ff] opacity-60 blur-[110px]" />
       </div>
 
-      <aside className="sticky top-0 z-20 hidden h-dvh flex-col border-r border-line bg-[#070a09]/70 px-4 py-5 backdrop-blur-xl lg:flex">
+      <aside className="sticky top-0 z-20 hidden h-dvh flex-col border-r border-black/[.06] bg-white/60 px-4 py-5 backdrop-blur-2xl backdrop-saturate-150 lg:flex">
         <Link href="/dashboard" className="px-2"><Logo /></Link>
 
-        <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-white/[.025] p-2.5">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-gradient-to-br from-signal to-brand font-display text-[15px] font-bold text-canvas">{name.charAt(0).toUpperCase()}</div>
+        <div className="mt-6 flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_2px_rgba(0,0,0,.04)]">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-[15px] font-semibold text-white">{name.charAt(0).toUpperCase()}</div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13.5px] font-medium text-ink">{name}</p>
-            <Link href="/dashboard/billing" className={`text-[11.5px] font-medium ${seller ? "text-brand" : "text-signal hover:underline"}`}>{seller ? "Seller plan" : "Free · Upgrade →"}</Link>
+            <Link href="/dashboard/billing" className={`text-[11.5px] font-medium ${seller ? "text-brand" : "text-brand hover:underline"}`}>{seller ? "Seller plan" : "Free · Upgrade →"}</Link>
           </div>
         </div>
 
@@ -49,16 +49,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <LinkButton href="/dashboard/links/new" variant="secondary" className="w-full"><IconPlus /> New link</LinkButton>
         </div>
 
-        <p className="mb-2 mt-7 px-3 font-mono text-[10.5px] uppercase tracking-[.16em] text-faint">Workspace</p>
+        <p className="mb-2 mt-7 px-3 text-[12.5px] font-medium text-muted">Workspace</p>
         <SideNav />
 
         <div className="mt-auto space-y-3">
           {shield && (
-            <Link href={main ? `/dashboard/links/${main.id}#settings` : "#"} className={`block rounded-2xl border p-3.5 transition hover:brightness-110 ${shield === "ready" ? "border-brand/25 bg-brand-soft" : shield === "backup" ? "border-warn/30 bg-warn-soft" : "border-line bg-white/[.025]"}`}>
+            <Link href={main ? `/dashboard/links/${main.id}#settings` : "#"} className={`block rounded-2xl border p-3.5 transition hover:brightness-110 ${shield === "ready" ? "border-transparent bg-brand-soft" : shield === "backup" ? "border-transparent bg-warn-soft" : "border-transparent bg-white shadow-[0_0_0_1px_rgba(0,0,0,.05)]"}`}>
               <div className="flex items-center gap-2.5">
-                <span className={`relative grid h-8 w-8 place-items-center rounded-lg ${shield === "ready" ? "bg-brand/20 text-brand" : shield === "backup" ? "bg-warn/20 text-warn" : "bg-white/[.06] text-muted"}`}>
+                <span className={`relative grid h-8 w-8 place-items-center rounded-lg ${shield === "ready" ? "bg-white text-brand shadow-sm" : shield === "backup" ? "bg-white text-warn shadow-sm" : "bg-black/[.05] text-muted"}`}>
                   <IconShield className="h-4 w-4" />
-                  {shield === "ready" && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-brand shadow-[0_0_8px_#34d399]" />}
+                  {shield === "ready" && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
                 </span>
                 <div>
                   <p className="text-[13px] font-medium text-ink">{shield === "ready" ? "Ban shield on" : shield === "backup" ? "Running on backup" : "Not ban-proof"}</p>
@@ -69,26 +69,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
           )}
           <div className="flex items-center justify-between px-2">
             <p className="truncate text-[12px] text-muted">{user.email}</p>
-            <form action={logout}><button aria-label="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[.06] hover:text-ink"><IconLogout className="h-4 w-4" /></button></form>
+            <form action={logout}><button aria-label="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-black/[.04] hover:text-ink"><IconLogout className="h-4 w-4" /></button></form>
           </div>
         </div>
       </aside>
 
       <div className="relative z-10 min-w-0 pb-28 lg:pb-12">
-        <header className="sticky top-0 z-30 border-b border-line bg-canvas/70 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-black/[.05] bg-[#f5f5f7]/70 backdrop-blur-2xl backdrop-saturate-150">
           <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
             <Link href="/dashboard" className="lg:hidden"><Logo /></Link>
             {main ? (
               <div className="hidden items-center gap-3 lg:flex">
                 <span className="relative flex h-2 w-2"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-2 w-2 rounded-full bg-brand" /></span>
-                <span className="font-mono text-[12.5px] text-ink-2">{host}/<span className="text-ink">{main.slug}</span></span>
+                <span className="text-[13.5px] text-muted">{host}/<span className="font-medium text-ink">{main.slug}</span></span>
                 <CopyButton text={`${process.env.NEXT_PUBLIC_APP_URL}/${main.slug}`} />
               </div>
             ) : <span className="hidden lg:block" />}
             <div className="flex items-center gap-2">
-              {!seller && <Link href="/dashboard/billing" className="hidden rounded-full border border-signal/30 bg-signal/10 px-3.5 py-1.5 text-[12.5px] font-medium text-signal transition hover:bg-signal/15 sm:block">Upgrade to Seller</Link>}
+              {!seller && <Link href="/dashboard/billing" className="hidden rounded-full bg-brand-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-ink transition hover:bg-[#d6f0e2] sm:block">Upgrade to Seller</Link>}
               {links.length > 0 && <span className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" className="!h-9 !px-3.5" /></span>}
-              <form action={logout} className="lg:hidden"><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/[.06]"><IconLogout /></button></form>
+              <form action={logout} className="lg:hidden"><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-black/[.04]"><IconLogout /></button></form>
             </div>
           </div>
         </header>

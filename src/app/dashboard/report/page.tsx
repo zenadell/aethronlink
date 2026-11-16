@@ -42,17 +42,17 @@ export default async function ReportPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <div className="ring-gradient noise relative overflow-hidden rounded-[26px] bg-gradient-to-b from-[#0f1a16] to-[#0a0f0d] p-6 shadow-[0_40px_100px_-50px_rgba(52,211,153,.6)] sm:p-7">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand/20 blur-[90px]" />
+        <div className="panel relative overflow-hidden rounded-[26px] p-6 sm:p-7">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#c9f0dc] opacity-70 blur-[80px]" />
           <div className="relative">
-            <p className="font-mono text-[11px] uppercase tracking-[.16em] text-muted">Revenue this week</p>
-            <p className="font-display text-money glow-text mt-3 text-[48px] font-semibold leading-none tabular sm:text-[60px]">{fmtMoney(r.totals.revenue, c)}</p>
+            <p className="text-[12.5px] font-medium text-muted">Revenue this week</p>
+            <p className="mt-2 text-[48px] font-semibold leading-none tracking-[-0.045em] tabular text-ink sm:text-[60px]">{fmtMoney(r.totals.revenue, c)}</p>
             <p className="mt-3 text-sm text-muted"><Delta d={r.delta.revenue} light /> vs last week ({fmtMoney(r.prev.revenue, c, true)})</p>
             <div className="mt-8 flex h-24 items-end gap-2">
               {r.daily.map((d) => (
                 <div key={d.date.toISOString()} className="flex flex-1 flex-col items-center gap-2">
-                  <div className={`w-full rounded-md ${r.bestDay && d.date === r.bestDay.date ? "bg-gradient-to-t from-brand to-signal shadow-[0_0_20px_rgba(212,242,90,.5)]" : "bg-white/[.12]"}`} style={{ height: `${Math.max(4, (d.revenue / maxR) * 80)}px` }} title={fmtMoney(d.revenue, c)} />
-                  <span className="font-mono text-[11px] text-faint">{d.date.toLocaleDateString("en", { weekday: "narrow" })}</span>
+                  <div className={`w-full rounded-md ${r.bestDay && d.date === r.bestDay.date ? "bg-gradient-to-t from-[#0a9f5c] to-[#22c983]" : "bg-[#0a9f5c]/15"}`} style={{ height: `${Math.max(4, (d.revenue / maxR) * 80)}px` }} title={fmtMoney(d.revenue, c)} />
+                  <span className="text-[12px] text-faint">{d.date.toLocaleDateString("en", { weekday: "narrow" })}</span>
                 </div>
               ))}
             </div>
@@ -110,7 +110,7 @@ export default async function ReportPage() {
                     <span className="flex items-baseline gap-3 tabular">
                       <span className="text-muted">{ch.chats} chats · {ch.sales} sales</span>
                       <span className="w-20 text-right font-semibold">{fmtMoney(ch.revenue, c, true)}</span>
-                      <span className="w-12 text-right text-xs"><Delta d={d} /></span>
+                      <span className="w-16 whitespace-nowrap text-right text-xs"><Delta d={d} /></span>
                     </span>
                   </div>
                   <div className="mt-2 h-2 rounded-full bg-sunken"><div className="h-full rounded-full bg-brand" style={{ width: `${(ch.revenue / maxCh) * 100}%` }} /></div>
@@ -123,7 +123,7 @@ export default async function ReportPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-5">
         <div>
-          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal text-canvas px-2 py-0.5 text-[11px] font-semibold">Seller</span>}</p>
+          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal text-white px-2 py-0.5 text-[11px] font-semibold">Seller</span>}</p>
           <p className="text-sm text-muted">Sent to {user.email}. {lim.weeklyEmail ? (user.weeklyReport ? "On." : "Off.") : "Included with Seller."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
         </div>
         {lim.weeklyEmail ? (
