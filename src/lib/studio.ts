@@ -1,6 +1,6 @@
 import "server-only";
 import * as z from "zod/v4";
-import { askJSON, imageBlock, VOICE } from "./ai";
+import { askJSON, VOICE } from "./ai";
 
 export type Tone = "friendly" | "premium" | "pidgin" | "urgent";
 export const TONES: { k: Tone; label: string; hint: string }[] = [
@@ -32,7 +32,6 @@ const PostSchema = z.object({
 export type PostOut = { variants: { hook: string; caption: string }[]; status: string; hashtags: string[]; by: "ai" | "rules" };
 
 export async function writePost(i: { product: string; price: string; tone: Tone; channel: string; link: string; image?: string; biz: BizContext }): Promise<PostOut | null> {
-  const img = i.image ? imageBlock(i.image) : null;
   const sys = `${VOICE}
 You write social posts that make people tap the seller's WhatsApp link. Each caption must:
 - open with a hook in the first line (people decide in one second),
@@ -40,11 +39,10 @@ You write social posts that make people tap the seller's WhatsApp link. Each cap
 - end with a clear call to action and the exact link provided, on its own line. Never change or shorten the link.
 - fit the platform: ${i.channel}. Instagram/TikTok: 3-6 short lines. WhatsApp Status: very short. Facebook: can be a little longer.
 Tone: ${TONE_GUIDE[i.tone]}`;
-  const content = [
-    ...(img ? [img] : []),
-    { type: "text" as const, text: `${ctxText(i.biz)}\n\nPlatform: ${i.channel}\nProduct: ${i.product}\nPrice: ${i.price || "not given"}\nLink to include: ${i.link}${img ? "\n\nThe photo shows the product. Describe what you can actually see." : ""}` },
-  ];
-  const out = await askJSON(PostSchema, sys, content, { effort: "medium", maxTokens: 4000 });
+  const out = await askJSON(PostSchema, sys, {
+    text: `${ctxText(i.biz)}\n\nPlatform: ${i.channel}\nProduct: ${i.product}\nPrice: ${i.price || "not given"}\nLink to include: ${i.link}${i.image ? "\n\nThe photo shows the product. Describe what you can actually see." : ""}`,
+    images: i.image ? [i.image] : [],
+  }, { effort: "medium", maxTokens: 4000, name: "posts" });
   if (!out || !out.variants.length) return null;
   const withLink = (c: string) => (c.includes(i.link) ? c : `${c.trim()}\n\n👉 ${i.link}`);
   return {

@@ -1,50 +1,86 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import type * as z from "zod/v4";
 import { db } from "./db";
 import { effectivePlan } from "./plans";
 
 /**
- * One small door to Claude. Every feature that uses it also has a rule-based fallback,
- * so the product keeps working with no key (local dev) or when the API is unavailable.
+ * One small door to an LLM. Provider is picked by env:
+ *   AI_PROVIDER=openai|anthropic (defaults to whichever key is set, OpenAI first).
+ * Every feature that uses it also has a rule-based fallback, so the product keeps
+ * working with no key (local dev) or when the API is unavailable.
  */
-export const aiOn = () => Boolean(process.env.ANTHROPIC_API_KEY);
-const MODEL = process.env.AI_MODEL || "claude-opus-5-5";
+type Provider = "openai" | "anthropic";
+function provider(): Provider | null {
+  const want = process.env.AI_PROVIDER as Provider | undefined;
+  if (want === "openai" && process.env.OPENAI_API_KEY) return "openai";
+  if (want === "anthropic" && process.env.ANTHROPIC_API_KEY) return "anthropic";
+  if (process.env.OPENAI_API_KEY) return "openai";
+  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+  return null;
+}
+export const aiOn = () => provider() !== null;
+const MODELS: Record<Provider, string> = { openai: "gpt-6-luna", anthropic: "claude-opus-5-5" };
+const modelFor = (p: Provider) => process.env.AI_MODEL || MODELS[p];
 
-let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic());
+let anthropicClient: Anthropic | null = null;
+let openaiClient: OpenAI | null = null;
+const anthropic = () => (anthropicClient ??= new Anthropic());
+const openai = () => (openaiClient ??= new OpenAI());
 
-type Content = string | Anthropic.Beta.BetaContentBlockParam[];
+/** Provider-neutral input: text plus optional images as data URLs (from the browser). */
+export type AiInput = string | { text: string; images?: string[] };
 type Effort = "low" | "medium" | "high";
+const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
 
 /** Structured call: returns the parsed object, or null on refusal, truncation or any API error. */
-export async function askJSON<S extends z.ZodType>(schema: S, system: string, content: Content, opts: { effort?: Effort; maxTokens?: number } = {}): Promise<z.infer<S> | null> {
-  if (!aiOn()) return null;
+export async function askJSON<S extends z.ZodType>(schema: S, system: string, input: AiInput, opts: { effort?: Effort; maxTokens?: number; name?: string } = {}): Promise<z.infer<S> | null> {
+  const p = provider();
+  if (!p) return null;
+  const text = typeof input === "string" ? input : input.text;
+  const images = (typeof input === "string" ? [] : input.images ?? []).filter((u) => DATA_URL.test(u));
   try {
-    const res = await anthropic().beta.messages.parse({
-      model: MODEL,
-      max_tokens: opts.maxTokens ?? 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system,
-      messages: [{ role: "user", content }],
-      output_config: { effort: opts.effort ?? "low", format: betaZodOutputFormat(schema) },
-    });
-    if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return null;
-    return res.parsed_output ?? null;
+    return p === "openai" ? await viaOpenAI(schema, system, text, images, opts) : await viaAnthropic(schema, system, text, images, opts);
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) console.warn("[ai] rate limited");
-    else if (e instanceof Anthropic.APIError) console.warn(`[ai] API error ${e.status}: ${e.message}`);
-    else console.warn("[ai] failed:", e);
+    const status = e instanceof OpenAI.APIError || e instanceof Anthropic.APIError ? e.status : undefined;
+    if (status === 429) console.warn(`[ai:${p}] rate limited`);
+    else if (status) console.warn(`[ai:${p}] API error ${status}: ${(e as Error).message}`);
+    else console.warn(`[ai:${p}] failed:`, e);
     return null;
   }
 }
 
-export function imageBlock(dataUrl: string): Anthropic.Beta.BetaImageBlockParam | null {
-  const m = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
-  if (!m) return null;
-  return { type: "image", source: { type: "base64", media_type: m[1] as "image/jpeg", data: m[2] } };
+async function viaOpenAI<S extends z.ZodType>(schema: S, system: string, text: string, images: string[], opts: { maxTokens?: number; name?: string }): Promise<z.infer<S> | null> {
+  const res = await openai().responses.parse({
+    model: modelFor("openai"),
+    instructions: system,
+    max_output_tokens: opts.maxTokens ?? 4000,
+    input: [{ role: "user", content: [...images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })), { type: "input_text" as const, text }] }],
+    text: { format: zodTextFormat(schema, opts.name ?? "result") },
+  });
+  if (res.status === "incomplete") return null;
+  return (res.output_parsed as z.infer<S> | null) ?? null;
+}
+
+async function viaAnthropic<S extends z.ZodType>(schema: S, system: string, text: string, images: string[], opts: { effort?: Effort; maxTokens?: number }): Promise<z.infer<S> | null> {
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...images.map((u) => { const m = u.match(DATA_URL)!; return { type: "image" as const, source: { type: "base64" as const, media_type: m[1] as "image/jpeg", data: m[2] } }; }),
+    { type: "text", text },
+  ];
+  const res = await anthropic().beta.messages.parse({
+    model: modelFor("anthropic"),
+    max_tokens: opts.maxTokens ?? 4000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system,
+    messages: [{ role: "user", content }],
+    output_config: { effort: opts.effort ?? "low", format: betaZodOutputFormat(schema) },
+  });
+  if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return null;
+  return res.parsed_output ?? null;
 }
 
 /* ── Plan metering ── */

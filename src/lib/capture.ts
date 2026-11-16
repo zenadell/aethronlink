@@ -1,6 +1,6 @@
 import "server-only";
 import * as z from "zod/v4";
-import { askJSON, imageBlock } from "./ai";
+import { askJSON } from "./ai";
 import { extractRef } from "./ref";
 
 /** What we pull out of a pasted chat, a bank / POS alert, or a screenshot of either. */
@@ -39,12 +39,10 @@ Extract the sale. Rules:
 
 export async function captureSale(input: { text: string; image?: string; currency: string }): Promise<Captured | null> {
   const text = input.text.trim().slice(0, 6000);
-  const img = input.image ? imageBlock(input.image) : null;
-  const content = [
-    ...(img ? [img] : []),
-    { type: "text" as const, text: `Currency: ${input.currency}\n\n${text ? `Pasted text:\n${text}` : "Read the screenshot."}` },
-  ];
-  const out = await askJSON(Schema, SYSTEM, content, { effort: "low", maxTokens: 2000 });
+  const out = await askJSON(Schema, SYSTEM, {
+    text: `Currency: ${input.currency}\n\n${text ? `Pasted text:\n${text}` : "Read the screenshot."}`,
+    images: input.image ? [input.image] : [],
+  }, { effort: "low", maxTokens: 2000, name: "sale" });
   if (!out) return null;
   const ref = extractRef(out.ref ?? "") ?? extractRef(text);
   return {

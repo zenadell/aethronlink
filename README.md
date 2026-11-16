@@ -33,16 +33,16 @@ Demo account (local only, from `prisma/seed.mjs`): see the header comment in tha
 | **Weekly money report**: this week vs last, best day, per-channel trends, rule-based insights; send to own WhatsApp, copy, or Monday email | `src/app/dashboard/report`, `src/lib/report.ts` |
 | Monday email cron (`vercel.json`, needs `CRON_SECRET`; sends via Resend if `RESEND_API_KEY` is set, otherwise logs) | `src/app/api/cron/weekly-report` |
 
-## AI (Claude)
+## AI (OpenAI or Claude)
 
-Set `ANTHROPIC_API_KEY` to switch on the AI features. Without it each one runs a rule-based version, so dev and outages still work.
+Set `OPENAI_API_KEY` (default model `gpt-6-luna`) or `ANTHROPIC_API_KEY` (default `claude-opus-5-5`) to switch on the AI features. If both are set, OpenAI is used unless `AI_PROVIDER=anthropic`. `AI_MODEL` overrides the model. Without a key each feature runs a rule-based version, so dev and outages still work. Provider code lives in `lib/ai.ts` (`askJSON`): OpenAI uses the Responses API with Zod structured outputs; Claude uses structured outputs with server-side refusal fallback.
 
 - **Sale capture** (Log a sale → *Read it*): paste a chat or bank/POS alert, or drop a screenshot. Reads amount, buyer, phone, item and ref; the seller confirms before saving. Screenshots need AI; text works either way.
 - **Customer book** (`/dashboard/customers`): built from logged sales (name/phone). Repeat buyers, top spenders, "gone quiet" (30+ days) with a one-tap AI **win-back** message that opens WhatsApp to that buyer.
 - **AI Studio** (`/dashboard/studio`): three captions + Status text + hashtags per product (text or photo), each ending in the tracked link for the chosen channel; tones include Pidgin. *Answer a buyer* drafts replies from the seller's trust-page policies and flags missing info instead of inventing it.
 - **Growth coach** (overview): candidate moves are computed by rules from real numbers (`lib/coach.ts`); Claude only picks the top three and rewrites them. Cached once per day per seller (`CoachNote`).
 
-Limits: 15 AI actions a month on Free, 600 on Seller (`AI_LIMITS` in `lib/ai.ts`, counted in `AiUsage`). Only successful AI calls are charged. Calls use `claude-opus-5-5` with structured outputs and server-side refusal fallback; override with `AI_MODEL`.
+Limits: 15 AI actions a month on Free, 600 on Seller (`AI_LIMITS` in `lib/ai.ts`, counted in `AiUsage`). Only successful AI calls are charged.
 
 ## Billing (Paystack)
 
