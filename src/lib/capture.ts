@@ -35,7 +35,11 @@ Extract the sale. Rules:
 - If several prices appear in a chat, use the final agreed total.
 - "25k" means 25000. "1.2m" means 1200000.
 - Copy any tracking ref like IG-K7Q2 exactly.
+- A phone number is the buyer's mobile number (Nigeria: 11 digits starting 070/080/081/090/091, or +234). A 10-digit bank account number is NOT a phone number.
+- Write names in normal case ("Adaeze Okonkwo"), even if the alert shows capitals.
 - Never guess a name, phone or amount that is not visible. Use '' or null instead, and lower the confidence.`;
+
+const title = (n: string) => n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 export async function captureSale(input: { text: string; image?: string; currency: string }): Promise<Captured | null> {
   const text = input.text.trim().slice(0, 6000);
@@ -48,7 +52,7 @@ export async function captureSale(input: { text: string; image?: string; currenc
   return {
     amount: out.amount && out.amount > 0 ? Math.round(out.amount * 100) / 100 : null,
     ref,
-    customerName: out.customer_name.trim().slice(0, 60),
+    customerName: (/^[^a-z]+$/.test(out.customer_name) ? title(out.customer_name) : out.customer_name).trim().slice(0, 60),
     customerPhone: out.customer_phone.trim().slice(0, 24),
     items: out.items.trim().slice(0, 120),
     area: out.area.trim().slice(0, 60),
@@ -64,7 +68,6 @@ const AMOUNT_TAGGED = /(?:₦|NGN|N(?=\s?\d)|amount[:\s]*|amt[:\s]*|total[:\s]*|
 const AMOUNT_K = /\b(\d+(?:\.\d+)?)\s?(k|m)\b/i;
 const PHONE = /(?:\+?234|0)[789][01]\d[\s-]?\d{3}[\s-]?\d{4}/;
 const NAME = /(?:[Ss]ender|SENDER|[Ff]rom|FROM|[Nn]ame|NAME|[Dd]epositor|DEPOSITOR)[:\s-]+([A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){0,2})/;
-const title = (n: string) => n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 export function captureByRules(text: string): Captured {
   const t = text.trim();
