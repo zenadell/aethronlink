@@ -96,9 +96,9 @@ const PILLARS = [
 ];
 
 const PLANS = [
-  { name: "Free", price: "₦0", per: "forever", desc: "Get started and see the magic.", cta: "Claim your link", features: ["1 link + 2 channels", "Ref codes on every chat", "Opens-the-app redirect", "QR codes (PNG + SVG)", "30 days of history"] },
-  { name: "Seller", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week", desc: "For people who sell every day.", cta: "Start free, upgrade later", featured: true, features: ["Unlimited channels", "Revenue by channel & post", "Ban switch + backup numbers", "Weekly money report", "Trust page for buyers", "Full history & CSV export"] },
-  { name: "Team", price: "₦15,000", per: "/month", desc: "When more than one person answers chats.", cta: "Talk to us", features: ["Everything in Seller", "Round-robin across 5 reps", "Revenue per sales rep", "Multiple brands", "Priority support"] },
+  { name: "Free", price: "₦0", per: "forever", desc: "Everything you need to start.", cta: "Claim your link", features: ["1 link + 2 channels", "Ref codes on every chat", "Opens-the-app redirect", "QR codes (PNG + SVG)", "Ban switch + backup number", "Trust page (with our badge)"] },
+  { name: "Seller", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week · pay once or auto-renew", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["Up to 25 links, unlimited channels", "Every weekly insight", "Monday money report by email", "Trust page with your brand only", "Sales export (CSV)", "Yearly: ₦45,000 (2 months free)"] },
+  { name: "Team", price: "Soon", per: "", desc: "When more than one person answers chats.", cta: "Join free meanwhile", features: ["Everything in Seller", "Round-robin across sales reps", "Revenue per rep", "Multiple brands"] },
 ];
 
 const FAQ = [
@@ -263,7 +263,7 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          <p className="mt-6 text-center text-[13px] text-muted">Paid plans are coming soon. Everyone who joins now starts on Free with every feature unlocked during early access.</p>
+          <p className="mt-6 text-center text-[13px] text-muted">Pay by card, bank transfer or USSD through Paystack. Choose auto-renew or pay once with no automatic charge. Downgrading never breaks a link you&apos;ve shared.</p>
         </div>
       </section>
 

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { buildReport, reportEmailHtml } from "@/lib/report";
 import { sendEmail } from "@/lib/email";
 import { fmtMoney } from "@/lib/money";
+import { limitsFor } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -14,9 +15,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const app = process.env.NEXT_PUBLIC_APP_URL!;
-  const users = await db.user.findMany({ where: { weeklyReport: true, links: { some: {} } }, select: { id: true, email: true } });
+  const users = await db.user.findMany({ where: { weeklyReport: true, links: { some: {} } }, select: { id: true, email: true, plan: true, planExpiresAt: true } });
   let sent = 0, skipped = 0, failed = 0;
   for (const u of users) {
+    if (!limitsFor(u).weeklyEmail) { skipped++; continue; }
     try {
       const r = await buildReport(u.id);
       if (!r.totals.chats && !r.totals.sales) { skipped++; continue; } // don't email empty reports

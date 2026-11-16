@@ -1,0 +1,69 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { activatePayment, parseMeta } from "@/lib/billing";
+import { intervalForPlan, validSignature } from "@/lib/paystack";
+import type { Interval } from "@/lib/plans";
+
+export const dynamic = "force-dynamic";
+
+type Evt = { event: string; data: Record<string, unknown> & {
+  reference?: string; amount?: number; currency?: string; metadata?: unknown;
+  customer?: { customer_code?: string; email?: string };
+  plan?: { plan_code?: string; interval?: string } | string;
+  subscription_code?: string; email_token?: string;
+  subscription?: { subscription_code?: string };
+} };
+
+async function findUser(meta: Record<string, string>, customer?: { customer_code?: string; email?: string }) {
+  if (meta.userId) return db.user.findUnique({ where: { id: meta.userId } });
+  if (customer?.customer_code) {
+    const u = await db.user.findUnique({ where: { paystackCustomer: customer.customer_code } });
+    if (u) return u;
+  }
+  return customer?.email ? db.user.findUnique({ where: { email: customer.email.toLowerCase() } }) : null;
+}
+
+export async function POST(req: NextRequest) {
+  const raw = await req.text();
+  if (!validSignature(raw, req.headers.get("x-paystack-signature"))) return new NextResponse("Invalid signature", { status: 401 });
+  const { event, data } = JSON.parse(raw) as Evt;
+  const meta = parseMeta(data.metadata);
+  const planCodeStr = typeof data.plan === "string" ? data.plan : data.plan?.plan_code;
+
+  try {
+    switch (event) {
+      case "charge.success": {
+        // First payments and every automatic renewal arrive here.
+        const user = await findUser(meta, data.customer);
+        const interval = (meta.interval as Interval) || intervalForPlan(planCodeStr);
+        if (!user || !interval || !data.reference) break;
+        await activatePayment({
+          userId: user.id, reference: data.reference, amount: data.amount ?? 0, currency: data.currency ?? "NGN",
+          interval, recurring: meta.mode === "renew" || !!planCodeStr, customerCode: data.customer?.customer_code,
+        });
+        break;
+      }
+      case "subscription.create": {
+        const user = await findUser({}, data.customer);
+        if (user && data.subscription_code) {
+          await db.user.update({ where: { id: user.id }, data: { paystackSubCode: data.subscription_code, paystackSubToken: data.email_token ?? null, autoRenew: true, paystackCustomer: user.paystackCustomer ?? data.customer?.customer_code ?? null } });
+        }
+        break;
+      }
+      case "subscription.not_renew":
+      case "subscription.disable": {
+        // Access continues until planExpiresAt; we only stop expecting renewals.
+        if (data.subscription_code) await db.user.updateMany({ where: { paystackSubCode: data.subscription_code }, data: { autoRenew: false } });
+        break;
+      }
+      case "invoice.payment_failed": {
+        console.warn("paystack renewal failed", data.subscription?.subscription_code);
+        break;
+      }
+    }
+  } catch (e) {
+    console.error("paystack webhook", event, e);
+    return new NextResponse("Error", { status: 500 }); // Paystack retries
+  }
+  return NextResponse.json({ received: true });
+}

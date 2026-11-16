@@ -33,8 +33,19 @@ Demo account (local only, from `prisma/seed.mjs`): see the header comment in tha
 | **Weekly money report**: this week vs last, best day, per-channel trends, rule-based insights; send to own WhatsApp, copy, or Monday email | `src/app/dashboard/report`, `src/lib/report.ts` |
 | Monday email cron (`vercel.json`, needs `CRON_SECRET`; sends via Resend if `RESEND_API_KEY` is set, otherwise logs) | `src/app/api/cron/weekly-report` |
 
+## Billing (Paystack)
+
+Seller plan: ₦1,500/week, ₦4,500/month or ₦45,000/year, either **auto-renew** (Paystack subscription) or **pay once** (no automatic charge). Limits live in `src/lib/plans.ts`. Downgrading never deletes data or breaks shared links; it only pauses Seller features.
+
+1. Put your **test** secret key in `.env` as `PAYSTACK_SECRET_KEY`.
+2. Run `PAYSTACK_SECRET_KEY=sk_test_xxx node scripts/paystack-setup.mjs` and paste the three `PAYSTACK_PLAN_*` lines into `.env`.
+3. In the Paystack dashboard, set the webhook URL to `https://<your-domain>/api/billing/webhook` (needs a public URL; use a tunnel such as ngrok locally).
+4. Pay with a Paystack test card, then switch to live keys and re-run step 2 in live mode.
+
+How it works: checkout → Paystack → `/api/billing/callback` verifies the transaction server-side. `/api/billing/webhook` (HMAC-SHA512 signed) handles renewals (`charge.success`), `subscription.create`, `subscription.not_renew`/`disable`. Every activation is idempotent on the Paystack reference, so the callback and webhook can't double-credit. Without a key in development, checkout goes to a local test page (`/dashboard/billing/mock`).
+
 ## Production notes
 
 - Switch `provider` in `prisma/schema.prisma` to `postgresql` and set `DATABASE_URL`.
 - Set a strong `AUTH_SECRET` and `NEXT_PUBLIC_APP_URL` (the public domain used in links and QR codes).
-- Not built yet: billing (Paystack), plan limits, admin queue for buyer reports, rate limiting on redirects and auth, email verification and password reset.
+- Not built yet: renewal reminder emails, failed-renewal (dunning) emails, admin queue for buyer reports, rate limiting on redirects and auth, email verification and password reset.

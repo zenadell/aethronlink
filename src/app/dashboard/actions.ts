@@ -8,8 +8,9 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
+import { limitsFor } from "@/lib/plans";
 
-export type FormState = { error?: string; ok?: string; fields?: Record<string, string> } | undefined;
+export type FormState = { error?: string; ok?: string; upgrade?: boolean; fields?: Record<string, string> } | undefined;
 
 async function ownLink(userId: string, linkId: string) {
   const link = await db.link.findFirst({ where: { id: linkId, userId } });
@@ -31,6 +32,10 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   const raw = Object.fromEntries(fd) as Record<string, string>;
   const p = LinkSchema.safeParse(raw);
   if (!p.success) return { error: p.error.issues[0].message, fields: raw };
+  const lim = limitsFor(user);
+  if ((await db.link.count({ where: { userId: user.id } })) >= lim.links) {
+    return { error: lim.links === 1 ? "The Free plan includes one link. Upgrade to Seller for up to 25 (one per brand or product line)." : `You've reached ${lim.links} links.`, upgrade: lim.links === 1, fields: raw };
+  }
   const slug = normalizeSlug(p.data.slug);
   const se = slugError(slug);
   if (se) return { error: `Link name: ${se}`, fields: raw };
@@ -109,6 +114,9 @@ export async function deleteLink(fd: FormData) {
 export async function addChannel(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const link = await ownLink(user.id, String(fd.get("linkId")));
+  const lim = limitsFor(user);
+  const used = await db.channel.count({ where: { linkId: link.id, key: { not: TRUST_CHANNEL.key } } });
+  if (used >= lim.channels) return { error: `Free includes ${lim.channels} channels. Upgrade to Seller to track every place you post.`, upgrade: true };
   const preset = CHANNEL_PRESETS.find((c) => c.key === fd.get("preset"));
   let key: string, name: string, prefix: string;
   if (preset) ({ key, name, prefix } = preset);
@@ -212,6 +220,7 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
 
 export async function setWeeklyReport(fd: FormData) {
   const user = await requireUser();
+  if (fd.get("on") === "1" && !limitsFor(user).weeklyEmail) redirect("/dashboard/billing");
   await db.user.update({ where: { id: user.id }, data: { weeklyReport: fd.get("on") === "1" } });
   revalidatePath("/dashboard/report");
 }

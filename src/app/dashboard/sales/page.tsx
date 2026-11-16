@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { fmtMoney } from "@/lib/money";
 import { Card } from "@/components/ui";
 import { deleteSale } from "../actions";
+import { limitsFor } from "@/lib/plans";
+import { btn } from "@/components/ui";
 
 export const metadata = { title: "Sales · AethronLink" };
 
@@ -21,7 +23,10 @@ export default async function SalesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[28px] font-semibold sm:text-[32px]">Sales</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-[28px] font-semibold sm:text-[32px]">Sales</h1>
+        <a href={limitsFor(user).csv ? "/api/export/sales" : "/dashboard/billing"} className={btn("secondary")}>Export CSV{!limitsFor(user).csv && <span className="rounded-full bg-signal px-1.5 text-[10.5px] font-semibold">Seller</span>}</a>
+      </div>
       <div className="grid grid-cols-3 gap-3">
         {[
           [now.toLocaleDateString("en", { month: "long" }), fmtMoney(total, user.currency, true)],

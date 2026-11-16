@@ -7,6 +7,7 @@ import { LogSaleButton, type ChannelOpt } from "@/components/log-sale";
 import { IconLogout, IconPlus } from "@/components/icons";
 import { logout } from "../(auth)/actions";
 import { fmtMoney } from "@/lib/money";
+import { effectivePlan } from "@/lib/plans";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -16,6 +17,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
   ]);
   const sym = fmtMoney(0, user.currency).replace(/[\d.,\s]/g, "");
+  const seller = effectivePlan(user) === "seller";
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
@@ -30,7 +32,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <p className="truncate text-[13px] font-medium">{user.businessName ?? user.name}</p>
           <p className="truncate text-xs text-muted">{user.email}</p>
           <div className="mt-2 flex items-center justify-between">
-            <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-2">Free plan</span>
+            <Link href="/dashboard/billing" className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${seller ? "bg-brand-soft text-brand" : "bg-signal text-ink hover:brightness-95"}`}>{seller ? "Seller" : "Free · Upgrade"}</Link>
             <form action={logout}><button className="flex items-center gap-1 text-xs text-muted hover:text-ink"><IconLogout className="h-3.5 w-3.5" /> Sign out</button></form>
           </div>
         </div>
@@ -40,6 +42,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/85 px-4 backdrop-blur lg:hidden">
           <Link href="/dashboard"><Logo /></Link>
           <div className="flex items-center gap-2">
+            {!seller && <Link href="/dashboard/billing" className="rounded-full border border-line px-3 py-1.5 text-[12px] font-medium text-ink-2">Upgrade</Link>}
             {links.length > 0 && <LogSaleButton channels={opts} currencySymbol={sym} label="Sale" className="!h-9 !px-3.5" />}
             <form action={logout}><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-sunken"><IconLogout /></button></form>
           </div>

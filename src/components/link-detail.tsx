@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { addChannel, updateLink, updateTrust, type FormState } from "@/app/dashboard/actions";
@@ -26,7 +27,7 @@ export function AddChannelForm({ linkId, presets }: { linkId: string; presets: {
           <Button size="md" disabled={pending}>Add</Button>
         </form>
       )}
-      {state?.error && <p className="mt-2 text-sm text-danger">{state.error}</p>}
+      {state?.error && <p className="mt-2 text-sm text-danger">{state.error}{state.upgrade && <> <Link href="/dashboard/billing" className="font-semibold underline underline-offset-2">Upgrade →</Link></>}</p>}
     </div>
   );
 }

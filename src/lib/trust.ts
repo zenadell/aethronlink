@@ -19,7 +19,7 @@ export function duration(from: Date) {
 }
 
 export async function getTrustPage(slug: string) {
-  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true } } } });
+  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true } } } });
   if (!link || !link.trustEnabled || link.status !== "active") return null;
   const since90 = new Date(Date.now() - 90 * 864e5);
   const sales90 = await db.sale.count({ where: { linkId: link.id, createdAt: { gte: since90 } } });

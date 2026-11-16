@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTrustPage, duration, maskPhone } from "@/lib/trust";
 import { formatPhone } from "@/lib/phone";
 import { Logo } from "@/components/ui";
+import { limitsFor } from "@/lib/plans";
 
 type P = { params: Promise<{ slug: string }> };
 
@@ -97,9 +98,9 @@ export default async function TrustPage({ params }: P) {
           <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
         </section>
 
-        <Link href="/" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
+        {limitsFor(link.user).trustBranding && <Link href="/" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
           <span className="scale-75"><Logo /></span><span>· Get your own free page</span>
-        </Link>
+        </Link>}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/90 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">

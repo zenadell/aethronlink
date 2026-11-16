@@ -5,6 +5,8 @@ import { waWeb } from "@/lib/whatsapp";
 import { Card, btn } from "@/components/ui";
 import { CopyButton } from "@/components/copy";
 import { setWeeklyReport } from "../actions";
+import { limitsFor } from "@/lib/plans";
+import Link from "next/link";
 
 export const metadata = { title: "Weekly report · AethronLink" };
 
@@ -18,6 +20,9 @@ export default async function ReportPage() {
   const user = await requireUser();
   const r = await buildReport(user.id);
   const c = user.currency;
+  const lim = limitsFor(user);
+  const insights = lim.allInsights ? r.insights : r.insights.slice(0, 1);
+  const hidden = r.insights.length - insights.length;
   const text = reportText(r);
   const maxR = Math.max(1, ...r.daily.map((d) => d.revenue));
   const maxCh = Math.max(1, ...r.channels.map((x) => x.revenue));
@@ -30,7 +35,7 @@ export default async function ReportPage() {
           <p className="text-sm text-muted">{fmtD(r.start)} – {fmtD(r.end)}</p>
           <h1 className="font-display mt-1 text-[28px] font-semibold sm:text-[32px]">Weekly money report</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {r.primaryPhone && <a href={waWeb(r.primaryPhone, text)} target="_blank" className={btn("primary", "md")}>Send to my WhatsApp</a>}
           <CopyButton text={text} label="Copy summary" className="!h-10 !px-4" />
         </div>
@@ -75,12 +80,18 @@ export default async function ReportPage() {
 
       {r.insights.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
-          {r.insights.map((i) => (
+          {insights.map((i) => (
             <div key={i.title} className={`rounded-2xl p-5 ${i.tone === "good" ? "bg-brand-soft" : i.tone === "warn" ? "bg-warn-soft" : "border border-line bg-surface"}`}>
               <p className={`font-medium ${i.tone === "good" ? "text-brand-ink" : i.tone === "warn" ? "text-warn" : "text-ink"}`}>{i.title}</p>
               <p className="mt-1 text-[14.5px] leading-relaxed text-ink-2">{i.body}</p>
             </div>
           ))}
+          {hidden > 0 && (
+            <Link href="/dashboard/billing" className="group flex flex-col justify-center rounded-2xl border border-dashed border-line-strong p-5 transition hover:border-ink">
+              <p className="font-medium">{hidden} more insight{hidden > 1 ? "s" : ""} this week</p>
+              <p className="mt-1 text-[14.5px] text-muted">Seller shows every insight and emails this report each Monday. <span className="font-medium text-ink group-hover:underline">Upgrade →</span></p>
+            </Link>
+          )}
         </div>
       )}
 
@@ -112,13 +123,15 @@ export default async function ReportPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-5">
         <div>
-          <p className="font-medium">Email me this every Monday</p>
-          <p className="text-sm text-muted">Sent to {user.email}. {user.weeklyReport ? "On." : "Off."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
+          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-semibold">Seller</span>}</p>
+          <p className="text-sm text-muted">Sent to {user.email}. {lim.weeklyEmail ? (user.weeklyReport ? "On." : "Off.") : "Included with Seller."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
         </div>
-        <form action={setWeeklyReport}>
-          <input type="hidden" name="on" value={user.weeklyReport ? "0" : "1"} />
-          <button className={btn(user.weeklyReport ? "secondary" : "primary")}>{user.weeklyReport ? "Turn off" : "Turn on"}</button>
-        </form>
+        {lim.weeklyEmail ? (
+          <form action={setWeeklyReport}>
+            <input type="hidden" name="on" value={user.weeklyReport ? "0" : "1"} />
+            <button className={btn(user.weeklyReport ? "secondary" : "primary")}>{user.weeklyReport ? "Turn off" : "Turn on"}</button>
+          </form>
+        ) : <Link href="/dashboard/billing" className={btn("primary")}>Upgrade</Link>}
       </div>
     </div>
   );

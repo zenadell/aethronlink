@@ -1,0 +1,26 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { activatePayment, parseMeta } from "@/lib/billing";
+import { intervalForPlan, paystackConfigured, verifyTransaction } from "@/lib/paystack";
+import type { Interval } from "@/lib/plans";
+
+export const dynamic = "force-dynamic";
+
+/** Paystack redirects the buyer here after checkout. We verify server-side; we never trust the query string. */
+export async function GET(req: NextRequest) {
+  const app = process.env.NEXT_PUBLIC_APP_URL!;
+  const reference = req.nextUrl.searchParams.get("reference") ?? req.nextUrl.searchParams.get("trxref");
+  if (!reference || !paystackConfigured()) return NextResponse.redirect(`${app}/dashboard/billing?error=verify`);
+  try {
+    const t = await verifyTransaction(reference);
+    if (t.status !== "success") return NextResponse.redirect(`${app}/dashboard/billing?error=unpaid`);
+    const meta = parseMeta(t.metadata);
+    const planCodeStr = typeof t.plan === "string" ? t.plan : t.plan?.plan_code;
+    const interval = (meta.interval as Interval) || intervalForPlan(planCodeStr);
+    if (!meta.userId || !interval) return NextResponse.redirect(`${app}/dashboard/billing?error=verify`);
+    await activatePayment({ userId: meta.userId, reference: t.reference, amount: t.amount, currency: t.currency, interval, recurring: meta.mode === "renew", customerCode: t.customer?.customer_code });
+    return NextResponse.redirect(`${app}/dashboard/billing?paid=1`);
+  } catch (e) {
+    console.error("billing callback", e);
+    return NextResponse.redirect(`${app}/dashboard/billing?error=verify`);
+  }
+}

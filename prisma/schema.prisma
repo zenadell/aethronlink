@@ -16,6 +16,16 @@ model User {
   businessName String?
   currency     String   @default("NGN")
   weeklyReport Boolean  @default(true)
+
+  // Billing (Paystack)
+  plan             String    @default("free") // free | seller
+  planInterval     String?   // weekly | monthly | annually
+  planExpiresAt    DateTime? // access runs until this moment (+ grace)
+  autoRenew        Boolean   @default(false)
+  paystackCustomer String?   @unique
+  paystackSubCode  String?   @unique
+  paystackSubToken String?
+  payments         Payment[]
   createdAt    DateTime @default(now())
   links        Link[]
 }
@@ -113,4 +123,18 @@ model Report {
   createdAt DateTime @default(now())
 
   @@index([linkId])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reference String   @unique // idempotency: one activation per Paystack reference
+  amount    Int      // kobo
+  currency  String   @default("NGN")
+  interval  String
+  recurring Boolean
+  paidAt    DateTime @default(now())
+
+  @@index([userId])
 }
