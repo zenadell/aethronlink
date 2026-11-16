@@ -67,7 +67,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
                 <Link href={`/p/${l.slug}?via=explore`} className="relative block aspect-[1200/630] overflow-hidden bg-[#eef1f4]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/api/preview/${l.id}?v=${l.v}`} alt={l.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
-                  {l.sponsored && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-semibold text-ink shadow backdrop-blur">Sponsored</span>}
+                  {l.sponsored && <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-semibold text-ink shadow backdrop-blur">Sponsored</span>}
                 </Link>
                 <div className="flex flex-1 flex-col p-5">
                   <p className="text-[12.5px] text-muted">{categoryName(l.category)}{l.city ? ` · ${l.city}` : ""}</p>

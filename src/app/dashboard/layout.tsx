@@ -13,6 +13,8 @@ import { BillingBanner } from "@/components/billing-banner";
 import { Flash } from "@/components/flash";
 import { ResendVerify } from "@/components/settings-forms";
 import { Suspense } from "react";
+import { impersonating } from "@/lib/admin/guard";
+import { stopViewing } from "../admin/actions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -23,6 +25,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
   const sym = fmtMoney(0, user.currency).replace(/[\d.,\s]/g, "");
   const acc = access(user);
+  const viewing = await impersonating();
+  if (!viewing && (!user.lastSeenAt || Date.now() - user.lastSeenAt.getTime() > 10 * 6e4)) await db.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } });
   const seller = acc.state === "pro";
   const planLabel = { pro: "Pro plan", trial: `Trial · ${acc.daysLeft}d left`, grace: "Pro · ending", expired: "Paused · Renew →", new: "Start free trial →", suspended: "Suspended" }[acc.state];
   const name = user.businessName ?? user.name;
@@ -32,6 +36,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="relative min-h-dvh lg:grid lg:grid-cols-[268px_1fr]">
+      {viewing && (
+        <form action={stopViewing} className="fixed inset-x-0 top-0 z-[70] flex items-center justify-center gap-3 bg-ink px-4 py-2 text-[13px] text-white">
+          <span>Admin view: you&apos;re seeing <b>{user.email}</b>&apos;s dashboard. Changes you make are real.</span>
+          <button className="rounded-full bg-white px-3 py-1 text-[12.5px] font-semibold text-ink">Back to admin</button>
+        </form>
+      )}
       {/* ambient light */}
       <div className="wash live pointer-events-none fixed inset-0 -z-0" aria-hidden>
         <span className="-left-[5%] -top-[10%] h-[560px] w-[640px] bg-[#c3f0da]" />

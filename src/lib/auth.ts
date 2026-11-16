@@ -42,6 +42,24 @@ export async function requireUser() {
   if (!id) redirect("/login");
   const user = await db.user.findUnique({ where: { id } });
   if (!user) redirect("/login");
-  if (user.suspendedAt) redirect("/login?error=suspended");
+  if (user.suspendedAt && !(await cookies()).get("al_admin")) redirect("/login?error=suspended");
   return user;
+}
+
+/** Admin "view as user": keep the admin's own session aside and sign in as the target. */
+export async function startImpersonation(targetId: string) {
+  const jar = await cookies();
+  const mine = jar.get(COOKIE)?.value;
+  if (!mine) return;
+  jar.set("al_admin", mine, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 2 });
+  await createSession(targetId);
+}
+
+export async function stopImpersonation() {
+  const jar = await cookies();
+  const mine = jar.get("al_admin")?.value;
+  if (!mine) return false;
+  jar.set(COOKIE, mine, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
+  jar.delete("al_admin");
+  return true;
 }

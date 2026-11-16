@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { access } from "@/lib/plans";
+import { formatPhone } from "@/lib/phone";
+import { naira, sourceLabel } from "@/components/admin/viz";
+import { StateBadge } from "@/components/admin/state-badge";
+import { endAccess, extendTrial, grantPro, resendVerifyFor, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
+
+export const dynamic = "force-dynamic";
+const fmt = (d: Date | null | undefined) => (d ? d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "–");
+const btn = "h-9 rounded-full px-3.5 text-[13px] font-medium transition";
+
+function Row({ k, v }: { k: string; v: React.ReactNode }) {
+  return <div className="flex items-start justify-between gap-4 py-2.5 text-[13.5px]"><span className="text-muted">{k}</span><span className="text-right font-medium text-ink">{v}</span></div>;
+}
+
+export default async function AdminUser({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const u = await db.user.findUnique({
+    where: { id },
+    include: {
+      links: { orderBy: { createdAt: "asc" }, include: { _count: { select: { handoffs: { where: { isBot: false } }, sales: true } } } },
+      payments: { orderBy: { paidAt: "desc" } },
+      boosts: { orderBy: { createdAt: "desc" } },
+      emailLogs: { orderBy: { sentAt: "desc" }, take: 15 },
+      customers: { select: { id: true } },
+    },
+  });
+  if (!u) notFound();
+  const a = access(u);
+  const [gmv, history, sameNumber] = await Promise.all([
+    db.sale.aggregate({ where: { link: { userId: id } }, _sum: { amount: true } }),
+    db.adminAudit.findMany({ where: { targetId: id }, orderBy: { createdAt: "desc" }, take: 10 }),
+    db.trialClaim.findMany({ where: { phone: { in: u.links.map((l) => l.primaryPhone) }, userId: { not: id } } }),
+  ]);
+
+  return (
+    <div className="space-y-5">
+      <Link href="/admin/users" className="text-[13px] text-muted hover:text-ink">← All users</Link>
+      <div className="glass-card flex flex-wrap items-center justify-between gap-5 rounded-[26px] p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {u.avatarUrl ? <img src={u.avatarUrl} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-[22px] font-semibold text-white">{u.name.charAt(0).toUpperCase()}</span>}
+          <div>
+            <h1 className="flex flex-wrap items-center gap-2 text-[24px] font-semibold tracking-[-0.03em]">{u.businessName || u.name} <StateBadge state={a.state} days={a.daysLeft} />{u.role === "admin" && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Admin</span>}</h1>
+            <p className="text-[13.5px] text-muted">{u.name} · {u.email} {u.emailVerifiedAt ? "· ✓ confirmed" : "· not confirmed"}{u.googleId ? " · Google" : ""}</p>
+          </div>
+        </div>
+        <form action={viewAsUser}><input type="hidden" name="id" value={u.id} /><button className={`${btn} bg-ink text-white`}>View as this user →</button></form>
+      </div>
+
+      {u.suspendedAt && <div className="rounded-2xl bg-danger-soft px-5 py-3 text-[14px] text-danger"><b>Suspended {fmt(u.suspendedAt)}.</b> {u.suspendReason}</div>}
+      {sameNumber.length > 0 && <div className="rounded-2xl bg-warn-soft px-5 py-3 text-[14px] text-warn"><b>Trial reuse signal:</b> a WhatsApp number on this account already claimed a trial on another account.</div>}
+
+      <div className="grid gap-5 xl:grid-cols-3">
+        <section className="glass-card rounded-[24px] p-5">
+          <h2 className="text-[15px] font-semibold">Plan</h2>
+          <div className="mt-2 divide-y divide-line">
+            <Row k="Status" v={<StateBadge state={a.state} days={a.daysLeft} />} />
+            <Row k="Access until" v={fmt(a.endsAt)} />
+            <Row k="Trial ends" v={fmt(u.trialEndsAt)} />
+            <Row k="Paid until" v={u.plan === "seller" ? `${fmt(u.planExpiresAt)}${u.autoRenew ? " · auto-renew" : ""}` : "–"} />
+            <Row k="Paid us in total" v={naira(u.payments.reduce((s, p) => s + p.amount, 0) + u.boosts.filter((b) => b.paidAt).reduce((s, b) => s + b.total, 0))} />
+          </div>
+          <div className="mt-4 space-y-2">
+            <form action={grantPro} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><select name="days" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select><button className={`${btn} bg-brand text-white`}>Give Pro</button></form>
+            <form action={extendTrial} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><select name="days" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select><button className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Extend trial</button></form>
+            <form action={endAccess}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="paid" value="1" /><button className={`${btn} w-full bg-white text-danger shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End access now (pause links)</button></form>
+          </div>
+        </section>
+
+        <section className="glass-card rounded-[24px] p-5">
+          <h2 className="text-[15px] font-semibold">Where they came from</h2>
+          <div className="mt-2 divide-y divide-line">
+            <Row k="Source" v={sourceLabel(u.signupSource)} />
+            <Row k="Referrer" v={u.signupReferrer ?? "–"} />
+            <Row k="Campaign" v={u.signupCampaign ?? "–"} />
+            <Row k="Location" v={[u.signupCity, u.signupRegion, u.signupCountry].filter(Boolean).join(", ") || "–"} />
+            <Row k="Device" v={u.signupDevice ?? "–"} />
+            <Row k="Joined" v={fmt(u.createdAt)} />
+            <Row k="Last seen" v={fmt(u.lastSeenAt)} />
+          </div>
+        </section>
+
+        <section className="glass-card rounded-[24px] p-5">
+          <h2 className="text-[15px] font-semibold">Account</h2>
+          <div className="mt-2 divide-y divide-line">
+            <Row k="Sales they logged" v={naira(gmv._sum.amount ?? 0)} />
+            <Row k="Customers in book" v={u.customers.length} />
+            <Row k="Email tips" v={u.emailTips ? "On" : "Unsubscribed"} />
+          </div>
+          <div className="mt-4 space-y-2">
+            {!u.emailVerifiedAt && <form action={resendVerifyFor}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Resend confirmation email</button></form>}
+            <form action={setRole}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="role" value={u.role === "admin" ? "user" : "admin"} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>{u.role === "admin" ? "Remove admin" : "Make admin"}</button></form>
+            {u.suspendedAt
+              ? <form action={unsuspendUser}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-brand text-white`}>Lift suspension</button></form>
+              : <form action={suspendUser} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><input name="reason" placeholder="Reason" className="h-9 min-w-0 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)] outline-none" /><button className={`${btn} bg-danger text-white`}>Suspend</button></form>}
+          </div>
+        </section>
+      </div>
+
+      <section className="glass-card overflow-hidden rounded-[24px]">
+        <h2 className="px-5 pt-5 text-[15px] font-semibold">Links</h2>
+        <ul className="mt-3 divide-y divide-line border-t border-line">
+          {u.links.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-[13.5px]">
+              <div><p className="font-medium">{l.title} <span className="font-mono text-[12px] text-muted">/{l.slug}</span></p><p className="text-[12px] text-muted">{formatPhone(l.primaryPhone)}{l.city ? ` · ${l.city}` : ""} · listing: {l.listing}{l.status !== "active" ? " · paused by seller" : ""}</p></div>
+              <div className="flex gap-5 text-right"><span><b className="tabular">{l._count.handoffs}</b> <span className="text-muted">chats</span></span><span><b className="tabular">{l._count.sales}</b> <span className="text-muted">sales</span></span><a href={`/p/${l.slug}`} target="_blank" className="text-brand">Page ↗</a></div>
+            </li>
+          ))}
+          {!u.links.length && <li className="px-5 py-6 text-[13px] text-muted">No links yet.</li>}
+        </ul>
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="glass-card rounded-[24px] p-5">
+          <h2 className="text-[15px] font-semibold">Payments & boosts</h2>
+          <ul className="mt-2 divide-y divide-line text-[13.5px]">
+            {u.payments.map((p) => <li key={p.id} className="flex justify-between py-2.5"><span>Pro · {p.interval}{p.recurring ? " · auto" : ""} <span className="text-muted">· {fmt(p.paidAt)}</span></span><b className="tabular">{naira(p.amount)}</b></li>)}
+            {u.boosts.filter((b) => b.paidAt).map((b) => <li key={b.id} className="flex justify-between py-2.5"><span>Boost · {b.days}d · {b.status} <span className="text-muted">· {fmt(b.paidAt)}</span></span><b className="tabular">{naira(b.total)}</b></li>)}
+            {!u.payments.length && !u.boosts.some((b) => b.paidAt) && <li className="py-4 text-muted">No payments yet.</li>}
+          </ul>
+        </section>
+        <section className="glass-card rounded-[24px] p-5">
+          <h2 className="text-[15px] font-semibold">Recent emails & admin history</h2>
+          <ul className="mt-2 divide-y divide-line text-[13px]">
+            {history.map((h) => <li key={h.id} className="flex justify-between py-2"><span className="font-medium">Admin: {h.action.replace(/_/g, " ")} {h.detail && <span className="font-normal text-muted">· {h.detail}</span>}</span><span className="text-muted">{fmt(h.createdAt)}</span></li>)}
+            {u.emailLogs.map((e) => <li key={e.id} className="flex justify-between py-2"><span>Email: {e.kind.replace(/_/g, " ")}</span><span className="text-muted">{fmt(e.sentAt)}</span></li>)}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}

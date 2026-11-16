@@ -1,0 +1,53 @@
+"use client";
+import { useActionState, useMemo, useState, useTransition } from "react";
+import { draftBroadcast, sendBroadcast, type AdminState } from "@/app/admin/actions";
+import { SEGMENTS } from "@/lib/admin/segments";
+import { renderEmail } from "@/lib/mail/template";
+
+const field = "w-full rounded-[14px] bg-white px-4 text-[14.5px] shadow-[0_0_0_1px_rgba(0,0,0,.1)] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)]";
+
+export function Composer({ counts }: { counts: Record<string, number> }) {
+  const [state, action, pending] = useActionState<AdminState, FormData>(sendBroadcast, undefined);
+  const [segment, setSegment] = useState("all");
+  const [brief, setBrief] = useState("");
+  const [subject, setSubject] = useState("");
+  const [heading, setHeading] = useState("");
+  const [body, setBody] = useState("");
+  const [cta, setCta] = useState("Open my dashboard");
+  const [drafting, start] = useTransition();
+  const esc = (s: string) => s.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x]!);
+  const html = useMemo(() => renderEmail({ preheader: body.slice(0, 90), heading: heading || subject || "Your heading", blocks: (body || "Your message…").split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })), cta: { label: cta || "Open my dashboard", url: "#" }, unsubscribeUrl: "#" }), [body, heading, subject, cta]);
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-[1fr_520px]">
+      <form action={action} className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
+        <div>
+          <p className="mb-2 text-[13px] font-medium text-ink-2">Send to</p>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(SEGMENTS).map(([k, l]) => <button type="button" key={k} onClick={() => setSegment(k)} className={`rounded-full px-3.5 py-1.5 text-[13px] ${segment === k ? "bg-ink text-white" : "bg-white text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.08)]"}`}>{l} <span className="opacity-60">{counts[k] ?? 0}</span></button>)}
+          </div>
+          <input type="hidden" name="segment" value={segment} />
+        </div>
+        <div className="rounded-[18px] bg-gradient-to-b from-[#f6f4ff] to-white p-4 shadow-[0_0_0_1px_rgba(123,97,255,.14)]">
+          <label htmlFor="brief" className="mb-1.5 block text-[13px] font-medium text-ink-2">Tell AI what to say</label>
+          <div className="flex gap-2">
+            <input id="brief" value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Announce Explore: sellers can now be listed by city, free on Pro" className={`${field} h-11`} />
+            <button type="button" disabled={drafting || !brief} onClick={() => { const fd = new FormData(); fd.set("brief", brief); fd.set("segment", segment); start(async () => { const d = await draftBroadcast(fd); setSubject(d.subject); setHeading(d.heading); setBody(d.body); setCta(d.cta); }); }} className="h-11 shrink-0 rounded-full bg-gradient-to-b from-[#9c87ff] to-[#6a4dff] px-4 text-[13.5px] font-semibold text-white disabled:opacity-50">{drafting ? "Writing…" : "Draft it"}</button>
+          </div>
+        </div>
+        <div><label htmlFor="s" className="mb-1.5 block text-[13px] font-medium text-ink-2">Subject</label><input id="s" name="subject" value={subject} onChange={(e) => setSubject(e.target.value)} className={`${field} h-11`} /></div>
+        <div><label htmlFor="h" className="mb-1.5 block text-[13px] font-medium text-ink-2">Heading</label><input id="h" name="heading" value={heading} onChange={(e) => setHeading(e.target.value)} className={`${field} h-11`} /></div>
+        <div><label htmlFor="b" className="mb-1.5 block text-[13px] font-medium text-ink-2">Message (blank line = new paragraph)</label><textarea id="b" name="body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} className={`${field} resize-none py-3`} /></div>
+        <div><label htmlFor="c" className="mb-1.5 block text-[13px] font-medium text-ink-2">Button</label><input id="c" name="cta" value={cta} onChange={(e) => setCta(e.target.value)} className={`${field} h-11`} /></div>
+        <label className="flex items-center gap-2 text-[13.5px] text-ink-2"><input type="checkbox" name="confirm" value="yes" className="h-4 w-4 accent-[#0a9f5c]" /> Send to {counts[segment] ?? 0} people in “{SEGMENTS[segment as keyof typeof SEGMENTS]}”. People who unsubscribed are skipped.</label>
+        {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}</p>}
+        {state?.ok && <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-ink">{state.ok}</p>}
+        <button disabled={pending} className="h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : "Send email"}</button>
+      </form>
+      <div>
+        <p className="mb-2 text-[13px] font-medium text-muted">Preview</p>
+        <iframe title="Email preview" srcDoc={html} className="h-[720px] w-full rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]" />
+      </div>
+    </div>
+  );
+}

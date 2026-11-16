@@ -68,6 +68,36 @@ Daily job `/api/cron/billing-reminders` (08:00 UTC in `vercel.json`, needs `CRON
 
 Each reminder is recorded per billing period before sending, so retries and repeated webhooks never send it twice. A failed send is released and retried the next day. The dashboard shows a matching banner (`src/components/billing-banner.tsx`).
 
+## Pricing and access (`lib/plans.ts → access()`)
+
+- **7-day trial** starts with the first link; **one trial per WhatsApp number** (`TrialClaim`), so a new email can't restart it.
+- **Pro** (₦1,500/week, ₦4,500/month, ₦45,000/year). Paying during a trial never wastes trial days.
+- When time runs out: **3-day grace** (everything on, reminders), then **links pause** (buyers see a paused page). Names stay reserved; renewing switches everything back on instantly.
+- States: `trial · pro · grace · expired · new · suspended`. `effectivePlan()` maps them onto the older `seller/free` limits.
+
+## Get Found and Boost
+
+- **Explore** (`/explore`, `/explore/[category]`): approved listings by category and city, sponsored (live Boost) first. Sellers ask from **Promote**; an admin approves. Approval adds an `explore` channel, so those chats are counted. Trust pages of approved listings are indexable, with LocalBusiness JSON-LD; `sitemap.xml` and `robots.txt` are generated.
+- **Boost**: seller picks budget (from ₦5,000; 85% ad spend, 15% fee), days, cities; AI writes the ad; pays via Paystack (metadata `kind=boost`). Payment creates an `ad-xxxxx` channel. The team launches it in Meta Ads Manager with that tracked link, then marks it live/finished (or rejected + refund) in `/admin/boosts`; the seller is emailed at each step and sees chats/sales from the ad.
+
+## Where users come from
+
+`middleware.ts` stores a first-touch cookie on marketing pages (`?src=`/utm, in-app browser, referrer). At signup we save the source plus city-level IP location from Vercel headers (`x-vercel-ip-*`). Buyer taps also store region and city. Share `/?src=status`, `/?src=ig`, `/?src=tt` so every post is counted.
+
+## Admin (`/admin`)
+
+Admins: `role = "admin"`, or any email in `ADMIN_EMAILS` (promoted on first visit). Every action is written to `AdminAudit`.
+
+- **Overview:** MRR, revenue, signups, trial → paid, chats, sales; signups and revenue charts; signup sources; Nigeria map and top cities; activation funnel; live activity.
+- **Users:** search and filter by state and source; profile with plan, source, location, links, payments, emails; give Pro, extend trial, end access, suspend, make admin, **view as user** (banner to return).
+- **Money:** MRR/ARR, plans by interval, failed renewals, all payments and Boost purchases.
+- **Moderation:** Explore approvals, buyer reports, automatic signals (trial reuse, repeated reports, signup bursts).
+- **Boosts:** launch queue with the tracked ad link to copy into Meta, live/finished/refund steps and results.
+- **Emails:** broadcast to a segment, AI-drafted, live preview; unsubscribed users skipped.
+- **AI assistant:** plain-English questions answered from a fixed set of read-only lookups (`lib/admin/assistant.ts`); works without AI as a keyword router.
+
+Local demo data: `node prisma/seed.mjs && node prisma/seed-admin.mjs` (adds 90 fake `@seed.example.test` accounts).
+
 ## Accounts and email
 
 - **Sign-in:** email + password (bcrypt) or **Google** (own OAuth 2.0 code flow with PKCE, ID token verified against Google's keys; `lib/google.ts`). A Google login with a verified email links to an existing account with the same email. The button only shows when `GOOGLE_CLIENT_ID`/`SECRET` are set. Redirect URI: `{NEXT_PUBLIC_APP_URL}/api/auth/google/callback`.

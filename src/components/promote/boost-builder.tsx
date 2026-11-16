@@ -97,7 +97,7 @@ export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: 
             <div className="leading-tight"><p className="text-[13px] font-semibold">{link?.title}</p><p className="text-[11px] text-muted">Sponsored</p></div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {link && <img src={link.img} alt="" className="aspect-square w-full object-cover" />}
+          {link && <img src={link.img} alt="" className="aspect-[1200/630] w-full object-cover" />}
           <div className="flex items-center justify-between bg-[#f5f5f7] px-3.5 py-2.5">
             <p className="line-clamp-1 text-[13px] font-semibold">{headline || "Your headline"}</p>
             <span className="shrink-0 rounded-md bg-[#0a9f5c] px-2.5 py-1.5 text-[11.5px] font-semibold text-white">Send message</span>
