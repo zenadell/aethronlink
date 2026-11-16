@@ -26,7 +26,7 @@ export function LinkButton({ variant = "primary", size = "md", className = "", .
 }
 
 export function Card({ className = "", children, id }: { className?: string; children: ReactNode; id?: string }) {
-  return <div id={id} className={`panel rounded-[24px] ${className}`}>{children}</div>;
+  return <div id={id} className={`glass-card rounded-[26px] ${className}`}>{children}</div>;
 }
 
 export function Label({ children, hint, htmlFor }: { children: ReactNode; hint?: ReactNode; htmlFor?: string }) {
@@ -83,5 +83,5 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 /** Apple-style kicker: a short coloured line above a headline. */
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`text-[17px] font-semibold tracking-[-0.01em] text-brand sm:text-[19px] ${className}`}>{children}</p>;
+  return <p className={`text-[19px] font-semibold tracking-[-0.02em] text-brand sm:text-[21px] ${className}`}>{children}</p>;
 }

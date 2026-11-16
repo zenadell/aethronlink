@@ -22,7 +22,12 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
   const ref = useRef<SVGSVGElement>(null);
   const vals = data.map((d) => (mode === "revenue" ? d.revenue / 100 : d.handoffs));
   const max = Math.max(1, ...vals) * 1.15;
-  const pts = useMemo(() => vals.map((v, i) => [PAD + (i / Math.max(1, vals.length - 1)) * (W - PAD * 2), H - 24 - (v / max) * (H - 48)] as [number, number]), [vals, max]);
+  // Bars show each real day; the line is a 5-day rolling average so the trend reads clearly.
+  const trend = vals.map((_, i) => { const w = vals.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; });
+  const xAt = (i: number) => PAD + ((i + 0.5) / vals.length) * (W - PAD * 2);
+  const yAt = (v: number) => H - 24 - (v / max) * (H - 48);
+  const pts = useMemo(() => trend.map((v, i) => [xAt(i), yAt(v)] as [number, number]), [trend.join(","), max]); // eslint-disable-line react-hooks/exhaustive-deps
+  const barW = ((W - PAD * 2) / vals.length) * 0.56;
   const line = smooth(pts);
   const area = `${line} L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z`;
   const color = mode === "revenue" ? "#0a9f5c" : "#7b61ff";
@@ -32,9 +37,9 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
   const onMove = (e: React.PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * W;
-    setHover(Math.max(0, Math.min(vals.length - 1, Math.round(((x - PAD) / (W - PAD * 2)) * (vals.length - 1)))));
+    setHover(Math.max(0, Math.min(vals.length - 1, Math.floor(((x - PAD) / (W - PAD * 2)) * vals.length))));
   };
-  const hp = hover !== null ? pts[hover] : null;
+  const hp = hover !== null ? ([xAt(hover), yAt(vals[hover])] as [number, number]) : null;
 
   return (
     <div>
@@ -46,7 +51,7 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
             </button>
           ))}
         </div>
-        <p className="text-[12.5px] text-muted">{hover !== null ? label(data[hover].date) : "Last 30 days"}</p>
+        <p className="text-[12.5px] text-muted">{hover !== null ? label(data[hover].date) : "Daily · line shows 5-day average"}</p>
       </div>
       <div className="relative">
         <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full touch-none sm:h-[260px]" preserveAspectRatio="none" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
@@ -57,7 +62,11 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
             <filter id="lglow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="5" /></filter>
           </defs>
           {[0.25, 0.5, 0.75].map((g) => <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="rgba(0,0,0,.06)" strokeDasharray="3 6" vectorEffect="non-scaling-stroke" />)}
-          <path d={area} fill={`url(#fill-${mode})`} />
+          {vals.map((v, i) => (
+            <rect key={i} x={xAt(i) - barW / 2} width={barW} y={yAt(v)} height={Math.max(0, H - 24 - yAt(v))} rx={Math.min(5, barW / 2)}
+              fill={color} opacity={hover === i ? 0.55 : 0.16} style={{ transition: "opacity .2s" }} />
+          ))}
+          <path d={area} fill={`url(#fill-${mode})`} opacity=".6" />
           
           <path key={mode} d={line} fill="none" stroke={color} strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="draw" style={{ ["--len" as string]: 2400 }} />
           {hp && <line x1={hp[0]} x2={hp[0]} y1="0" y2={H} stroke="rgba(0,0,0,.15)" vectorEffect="non-scaling-stroke" />}

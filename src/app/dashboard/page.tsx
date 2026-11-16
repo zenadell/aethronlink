@@ -8,6 +8,7 @@ import { Delta, Ring, Sparkline } from "@/components/dash/viz";
 import { ChannelIcon, channelColor } from "@/components/channel-icon";
 import { CountUp } from "@/components/motion";
 import { IconArrow } from "@/components/icons";
+import { CardKicker } from "@/components/dash/tint-icon";
 
 export const metadata = { title: "Overview · AethronLink" };
 
@@ -80,11 +81,11 @@ export default async function Overview() {
 
       {/* Hero row */}
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <div className="rise rise-2 panel relative overflow-hidden rounded-[26px] p-5 sm:p-7">
+        <div className="rise rise-2 glass-card relative overflow-hidden rounded-[28px] p-5 sm:p-7">
           <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#c9f0dc] opacity-70 blur-[80px]" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[12.5px] font-medium text-muted">Revenue logged</p>
+              <CardKicker icon="money" tint="green" color="#0a9f5c">Revenue logged</CardKicker>
               <p className="mt-2 text-[52px] font-semibold leading-none tracking-[-0.045em] text-ink sm:text-[68px]">
                 <CountUp value={totals.revenue / 100} prefix={sym} />
               </p>
@@ -105,7 +106,7 @@ export default async function Overview() {
             <div className="flex items-center gap-5">
             <Ring value={conv} label={`${conv.toFixed(conv < 10 ? 1 : 0)}%`} />
             <div className="min-w-0">
-              <p className="text-[12.5px] font-medium text-muted">Conversion</p>
+              <CardKicker icon="target" tint="orange" color="#e07a00">Conversion</CardKicker>
               <p className="mt-2 text-[14px] leading-snug text-ink-2"><b className="text-ink">{totals.sales}</b> of <b className="text-ink">{totals.handoffs}</b> chats turned into a logged sale.</p>
               <div className="mt-2"><Delta now={totals.handoffs ? totals.sales / totals.handoffs : 0} prev={prev.handoffs ? prev.sales / prev.handoffs : 0} /></div>
             </div>
@@ -123,7 +124,7 @@ export default async function Overview() {
           <Card className="rise rise-4 p-5">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[12.5px] font-medium text-muted">WhatsApp handoffs</p>
+                <CardKicker icon="chat" tint="violet" color="#6a4dff">WhatsApp handoffs</CardKicker>
                 <p className="font-display mt-2 text-[34px] font-semibold leading-none tabular text-ink"><CountUp value={totals.handoffs} /></p>
               </div>
               <Delta now={totals.handoffs} prev={prev.handoffs} />
@@ -161,7 +162,8 @@ export default async function Overview() {
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between p-5 pb-4 sm:px-6">
             <div>
-              <h2 className="font-display text-[19px] font-semibold text-ink">Where your money comes from</h2>
+              <CardKicker icon="bolt" tint="green" color="#0a9f5c">Channels</CardKicker>
+              <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">Where your money comes from</h2>
               <p className="mt-0.5 text-[13px] text-muted">Ranked by revenue logged</p>
             </div>
             <Link href={`/dashboard/links/${links[0].id}#channels`} className="rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink-2 transition hover:border-line-strong hover:text-ink">+ Channel</Link>
@@ -225,7 +227,8 @@ export default async function Overview() {
         <Card className="p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="font-display text-[19px] font-semibold text-ink">When buyers message you</h2>
+              <CardKicker icon="clock" tint="blue" color="#0a7aff">Timing</CardKicker>
+              <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">When buyers message you</h2>
               <p className="mt-0.5 text-[13px] text-muted">{peak.n ? <>Busiest: <b className="text-ink-2">{DAYS[peak.d]} around {BLOCKS[peak.b]}</b>. Post an hour before.</> : "Patterns appear once chats come in."}</p>
             </div>
             <div className="flex items-center gap-1.5 text-[11.5px] text-faint">less{[.08, .25, .45, .7, 1].map((o) => <span key={o} className="h-3 w-3 rounded-[3px]" style={{ background: `rgba(10,159,92,${o})` }} />)}more</div>
@@ -249,7 +252,8 @@ export default async function Overview() {
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <h2 className="font-display text-[19px] font-semibold text-ink">Where they tapped</h2>
+          <CardKicker icon="phone" tint="pink" color="#ff2d6f">Devices</CardKicker>
+          <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">Where they tapped</h2>
           <p className="mt-0.5 text-[13px] text-muted"><b className="text-ink-2">{inAppShare}%</b> came from inside social apps, where plain links often fail.</p>
           <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-black/[.05]">
             {sources.map((s) => <span key={s.k} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(s.n / srcTotal) * 100}%`, background: (VIA[s.k] ?? VIA.browser).color, }} />)}

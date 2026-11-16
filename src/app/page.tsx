@@ -6,6 +6,7 @@ import { HeroPhone } from "@/components/landing/hero-phone";
 import { HeroStage } from "@/components/landing/hero-stage";
 import { DashPreview } from "@/components/landing/dash-preview";
 import { ScrollScale, ScrollWords } from "@/components/landing/scroll-fx";
+import { MagnifyLens } from "@/components/landing/magnify-lens";
 import { AppOpenDemo, BanSwitchDemo, RefDemo, ReportDemo, TrustDemo } from "@/components/landing/bento";
 import { QrDemo } from "@/components/landing/qr-demo";
 
@@ -43,9 +44,9 @@ const FAQ = [
 function Tile({ className = "", kicker, title, body, children }: { className?: string; kicker: string; title: string; body: string; children: React.ReactNode }) {
   return (
     <div className={`card-hover flex h-full flex-col overflow-hidden rounded-[32px] bg-[#f5f5f7] p-7 sm:p-9 ${className}`}>
-      <p className="text-[15px] font-semibold text-brand">{kicker}</p>
-      <h3 className="mt-2 text-[26px] font-semibold leading-[1.12] tracking-[-0.028em] text-ink sm:text-[30px]">{title}</h3>
-      <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted">{body}</p>
+      <p className="text-[17px] font-semibold tracking-[-0.015em] text-brand">{kicker}</p>
+      <h3 className="mt-2 text-[27px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[32px]">{title}</h3>
+      <p className="mt-3 max-w-md text-[17px] leading-[1.47] tracking-[-0.01em] text-muted">{body}</p>
       <div className="mt-auto pt-9">{children}</div>
     </div>
   );
@@ -79,21 +80,30 @@ export default async function Home() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative bg-gradient-to-b from-[#f5f5f7] to-white pb-10 pt-36 sm:pt-44">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#f7f7f9] via-white to-white pb-10 pt-36 sm:pt-44">
+        <div className="wash live" aria-hidden>
+          <span className="-left-[6%] top-[4%] h-[520px] w-[620px] bg-[#bdeed6]" />
+          <span className="-right-[8%] top-[10%] h-[480px] w-[560px] bg-[#cfe3ff]" />
+          <span className="left-[30%] top-[52%] h-[420px] w-[620px] bg-[#ffe1ec] opacity-60" />
+        </div>
         <div className="relative mx-auto max-w-[1080px] px-5 text-center sm:px-8">
           <p className="rise inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[13.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
             <span className="h-1.5 w-1.5 rounded-full bg-brand" /> For everyone who sells on WhatsApp
           </p>
-          <h1 className="rise rise-2 mx-auto mt-7 max-w-4xl text-[48px] font-semibold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[80px] lg:text-[96px]">
-            Know which post made you <span className="text-money">money.</span>
-          </h1>
-          <p className="rise rise-3 mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] text-muted sm:text-[22px]">
+          <div className="rise rise-2 mx-auto mt-7 max-w-4xl">
+            <MagnifyLens>
+              <h1 className="px-2 py-3 text-[50px] font-semibold leading-[1.0] tracking-[-0.052em] text-ink sm:text-[84px] lg:text-[104px]">
+                Know which post made you <span className="text-money">money.</span>
+              </h1>
+            </MagnifyLens>
+          </div>
+          <p className="rise rise-3 mx-auto mt-5 max-w-[700px] text-[19px] leading-[1.42] tracking-[-0.012em] text-muted sm:text-[23px]">
             WhatsApp links that open the app, tag every chat with where it came from, and keep working even if your number gets banned.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
           <p className="rise rise-5 mt-5 text-[14px] text-muted">Free forever for one link · No card · Works with regular WhatsApp</p>
         </div>
-        <div className="rise rise-5 relative mt-16 px-4"><HeroPhone /></div>
+        <ScrollScale from={0.9} className="rise rise-5 relative mt-16 px-4"><HeroPhone /></ScrollScale>
       </section>
 
       {/* ── MARQUEE ── */}
@@ -109,7 +119,7 @@ export default async function Home() {
       {/* ── STATEMENT (words fill as you scroll) ── */}
       <section className="mx-auto max-w-[980px] px-5 py-32 sm:px-8 sm:py-44">
         <ScrollWords
-          className="text-[34px] font-semibold leading-[1.15] tracking-[-0.035em] sm:text-[56px]"
+          className="text-[34px] font-semibold leading-[1.12] tracking-[-0.042em] sm:text-[60px]"
           accent={["how", "much?", "“hi,"]}
           text="Every chat starts with “Hi, how much?” You post on Instagram, TikTok and your Status all week, and you have no idea which one is paying the bills."
         />
@@ -117,19 +127,19 @@ export default async function Home() {
 
       {/* ── MAGNIFY: the dashboard ── */}
       <section id="product" className="relative bg-[#f5f5f7] pb-32 pt-28 sm:pt-36">
-        <Reveal className="mx-auto max-w-3xl px-5 text-center">
+        <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <Eyebrow>Your dashboard</Eyebrow>
-          <h2 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[64px]">Your money, finally visible.</h2>
-          <p className="mx-auto mt-5 max-w-xl text-[19px] leading-relaxed text-muted">Revenue per channel, what each chat is worth, and when buyers message you. Built from sales you actually logged.</p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Your money, finally visible.</h2>
+          <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Revenue per channel, what each chat is worth, and when buyers message you. Built from sales you actually logged.</p>
         </Reveal>
         <ScrollScale className="mx-auto mt-16 max-w-[1080px] px-4 sm:px-8"><DashPreview /></ScrollScale>
       </section>
 
       {/* ── BENTO ── */}
       <section id="features" className="mx-auto max-w-[1180px] px-4 py-32 sm:px-8">
-        <Reveal className="mx-auto max-w-3xl text-center">
+        <Reveal className="mx-auto max-w-5xl text-center">
           <Eyebrow>Why sellers switch</Eyebrow>
-          <h2 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[64px]">A free link gets you chats. This gets you answers.</h2>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">A free link gets you chats. This gets you answers.</h2>
         </Reveal>
         <div className="mt-16 grid gap-5 lg:grid-cols-6">
           <Reveal className="lg:col-span-4"><Tile kicker="Attribution" title="Every chat arrives tagged with where it came from." body="Your link adds a tiny ref code to the buyer's first message. When they pay, paste it and log the amount. Five seconds, and you know which post earned it."><RefDemo /></Tile></Reveal>
@@ -142,10 +152,10 @@ export default async function Home() {
 
       {/* ── FLOW ── */}
       <section className="relative bg-[#f5f5f7] py-32">
-        <Reveal className="mx-auto max-w-3xl px-5 text-center">
+        <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <Eyebrow>How it works</Eyebrow>
-          <h2 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[64px]">One link per place you post.</h2>
-          <p className="mx-auto mt-5 max-w-xl text-[19px] leading-relaxed text-muted">/amaka/ig in your bio, /amaka/status on Status, a QR on your flyers. Every chat comes in labelled.</p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">One link per place you post.</h2>
+          <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">/amaka/ig in your bio, /amaka/status on Status, a QR on your flyers. Every chat comes in labelled.</p>
         </Reveal>
         <Reveal className="mt-16 px-3 sm:px-6"><HeroStage /></Reveal>
         <div className="mx-auto mt-20 grid max-w-[1080px] gap-5 px-4 sm:px-8 md:grid-cols-3">
@@ -194,7 +204,7 @@ export default async function Home() {
         <div className="mx-auto max-w-[1080px] px-4 sm:px-8">
           <Reveal className="mx-auto max-w-2xl text-center">
             <Eyebrow>Pricing</Eyebrow>
-            <h2 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[64px]">Pays for itself with one extra sale.</h2>
+            <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Pays for itself with one extra sale.</h2>
             <p className="mt-5 text-[19px] text-muted">Your link never expires on any plan.</p>
           </Reveal>
           <div className="mt-16 grid items-stretch gap-5 lg:grid-cols-3">

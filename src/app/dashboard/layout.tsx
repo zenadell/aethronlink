@@ -28,12 +28,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="relative min-h-dvh lg:grid lg:grid-cols-[268px_1fr]">
       {/* ambient light */}
-      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden" aria-hidden>
-        <div className="absolute -top-72 left-[25%] h-[520px] w-[760px] rounded-full bg-[#c9f0dc] opacity-60 blur-[110px]" />
-        <div className="absolute -top-60 right-[-8%] h-[420px] w-[520px] rounded-full bg-[#d6e8ff] opacity-60 blur-[110px]" />
+      <div className="wash live pointer-events-none fixed inset-0 -z-0" aria-hidden>
+        <span className="-left-[5%] -top-[10%] h-[560px] w-[640px] bg-[#c3f0da]" />
+        <span className="right-[-6%] top-[8%] h-[520px] w-[560px] bg-[#d3e6ff]" />
+        <span className="left-[35%] bottom-[-14%] h-[480px] w-[700px] bg-[#e9e1ff] opacity-60" />
       </div>
 
-      <aside className="sticky top-0 z-20 hidden h-dvh flex-col border-r border-black/[.06] bg-white/60 px-4 py-5 backdrop-blur-2xl backdrop-saturate-150 lg:flex">
+      <aside className="sticky top-0 z-20 hidden h-dvh flex-col border-r border-white/70 bg-white/45 px-4 py-5 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_-1px_0_0_rgba(0,0,0,.04)] lg:flex">
         <Link href="/dashboard" className="px-2"><Logo /></Link>
 
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_2px_rgba(0,0,0,.04)]">
@@ -75,7 +76,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </aside>
 
       <div className="relative z-10 min-w-0 pb-28 lg:pb-12">
-        <header className="sticky top-0 z-30 border-b border-black/[.05] bg-[#f5f5f7]/70 backdrop-blur-2xl backdrop-saturate-150">
+        <header className="sticky top-0 z-30 border-b border-white/60 bg-white/40 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_1px_0_rgba(0,0,0,.04)]">
           <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
             <Link href="/dashboard" className="lg:hidden"><Logo /></Link>
             {main ? (
