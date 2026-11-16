@@ -1,0 +1,178 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { normalizePhone } from "@/lib/phone";
+import { normalizeSlug, slugError } from "@/lib/slug";
+import { extractRef } from "@/lib/ref";
+import { CHANNEL_PRESETS } from "@/lib/channels";
+
+export type FormState = { error?: string; ok?: string; fields?: Record<string, string> } | undefined;
+
+async function ownLink(userId: string, linkId: string) {
+  const link = await db.link.findFirst({ where: { id: linkId, userId } });
+  if (!link) throw new Error("Not found");
+  return link;
+}
+
+const LinkSchema = z.object({
+  title: z.string().trim().min(2, "Give your link a name buyers will recognise").max(60),
+  slug: z.string(),
+  country: z.string().default("NG"),
+  primaryPhone: z.string().min(5, "Enter your WhatsApp number"),
+  backupPhone: z.string().optional(),
+  message: z.string().max(500, "Keep the message under 500 characters").default(""),
+});
+
+export async function createLink(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const raw = Object.fromEntries(fd) as Record<string, string>;
+  const p = LinkSchema.safeParse(raw);
+  if (!p.success) return { error: p.error.issues[0].message, fields: raw };
+  const slug = normalizeSlug(p.data.slug);
+  const se = slugError(slug);
+  if (se) return { error: `Link name: ${se}`, fields: raw };
+  const primary = normalizePhone(p.data.primaryPhone, p.data.country);
+  if (!primary) return { error: "That WhatsApp number doesn't look valid for the selected country", fields: raw };
+  let backup: string | null = null;
+  if (p.data.backupPhone?.trim()) {
+    backup = normalizePhone(p.data.backupPhone, p.data.country);
+    if (!backup) return { error: "The backup number doesn't look valid", fields: raw };
+    if (backup === primary) return { error: "Backup number must be different from your main number", fields: raw };
+  }
+  if (await db.link.findUnique({ where: { slug } })) return { error: `aethronlink.com/${slug} is already taken`, fields: raw };
+
+  const link = await db.link.create({
+    data: {
+      userId: user.id, slug, title: p.data.title, primaryPhone: primary, backupPhone: backup, message: p.data.message,
+      channels: { create: CHANNEL_PRESETS.filter((c) => c.key === "ig" || c.key === "status").map(({ key, name, prefix }) => ({ key, name, prefix })) },
+    },
+  });
+  if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
+  redirect(`/dashboard/links/${link.id}?created=1`);
+}
+
+export async function updateLink(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("id")));
+  const raw = Object.fromEntries(fd) as Record<string, string>;
+  const p = LinkSchema.omit({ slug: true }).safeParse(raw);
+  if (!p.success) return { error: p.error.issues[0].message };
+  const primary = normalizePhone(p.data.primaryPhone, p.data.country);
+  if (!primary) return { error: "That WhatsApp number doesn't look valid" };
+  let backup: string | null = null;
+  if (p.data.backupPhone?.trim()) {
+    backup = normalizePhone(p.data.backupPhone, p.data.country);
+    if (!backup) return { error: "The backup number doesn't look valid" };
+    if (backup === primary) return { error: "Backup number must be different from your main number" };
+  }
+  await db.link.update({
+    where: { id: link.id },
+    data: { title: p.data.title, primaryPhone: primary, backupPhone: backup, useBackup: backup ? link.useBackup : false, message: p.data.message, stampRef: fd.get("stampRef") === "on" },
+  });
+  revalidatePath("/dashboard", "layout");
+  return { ok: "Saved. Your link and QR codes now use these settings." };
+}
+
+export async function setStatus(fd: FormData) {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("id")));
+  await db.link.update({ where: { id: link.id }, data: { status: link.status === "active" ? "paused" : "active" } });
+  revalidatePath("/dashboard", "layout");
+}
+
+/** Ban switch: route one link (or every link) to its backup number. */
+export async function setBackup(fd: FormData) {
+  const user = await requireUser();
+  const on = fd.get("on") === "1";
+  const id = fd.get("id");
+  if (id) {
+    const link = await ownLink(user.id, String(id));
+    if (!link.backupPhone) return;
+    await db.link.update({ where: { id: link.id }, data: { useBackup: on } });
+  } else {
+    await db.link.updateMany({ where: { userId: user.id, backupPhone: { not: null } }, data: { useBackup: on } });
+  }
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function deleteLink(fd: FormData) {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("id")));
+  await db.link.delete({ where: { id: link.id } });
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/links");
+}
+
+export async function addChannel(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("linkId")));
+  const preset = CHANNEL_PRESETS.find((c) => c.key === fd.get("preset"));
+  let key: string, name: string, prefix: string;
+  if (preset) ({ key, name, prefix } = preset);
+  else {
+    name = String(fd.get("name") ?? "").trim();
+    if (name.length < 2) return { error: "Name the channel, e.g. “Ankara drop video”" };
+    key = normalizeSlug(name).slice(0, 24).replace(/-$/, "");
+    prefix = name.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase() || "C";
+  }
+  if (await db.channel.findUnique({ where: { linkId_key: { linkId: link.id, key } } })) return { error: `You already have a “${name}” channel` };
+  await db.channel.create({ data: { linkId: link.id, key, name, prefix } });
+  revalidatePath(`/dashboard/links/${link.id}`);
+  return { ok: `Added ${name}` };
+}
+
+export async function deleteChannel(fd: FormData) {
+  const user = await requireUser();
+  const ch = await db.channel.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } } });
+  if (ch) await db.channel.delete({ where: { id: ch.id } });
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function logSale(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const text = String(fd.get("ref") ?? "");
+  const amountRaw = String(fd.get("amount") ?? "").replace(/[^\d.]/g, "");
+  const amount = Math.round(parseFloat(amountRaw) * 100);
+  if (!amount || amount <= 0) return { error: "Enter the amount the buyer paid", fields: { ref: text } };
+  const note = String(fd.get("note") ?? "").trim().slice(0, 200) || null;
+
+  const ref = extractRef(text);
+  if (ref) {
+    const h = await db.handoff.findFirst({ where: { ref, link: { userId: user.id } }, include: { sale: true, channel: true } });
+    if (!h) return { error: `No chat with ref ${ref} found on your links. Check the code, or log it without a ref.`, fields: { ref: text, amount: amountRaw } };
+    if (h.sale) return { error: `A sale is already logged for ${ref}`, fields: { ref: text } };
+    await db.sale.create({ data: { linkId: h.linkId, channelId: h.channelId, handoffId: h.id, amount, currency: user.currency, note } });
+    revalidatePath("/dashboard", "layout");
+    return { ok: `Logged. ${h.channel?.name ?? "Direct link"} just earned you that sale.` };
+  }
+
+  // No ref: attribute to a chosen channel (or direct).
+  const target = String(fd.get("channel") ?? "");
+  if (!target) return { error: "Paste the buyer's message (it contains the ref), or choose where the sale came from", fields: { ref: text, amount: amountRaw } };
+  const [linkId, channelId] = target.split(":");
+  await ownLink(user.id, linkId);
+  if (channelId) {
+    const ch = await db.channel.findFirst({ where: { id: channelId, linkId } });
+    if (!ch) return { error: "Unknown channel" };
+  }
+  await db.sale.create({ data: { linkId, channelId: channelId || null, amount, currency: user.currency, note } });
+  revalidatePath("/dashboard", "layout");
+  return { ok: "Sale logged." };
+}
+
+export async function deleteSale(fd: FormData) {
+  const user = await requireUser();
+  const s = await db.sale.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } } });
+  if (s) await db.sale.delete({ where: { id: s.id } });
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function setCurrency(fd: FormData) {
+  const user = await requireUser();
+  const c = String(fd.get("currency"));
+  await db.user.update({ where: { id: user.id }, data: { currency: c } });
+  revalidatePath("/dashboard", "layout");
+}

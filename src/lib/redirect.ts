@@ -1,0 +1,94 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { db } from "./db";
+import { parseUA } from "./ua";
+import { newRef, stampMessage } from "./ref";
+import { waIntent, waScheme, waWeb } from "./whatsapp";
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const NO_STORE = { "Cache-Control": "no-store, max-age=0", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
+
+function shell(title: string, body: string, head = "") {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>${head}
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f6f5f1;color:#0b110e;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+.c{width:100%;max-width:380px;background:#fff;border:1px solid #e4e2da;border-radius:22px;padding:28px 24px;text-align:center;box-shadow:0 12px 40px -18px rgba(11,17,14,.25)}
+.av{width:56px;height:56px;border-radius:16px;background:#0b110e;color:#d4f25a;display:grid;place-items:center;margin:0 auto 14px;font-weight:700;font-size:22px}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:-.02em}p{margin:0;color:#6a746e}
+.b{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;height:50px;border-radius:999px;background:#0b110e;color:#fff;text-decoration:none;font-weight:600}
+.s{display:block;margin-top:12px;color:#2e3833;font-size:13px}
+.h{margin-top:18px;padding:10px 12px;border-radius:12px;background:#efeee8;font-size:12.5px;color:#2e3833;display:none}
+.f{margin-top:18px;font-size:11.5px;color:#9aa19c}.f a{color:inherit}
+</style></head><body>${body}</body></html>`;
+}
+
+function notFound(slug: string) {
+  return new NextResponse(
+    shell("Link not found", `<div class="c"><div class="av">?</div><h1>This link isn't active</h1><p><b>/${esc(slug)}</b> is paused or doesn't exist yet.</p><a class="b" href="/">Create your own WhatsApp link</a><div class="f">AethronLink</div></div>`),
+    { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
+  );
+}
+
+export async function handleRedirect(req: NextRequest, slug: string, channelKey?: string) {
+  const link = await db.link.findUnique({
+    where: { slug: slug.toLowerCase() },
+    include: channelKey ? { channels: { where: { key: channelKey.toLowerCase() } } } : undefined,
+  });
+  if (!link || link.status !== "active") return notFound(slug);
+
+  const channel = channelKey ? (link as typeof link & { channels: { id: string; prefix: string }[] }).channels?.[0] : undefined;
+  if (channelKey && !channel) {
+    // Unknown channel: still deliver the buyer, never strand them.
+    return handleRedirect(req, slug);
+  }
+
+  const ua = parseUA(req.headers.get("user-agent") ?? "");
+  const phone = link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone;
+
+  // Link-preview crawlers (WhatsApp, Facebook, Slack...) get a preview card and are not counted.
+  if (ua.isBot) {
+    const desc = `Chat with ${link.title} on WhatsApp`;
+    return new NextResponse(
+      shell(link.title, `<div class="c"><h1>${esc(link.title)}</h1><p>${esc(desc)}</p></div>`,
+        `<meta property="og:title" content="${esc(link.title)}"><meta property="og:description" content="${esc(desc)}"><meta name="robots" content="noindex">`),
+      { headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
+    );
+  }
+
+  let referrer: string | null = null;
+  try { const r = req.headers.get("referer"); referrer = r ? new URL(r).hostname.replace(/^www\./, "") : null; } catch {}
+  const country = req.headers.get("x-vercel-ip-country") ?? req.headers.get("cf-ipcountry");
+
+  const prefix = channel?.prefix ?? "D";
+  let ref = newRef(prefix);
+  for (let i = 0; i < 4; i++) {
+    try {
+      await db.handoff.create({
+        data: { linkId: link.id, channelId: channel?.id, ref, device: ua.device, inApp: ua.inApp, referrer, country },
+      });
+      break;
+    } catch {
+      ref = newRef(prefix);
+    }
+  }
+
+  const text = link.stampRef ? stampMessage(link.message, ref) : link.message;
+  const web = waWeb(phone, text);
+
+  // Normal browsers and desktop: a plain temporary redirect works and is fastest.
+  if (!ua.inApp || ua.os === "other") {
+    return NextResponse.redirect(web, { status: 302, headers: NO_STORE });
+  }
+
+  // In-app browsers (Instagram, TikTok, Facebook…) often refuse to hand wa.me to the app.
+  // Jump straight to the native app, with a visible fallback.
+  const native = ua.os === "android" ? waIntent(phone, text) : waScheme(phone, text);
+  const initial = esc(link.title.trim().charAt(0).toUpperCase() || "W");
+  const body = `<div class="c"><div class="av">${initial}</div><h1>${esc(link.title)}</h1><p>Opening WhatsApp…</p>
+<a class="b" id="go" href="${esc(native)}">Continue to WhatsApp</a>
+<a class="s" href="${esc(web)}">Having trouble? Use the web link</a>
+<div class="h" id="h">${ua.os === "ios" ? "Still here? Tap <b>•••</b> at the top and choose <b>Open in browser</b>." : "Still here? Tap <b>⋮</b> and choose <b>Open in browser</b>."}</div>
+<div class="f">Powered by <a href="/">AethronLink</a></div></div>
+<script>location.href=${JSON.stringify(native)};setTimeout(function(){document.getElementById('h').style.display='block'},1600)</script>`;
+  return new NextResponse(shell(link.title, body), { headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } });
+}

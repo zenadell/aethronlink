@@ -1,0 +1,133 @@
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { formatPhone } from "@/lib/phone";
+import { fmtMoney } from "@/lib/money";
+import { CHANNEL_PRESETS } from "@/lib/channels";
+import { Badge, Card, btn } from "@/components/ui";
+import { CopyButton } from "@/components/copy";
+import { AddChannelForm, SettingsForm } from "@/components/link-detail";
+import { IconShield } from "@/components/icons";
+import { deleteChannel, deleteLink, setBackup, setStatus } from "../../actions";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const l = await db.link.findUnique({ where: { id: (await params).id }, select: { title: true } });
+  return { title: `${l?.title ?? "Link"} · AethronLink` };
+}
+
+export default async function LinkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
+  const user = await requireUser();
+  const { id } = await params;
+  const created = (await searchParams).created;
+  const link = await db.link.findFirst({ where: { id, userId: user.id }, include: { channels: { orderBy: { createdAt: "asc" } } } });
+  if (!link) notFound();
+
+  const since = new Date(Date.now() - 30 * 864e5);
+  const [hand, sales] = await Promise.all([
+    db.handoff.groupBy({ by: ["channelId"], where: { linkId: link.id, occurredAt: { gte: since }, isBot: false }, _count: true }),
+    db.sale.groupBy({ by: ["channelId"], where: { linkId: link.id, createdAt: { gte: since } }, _sum: { amount: true }, _count: true }),
+  ]);
+  const stat = (cid: string | null) => ({
+    h: hand.find((x) => x.channelId === cid)?._count ?? 0,
+    r: sales.find((x) => x.channelId === cid)?._sum.amount ?? 0,
+  });
+
+  const base = process.env.NEXT_PUBLIC_APP_URL!;
+  const rows = [{ id: null as string | null, key: "", name: "Direct link", prefix: "D" }, ...link.channels];
+  const unused = CHANNEL_PRESETS.filter((p) => !link.channels.some((c) => c.key === p.key));
+  const active = link.status === "active";
+
+  return (
+    <div className="space-y-6">
+      {created && (
+        <div className="rise rounded-2xl bg-ink p-5 text-white sm:p-6">
+          <p className="text-sm text-signal">Your link is live 🎉</p>
+          <p className="font-display mt-1 text-2xl font-semibold">{base.replace(/^https?:\/\//, "")}/{link.slug}</p>
+          <p className="mt-2 max-w-xl text-sm text-white/60">Here&apos;s the trick: don&apos;t share one link everywhere. Put the <b className="text-white">Instagram</b> link in your IG bio and the <b className="text-white">Status</b> link on your WhatsApp Status. Then you&apos;ll see which one makes money.</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[28px] font-semibold sm:text-[32px]">{link.title}</h1>
+            {active ? <Badge tone="brand">● Active</Badge> : <Badge tone="warn">Paused</Badge>}
+          </div>
+          <p className="mt-1 text-sm text-muted">Sends buyers to <b className="font-medium text-ink-2">{formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone)}</b>{link.useBackup && " (backup)"}</p>
+        </div>
+        <div className="flex gap-2">
+          <a href={`/${link.slug}`} target="_blank" className={btn("secondary", "md")}>Test link ↗</a>
+          <form action={setStatus}><input type="hidden" name="id" value={link.id} /><button className={btn("secondary", "md")}>{active ? "Pause" : "Resume"}</button></form>
+        </div>
+      </div>
+
+      <Card id="channels" className="overflow-hidden">
+        <div className="p-5 pb-4">
+          <h2 className="font-display text-lg font-semibold">Share links</h2>
+          <p className="mt-1 text-sm text-muted">One link per place you post. Each tags its chats with its own ref prefix.</p>
+        </div>
+        <ul className="divide-y divide-line border-t border-line">
+          {rows.map((c) => {
+            const url = `${base}/${link.slug}${c.key ? `/${c.key}` : ""}`;
+            const s = stat(c.id);
+            const q = `/api/qr?link=${link.id}${c.key ? `&ch=${c.key}` : ""}`;
+            return (
+              <li key={c.id ?? "direct"} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                <a href={`${q}&fmt=png&dl=1`} title="Download QR (PNG)" className="shrink-0 rounded-lg border border-line bg-white p-1 transition hover:border-ink">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={q} alt={`QR code for ${c.name}`} width={52} height={52} />
+                </a>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 font-medium">{c.name} <code className="rounded bg-sunken px-1.5 font-mono text-[11px] text-muted">{c.prefix}-</code></p>
+                  <p className="truncate font-mono text-[13px] text-ink-2">{url.replace(/^https?:\/\//, "")}</p>
+                </div>
+                <div className="flex items-center gap-4 text-right">
+                  <div><p className="text-sm font-medium tabular">{s.h}</p><p className="text-[11px] text-muted">chats</p></div>
+                  <div className="w-16"><p className="text-sm font-medium tabular">{fmtMoney(s.r, user.currency, true)}</p><p className="text-[11px] text-muted">revenue</p></div>
+                  <CopyButton text={url} />
+                  <a href={`${q}&fmt=svg&dl=1`} className="hidden text-[12px] text-muted hover:text-ink sm:block">SVG</a>
+                  {c.id && (
+                    <form action={deleteChannel}><input type="hidden" name="id" value={c.id} /><button aria-label={`Remove ${c.name}`} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">✕</button></form>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="border-t border-line bg-canvas/50 p-5"><AddChannelForm linkId={link.id} presets={unused.map(({ key, name }) => ({ key, name }))} /></div>
+      </Card>
+
+      <Card className={`p-5 ${link.useBackup ? "!border-warn/40 bg-warn-soft" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex gap-3">
+            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${link.useBackup ? "bg-warn text-white" : "bg-sunken text-ink"}`}><IconShield /></div>
+            <div>
+              <h2 className="font-display text-lg font-semibold">Ban switch</h2>
+              <p className="max-w-lg text-sm text-muted">
+                {!link.backupPhone ? "Add a backup number below. If WhatsApp restricts your main number, one tap reroutes every link and printed QR code."
+                  : link.useBackup ? `All buyers are going to your backup ${formatPhone(link.backupPhone)}. Your links and QR codes didn't change.`
+                  : `Ready. Backup: ${formatPhone(link.backupPhone)}. Flip this if your main number gets restricted.`}
+              </p>
+            </div>
+          </div>
+          {link.backupPhone && (
+            <form action={setBackup}>
+              <input type="hidden" name="id" value={link.id} /><input type="hidden" name="on" value={link.useBackup ? "0" : "1"} />
+              <button className={btn(link.useBackup ? "primary" : "secondary")}>{link.useBackup ? "Back to main number" : "Switch to backup"}</button>
+            </form>
+          )}
+        </div>
+      </Card>
+
+      <Card id="settings" className="p-5">
+        <h2 className="font-display mb-4 text-lg font-semibold">Settings</h2>
+        <SettingsForm link={link} />
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/20 p-5">
+        <div><p className="font-medium">Delete this link</p><p className="text-sm text-muted">Printed QR codes will stop working. Pausing is usually better.</p></div>
+        <form action={deleteLink}><input type="hidden" name="id" value={link.id} /><button className={btn("secondary", "md", "!text-danger")}>Delete link</button></form>
+      </div>
+    </div>
+  );
+}

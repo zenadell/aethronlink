@@ -1,0 +1,89 @@
+// SQLite for local dev. For production switch provider to "postgresql".
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  businessName String?
+  currency     String   @default("NGN")
+  createdAt    DateTime @default(now())
+  links        Link[]
+}
+
+model Link {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug           String     @unique
+  title          String
+  primaryPhone   String     // E.164
+  backupPhone    String?    // E.164
+  useBackup      Boolean    @default(false)
+  message        String     @default("")
+  stampRef       Boolean    @default(true)
+  status         String     @default("active") // active | paused
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  channels       Channel[]
+  handoffs       Handoff[]
+  sales          Sale[]
+
+  @@index([userId])
+}
+
+model Channel {
+  id        String    @id @default(cuid())
+  linkId    String
+  link      Link      @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  key       String    // url segment e.g. "ig"
+  name      String    // "Instagram bio"
+  prefix    String    // ref prefix e.g. "IG"
+  createdAt DateTime  @default(now())
+  handoffs  Handoff[]
+  sales     Sale[]
+
+  @@unique([linkId, key])
+}
+
+model Handoff {
+  id         String   @id @default(cuid())
+  linkId     String
+  link       Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  channelId  String?
+  channel    Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  ref        String   @unique
+  occurredAt DateTime @default(now())
+  device     String?  // mobile | desktop | tablet
+  inApp      String?  // instagram | tiktok | facebook | ...
+  referrer   String?  // domain only
+  country    String?
+  isBot      Boolean  @default(false)
+  sale       Sale?
+
+  @@index([linkId, occurredAt])
+}
+
+model Sale {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  channelId String?
+  channel   Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  handoffId String?  @unique
+  handoff   Handoff? @relation(fields: [handoffId], references: [id], onDelete: SetNull)
+  amount    Int      // minor units (kobo / cents)
+  currency  String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([linkId, createdAt])
+}
