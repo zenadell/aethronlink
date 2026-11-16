@@ -8,6 +8,7 @@ import { IconLogout, IconPlus } from "@/components/icons";
 import { logout } from "../(auth)/actions";
 import { fmtMoney } from "@/lib/money";
 import { effectivePlan } from "@/lib/plans";
+import { BillingBanner } from "@/components/billing-banner";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -47,7 +48,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <form action={logout}><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-sunken"><IconLogout /></button></form>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"><BillingBanner user={user} />{children}</main>
       </div>
       <TabBar />
     </div>

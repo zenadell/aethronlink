@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { activatePayment, parseMeta } from "@/lib/billing";
 import { intervalForPlan, validSignature } from "@/lib/paystack";
 import type { Interval } from "@/lib/plans";
+import { sendReminder } from "@/lib/reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,13 @@ export async function POST(req: NextRequest) {
         break;
       }
       case "invoice.payment_failed": {
-        console.warn("paystack renewal failed", data.subscription?.subscription_code);
+        // Paystack may retry and send this more than once; the reminder is deduped per billing period.
+        const code = data.subscription?.subscription_code ?? data.subscription_code;
+        const user = code ? await db.user.findUnique({ where: { paystackSubCode: code } }) : await findUser({}, data.customer);
+        if (user) {
+          const updated = await db.user.update({ where: { id: user.id }, data: { renewalFailedAt: new Date() } });
+          await sendReminder(updated, "renewal_failed");
+        }
         break;
       }
     }

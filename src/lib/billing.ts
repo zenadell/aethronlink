@@ -18,7 +18,7 @@ export async function activatePayment(p: {
       await tx.user.update({
         where: { id: p.userId },
         data: {
-          plan: "seller", planInterval: p.interval,
+          plan: "seller", planInterval: p.interval, renewalFailedAt: null,
           planExpiresAt: new Date(base + PRICES[p.interval].days * 864e5),
           ...(p.recurring ? { autoRenew: true } : {}),
           ...(p.customerCode && !u.paystackCustomer ? { paystackCustomer: p.customerCode } : {}),

@@ -25,7 +25,9 @@ model User {
   paystackCustomer String?   @unique
   paystackSubCode  String?   @unique
   paystackSubToken String?
+  renewalFailedAt  DateTime? // set by invoice.payment_failed, cleared by the next successful charge
   payments         Payment[]
+  reminders        Reminder[]
   createdAt    DateTime @default(now())
   links        Link[]
 }
@@ -137,4 +139,16 @@ model Payment {
   paidAt    DateTime @default(now())
 
   @@index([userId])
+}
+
+/** One row per reminder actually sent, so the daily job never sends the same one twice. */
+model Reminder {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   String   // expiring_soon | expired | renewing_soon | renewal_failed
+  key    String   // the billing period it refers to (planExpiresAt ISO date)
+  sentAt DateTime @default(now())
+
+  @@unique([userId, kind, key])
 }

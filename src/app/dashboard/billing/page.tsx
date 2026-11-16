@@ -59,7 +59,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 : "Your link never expires on Free."}
             </p>
           </div>
-          {seller && user.autoRenew && (
+          {seller && (user.autoRenew || user.renewalFailedAt) && (
             <div className="flex flex-wrap gap-2">
               {user.paystackSubCode && !mockBilling() && <form action={updateCard}><button className={btn("secondary")}>Update card</button></form>}
               <form action={cancelRenewal}><button className={btn("ghost")}>Turn off auto-renew</button></form>

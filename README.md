@@ -44,8 +44,21 @@ Seller plan: ₦1,500/week, ₦4,500/month or ₦45,000/year, either **auto-rene
 
 How it works: checkout → Paystack → `/api/billing/callback` verifies the transaction server-side. `/api/billing/webhook` (HMAC-SHA512 signed) handles renewals (`charge.success`), `subscription.create`, `subscription.not_renew`/`disable`. Every activation is idempotent on the Paystack reference, so the callback and webhook can't double-credit. Without a key in development, checkout goes to a local test page (`/dashboard/billing/mock`).
 
+## Billing reminders
+
+Daily job `/api/cron/billing-reminders` (08:00 UTC in `vercel.json`, needs `CRON_SECRET`), logic in `src/lib/reminders.ts`:
+
+| Reminder | Who | When |
+|---|---|---|
+| Ends soon | Pay-once sellers | 3 days before (1 day for weekly) |
+| Renewing soon | Yearly auto-renew | 7 days before the charge |
+| Renewal failed | Auto-renew, card declined | Immediately, from Paystack's `invoice.payment_failed` webhook |
+| Seller has ended | Anyone not renewed | After the 3-day grace period |
+
+Each reminder is recorded per billing period before sending, so retries and repeated webhooks never send it twice. A failed send is released and retried the next day. The dashboard shows a matching banner (`src/components/billing-banner.tsx`).
+
 ## Production notes
 
 - Switch `provider` in `prisma/schema.prisma` to `postgresql` and set `DATABASE_URL`.
 - Set a strong `AUTH_SECRET` and `NEXT_PUBLIC_APP_URL` (the public domain used in links and QR codes).
-- Not built yet: renewal reminder emails, failed-renewal (dunning) emails, admin queue for buyer reports, rate limiting on redirects and auth, email verification and password reset.
+- Not built yet: admin queue for buyer reports, rate limiting on redirects and auth, email verification and password reset.
