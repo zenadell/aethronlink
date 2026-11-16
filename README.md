@@ -29,9 +29,12 @@ Demo account (local only, from `prisma/seed.mjs`): see the header comment in tha
 | Dashboard: revenue, handoffs, conversion, revenue per chat, data-driven insight, 30-day chart, channel leaderboard | `src/app/dashboard/page.tsx` |
 | Ban switch: backup number, one-tap reroute of every link and QR | `setBackup` action, link detail page |
 | QR codes (PNG 1200px + SVG) per channel | `src/app/api/qr/route.ts` |
+| **Trust page** at `/p/<slug>`: seller's terms plus facts we can confirm (time on platform, same number since, sales logged), masked number to stop impersonators, buyer safety tip, private reporting | `src/app/p/[slug]`, `src/lib/trust.ts` |
+| **Weekly money report**: this week vs last, best day, per-channel trends, rule-based insights; send to own WhatsApp, copy, or Monday email | `src/app/dashboard/report`, `src/lib/report.ts` |
+| Monday email cron (`vercel.json`, needs `CRON_SECRET`; sends via Resend if `RESEND_API_KEY` is set, otherwise logs) | `src/app/api/cron/weekly-report` |
 
 ## Production notes
 
 - Switch `provider` in `prisma/schema.prisma` to `postgresql` and set `DATABASE_URL`.
 - Set a strong `AUTH_SECRET` and `NEXT_PUBLIC_APP_URL` (the public domain used in links and QR codes).
-- Not built yet (Release 2): billing (Paystack), plan limits, trust page, weekly money report, rate limiting on redirects and auth, email verification and password reset.
+- Not built yet: billing (Paystack), plan limits, admin queue for buyer reports, rate limiting on redirects and auth, email verification and password reset.

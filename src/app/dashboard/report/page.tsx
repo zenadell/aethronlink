@@ -1,0 +1,125 @@
+import { requireUser } from "@/lib/auth";
+import { buildReport, reportText } from "@/lib/report";
+import { fmtMoney } from "@/lib/money";
+import { waWeb } from "@/lib/whatsapp";
+import { Card, btn } from "@/components/ui";
+import { CopyButton } from "@/components/copy";
+import { setWeeklyReport } from "../actions";
+
+export const metadata = { title: "Weekly report · AethronLink" };
+
+function Delta({ d, light = false }: { d: number | null; light?: boolean }) {
+  if (d === null) return <span className={light ? "text-white/60" : "text-muted"}>new</span>;
+  const up = d >= 0;
+  return <span className={up ? (light ? "text-signal" : "text-brand") : light ? "text-[#ffb4a6]" : "text-danger"}>{up ? "↑" : "↓"} {Math.abs(d)}%</span>;
+}
+
+export default async function ReportPage() {
+  const user = await requireUser();
+  const r = await buildReport(user.id);
+  const c = user.currency;
+  const text = reportText(r);
+  const maxR = Math.max(1, ...r.daily.map((d) => d.revenue));
+  const maxCh = Math.max(1, ...r.channels.map((x) => x.revenue));
+  const fmtD = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "short" });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-muted">{fmtD(r.start)} – {fmtD(r.end)}</p>
+          <h1 className="font-display mt-1 text-[28px] font-semibold sm:text-[32px]">Weekly money report</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {r.primaryPhone && <a href={waWeb(r.primaryPhone, text)} target="_blank" className={btn("primary", "md")}>Send to my WhatsApp</a>}
+          <CopyButton text={text} label="Copy summary" className="!h-10 !px-4" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div className="relative overflow-hidden rounded-3xl bg-ink p-6 text-white sm:p-7">
+          <div className="grain absolute inset-0" />
+          <div className="relative">
+            <p className="text-sm text-white/60">Revenue this week</p>
+            <p className="font-display mt-2 text-[44px] font-semibold leading-none tabular text-signal sm:text-[52px]">{fmtMoney(r.totals.revenue, c)}</p>
+            <p className="mt-3 text-sm text-white/60"><Delta d={r.delta.revenue} light /> vs last week ({fmtMoney(r.prev.revenue, c, true)})</p>
+            <div className="mt-8 flex h-24 items-end gap-2">
+              {r.daily.map((d) => (
+                <div key={d.date.toISOString()} className="flex flex-1 flex-col items-center gap-2">
+                  <div className={`w-full rounded-md ${r.bestDay && d.date === r.bestDay.date ? "bg-signal" : "bg-white/20"}`} style={{ height: `${Math.max(4, (d.revenue / maxR) * 80)}px` }} title={fmtMoney(d.revenue, c)} />
+                  <span className="text-[11px] text-white/50">{d.date.toLocaleDateString("en", { weekday: "narrow" })}</span>
+                </div>
+              ))}
+            </div>
+            {r.bestDay && <p className="mt-4 text-[13px] text-white/60">Best day: <b className="text-white">{r.bestDay.date.toLocaleDateString("en", { weekday: "long" })}</b> · {fmtMoney(r.bestDay.revenue, c)}</p>}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            ["Sales", r.totals.sales.toLocaleString(), r.delta.sales],
+            ["Chats", r.totals.chats.toLocaleString(), r.delta.chats],
+            ["Chat → sale", r.totals.chats ? `${Math.round((r.totals.sales / r.totals.chats) * 100)}%` : "—", null],
+            ["Avg. order", r.totals.sales ? fmtMoney(r.totals.revenue / r.totals.sales, c, true) : "—", null],
+          ].map(([k, v, d]) => (
+            <Card key={k as string} className="flex flex-col justify-between p-5">
+              <p className="text-[12.5px] text-muted">{k}</p>
+              <div>
+                <p className="font-display mt-3 text-[28px] font-semibold tabular">{v}</p>
+                {d !== null && <p className="text-xs"><Delta d={d as number} /></p>}
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      {r.insights.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {r.insights.map((i) => (
+            <div key={i.title} className={`rounded-2xl p-5 ${i.tone === "good" ? "bg-brand-soft" : i.tone === "warn" ? "bg-warn-soft" : "border border-line bg-surface"}`}>
+              <p className={`font-medium ${i.tone === "good" ? "text-brand-ink" : i.tone === "warn" ? "text-warn" : "text-ink"}`}>{i.title}</p>
+              <p className="mt-1 text-[14.5px] leading-relaxed text-ink-2">{i.body}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Card className="p-5 sm:p-6">
+        <h2 className="font-display text-lg font-semibold">Where the money came from</h2>
+        {r.channels.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted">No activity in the last two weeks yet.</p>
+        ) : (
+          <ul className="mt-4 space-y-4">
+            {r.channels.map((ch) => {
+              const d = ch.prevRevenue ? Math.round(((ch.revenue - ch.prevRevenue) / ch.prevRevenue) * 100) : ch.revenue ? null : 0;
+              return (
+                <li key={ch.key}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-medium">{ch.name}</span>
+                    <span className="flex items-baseline gap-3 tabular">
+                      <span className="text-muted">{ch.chats} chats · {ch.sales} sales</span>
+                      <span className="w-20 text-right font-semibold">{fmtMoney(ch.revenue, c, true)}</span>
+                      <span className="w-12 text-right text-xs"><Delta d={d} /></span>
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2 rounded-full bg-sunken"><div className="h-full rounded-full bg-brand" style={{ width: `${(ch.revenue / maxCh) * 100}%` }} /></div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-5">
+        <div>
+          <p className="font-medium">Email me this every Monday</p>
+          <p className="text-sm text-muted">Sent to {user.email}. {user.weeklyReport ? "On." : "Off."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
+        </div>
+        <form action={setWeeklyReport}>
+          <input type="hidden" name="on" value={user.weeklyReport ? "0" : "1"} />
+          <button className={btn(user.weeklyReport ? "secondary" : "primary")}>{user.weeklyReport ? "Turn off" : "Turn on"}</button>
+        </form>
+      </div>
+    </div>
+  );
+}

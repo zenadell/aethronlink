@@ -15,6 +15,7 @@ model User {
   passwordHash String
   businessName String?
   currency     String   @default("NGN")
+  weeklyReport Boolean  @default(true)
   createdAt    DateTime @default(now())
   links        Link[]
 }
@@ -31,6 +32,19 @@ model Link {
   message        String     @default("")
   stampRef       Boolean    @default(true)
   status         String     @default("active") // active | paused
+  phoneSince     DateTime   @default(now()) // last time the main number changed (trust signal)
+
+  // Trust page (public at /p/<slug>)
+  trustEnabled   Boolean    @default(false)
+  bio            String     @default("")
+  city           String     @default("")
+  deliveryTime   String     @default("")
+  deliveryAreas  String     @default("")
+  paymentMethods String     @default("")
+  refundPolicy   String     @default("")
+  instagram      String     @default("")
+  tiktok         String     @default("")
+  reports        Report[]
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
   channels       Channel[]
@@ -86,4 +100,17 @@ model Sale {
   createdAt DateTime @default(now())
 
   @@index([linkId, createdAt])
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  reason    String
+  details   String   @default("")
+  contact   String   @default("")
+  status    String   @default("open") // open | reviewed
+  createdAt DateTime @default(now())
+
+  @@index([linkId])
 }

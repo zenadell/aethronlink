@@ -1,7 +1,7 @@
 export const RESERVED = new Set([
   "admin","api","app","login","logout","signup","register","dashboard","settings","profile",
   "pricing","about","contact","help","support","privacy","terms","auth","static","_next",
-  "go","r","p","links","sales","new","edit","account","billing","blog","docs","status","www",
+  "go","r","p","t","report","links","sales","new","edit","account","billing","blog","docs","status","www",
 ]);
 
 export function normalizeSlug(s: string) {

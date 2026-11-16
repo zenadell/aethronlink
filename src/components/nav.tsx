@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconCoins, IconHome, IconLink } from "./icons";
+import { IconChart, IconCoins, IconHome, IconLink } from "./icons";
 
 const items = [
   { href: "/dashboard", label: "Overview", Icon: IconHome, exact: true },
   { href: "/dashboard/links", label: "Links", Icon: IconLink },
+  { href: "/dashboard/report", label: "Report", Icon: IconChart },
   { href: "/dashboard/sales", label: "Sales", Icon: IconCoins },
 ];
 
@@ -29,7 +30,7 @@ export function TabBar() {
   const path = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-      <div className="mx-auto grid max-w-md grid-cols-3">
+      <div className="mx-auto grid max-w-md grid-cols-4">
         {items.map(({ href, label, Icon, exact }) => {
           const active = exact ? path === href : path.startsWith(href);
           return (

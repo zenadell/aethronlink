@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
-import { CHANNEL_PRESETS } from "@/lib/channels";
+import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
 
 export type FormState = { error?: string; ok?: string; fields?: Record<string, string> } | undefined;
 
@@ -70,7 +70,7 @@ export async function updateLink(_: FormState, fd: FormData): Promise<FormState>
   }
   await db.link.update({
     where: { id: link.id },
-    data: { title: p.data.title, primaryPhone: primary, backupPhone: backup, useBackup: backup ? link.useBackup : false, message: p.data.message, stampRef: fd.get("stampRef") === "on" },
+    data: { title: p.data.title, primaryPhone: primary, ...(primary !== link.primaryPhone ? { phoneSince: new Date() } : {}), backupPhone: backup, useBackup: backup ? link.useBackup : false, message: p.data.message, stampRef: fd.get("stampRef") === "on" },
   });
   revalidatePath("/dashboard", "layout");
   return { ok: "Saved. Your link and QR codes now use these settings." };
@@ -175,4 +175,43 @@ export async function setCurrency(fd: FormData) {
   const c = String(fd.get("currency"));
   await db.user.update({ where: { id: user.id }, data: { currency: c } });
   revalidatePath("/dashboard", "layout");
+}
+
+const clip = (v: FormDataEntryValue | null, n: number) => String(v ?? "").trim().slice(0, n);
+
+export async function updateTrust(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("id")));
+  const enabled = fd.get("trustEnabled") === "on";
+  const handle = (v: FormDataEntryValue | null) => clip(v, 40).replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
+  await db.link.update({
+    where: { id: link.id },
+    data: {
+      trustEnabled: enabled,
+      bio: clip(fd.get("bio"), 280),
+      city: clip(fd.get("city"), 60),
+      deliveryTime: clip(fd.get("deliveryTime"), 120),
+      deliveryAreas: clip(fd.get("deliveryAreas"), 200),
+      paymentMethods: clip(fd.get("paymentMethods"), 200),
+      refundPolicy: clip(fd.get("refundPolicy"), 400),
+      instagram: handle(fd.get("instagram")),
+      tiktok: handle(fd.get("tiktok")),
+    },
+  });
+  if (enabled) {
+    await db.channel.upsert({
+      where: { linkId_key: { linkId: link.id, key: TRUST_CHANNEL.key } },
+      update: {},
+      create: { linkId: link.id, ...TRUST_CHANNEL },
+    });
+  }
+  revalidatePath("/dashboard", "layout");
+  revalidatePath(`/p/${link.slug}`);
+  return { ok: enabled ? "Published. Your trust page is live." : "Saved. Your trust page is hidden." };
+}
+
+export async function setWeeklyReport(fd: FormData) {
+  const user = await requireUser();
+  await db.user.update({ where: { id: user.id }, data: { weeklyReport: fd.get("on") === "1" } });
+  revalidatePath("/dashboard/report");
 }

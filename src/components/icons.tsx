@@ -9,3 +9,4 @@ export const IconShield = P("M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4
 export const IconArrow = P("M5 12h14M13 6l6 6-6 6");
 export const IconQr = P("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2");
 export const IconLogout = P("M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3");
+export const IconChart = P("M4 20V10M10 20V4M16 20v-7M22 20H2");

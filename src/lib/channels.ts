@@ -10,3 +10,6 @@ export const CHANNEL_PRESETS = [
 ] as const;
 
 export const DIRECT = { key: "", name: "Direct link", prefix: "D" };
+
+/** Auto-created when a trust page is published so its chats are attributed separately. */
+export const TRUST_CHANNEL = { key: "page", name: "Trust page", prefix: "PG" };

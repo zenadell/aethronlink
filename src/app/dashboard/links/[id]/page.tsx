@@ -6,7 +6,7 @@ import { fmtMoney } from "@/lib/money";
 import { CHANNEL_PRESETS } from "@/lib/channels";
 import { Badge, Card, btn } from "@/components/ui";
 import { CopyButton } from "@/components/copy";
-import { AddChannelForm, SettingsForm } from "@/components/link-detail";
+import { AddChannelForm, SettingsForm, TrustForm } from "@/components/link-detail";
 import { IconShield } from "@/components/icons";
 import { deleteChannel, deleteLink, setBackup, setStatus } from "../../actions";
 
@@ -117,6 +117,17 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
             </form>
           )}
         </div>
+      </Card>
+
+      <Card id="trust" className="p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Trust page</h2>
+            <p className="mt-1 max-w-lg text-sm text-muted">Buyers worry about paying first. One page that shows your delivery and refund terms plus facts we can confirm. Put it in your bio instead of a bare link.</p>
+          </div>
+          {link.trustEnabled && <Badge tone="brand">● Live</Badge>}
+        </div>
+        <TrustForm link={link} url={`${base}/p/${link.slug}`} />
       </Card>
 
       <Card id="settings" className="p-5">

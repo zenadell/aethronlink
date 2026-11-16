@@ -10,24 +10,33 @@ const email = "demo@aethronlink.test";
 
 await db.user.deleteMany({ where: { email } });
 const user = await db.user.create({
-  data: { name: "Amaka Demo", email, businessName: "Amaka Bags (demo)", passwordHash: await bcrypt.hash("demo-password-123", 11) },
+  data: { name: "Amaka Demo", email, createdAt: new Date(Date.now() - 240 * 864e5), businessName: "Amaka Bags (demo)", passwordHash: await bcrypt.hash("demo-password-123", 11) },
 });
 const link = await db.link.create({
   data: {
     userId: user.id, slug: "amakabags-demo", title: "Amaka Bags", primaryPhone: "+2348031234567", backupPhone: "+2349021234567",
     message: "Hi! I saw your post and I'd like to order.",
+    phoneSince: new Date(Date.now() - 230 * 864e5),
+    trustEnabled: true, city: "Lekki, Lagos",
+    bio: "Handmade leather bags and totes. Every piece made to order in our Lagos studio.",
+    deliveryTime: "1–2 days in Lagos, 3–5 days elsewhere",
+    deliveryAreas: "Nationwide via GIG Logistics",
+    paymentMethods: "Bank transfer, or pay on delivery in Lagos",
+    refundPolicy: "Wrong or damaged item? Full refund or exchange within 3 days of delivery.",
+    instagram: "amakabags", tiktok: "amakabags",
     channels: { create: [
       { key: "ig", name: "Instagram bio", prefix: "IG" },
       { key: "status", name: "WhatsApp Status", prefix: "ST" },
       { key: "tt", name: "TikTok", prefix: "TT" },
       { key: "qr", name: "Flyer / QR code", prefix: "QR" },
+      { key: "page", name: "Trust page", prefix: "PG" },
     ] },
   },
   include: { channels: true },
 });
 const ch = Object.fromEntries(link.channels.map((c) => [c.key, c]));
 // [channel, chats per day, sale probability, avg order (₦)]
-const profile = [[null, 2, 0.1, 18000], [ch.ig, 6, 0.16, 24000], [ch.status, 4, 0.22, 15000], [ch.tt, 9, 0.03, 12000], [ch.qr, 1, 0.3, 30000]];
+const profile = [[null, 2, 0.1, 18000], [ch.ig, 6, 0.16, 24000], [ch.status, 4, 0.22, 15000], [ch.tt, 9, 0.03, 12000], [ch.qr, 1, 0.3, 30000], [ch.page, 2, 0.28, 26000]];
 const apps = { ig: "instagram", tt: "tiktok" };
 for (let d = 29; d >= 0; d--) {
   for (const [c, perDay, p, avg] of profile) {

@@ -1,0 +1,113 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTrustPage, duration, maskPhone } from "@/lib/trust";
+import { formatPhone } from "@/lib/phone";
+import { Logo } from "@/components/ui";
+
+type P = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const t = await getTrustPage((await params).slug);
+  if (!t) return { title: "Not found" };
+  const desc = t.link.bio || `Chat with ${t.link.title} on WhatsApp. Delivery, payment and refund terms up front.`;
+  return { title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc, openGraph: { title: t.link.title, description: desc } };
+}
+
+function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 py-3">
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icon}</span>
+      <span className="text-[14.5px] leading-snug text-ink-2">{children}</span>
+    </li>
+  );
+}
+
+const I = (d: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+
+export default async function TrustPage({ params }: P) {
+  const { slug } = await params;
+  const t = await getTrustPage(slug);
+  if (!t) notFound();
+  const { link, sales90 } = t;
+  const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
+  const policies = [
+    ["Delivery time", link.deliveryTime],
+    ["Delivers to", link.deliveryAreas],
+    ["Payment", link.paymentMethods],
+    ["Refunds & returns", link.refundPolicy],
+  ].filter(([, v]) => v.trim());
+  const ig = link.instagram.replace(/^@/, ""), tt = link.tiktok.replace(/^@/, "");
+
+  return (
+    <div className="min-h-dvh bg-canvas pb-32">
+      <div className="h-36 bg-ink sm:h-44"><div className="grain h-full" /></div>
+      <main className="mx-auto -mt-16 max-w-lg px-4">
+        <section className="rounded-3xl border border-line bg-surface p-6 text-center shadow-[0_20px_50px_-30px_rgba(11,17,14,.4)]">
+          <div className="mx-auto -mt-16 grid h-20 w-20 place-items-center rounded-[22px] border-4 border-surface bg-ink font-display text-3xl font-semibold text-signal">
+            {link.title.charAt(0).toUpperCase()}
+          </div>
+          <h1 className="font-display mt-4 text-[26px] font-semibold leading-tight">{link.title}</h1>
+          {link.city && <p className="mt-1 text-sm text-muted">{link.city}</p>}
+          {link.bio && <p className="mx-auto mt-4 max-w-sm whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{link.bio}</p>}
+          {(ig || tt) && (
+            <div className="mt-5 flex justify-center gap-2">
+              {ig && <a href={`https://instagram.com/${encodeURIComponent(ig)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full bg-sunken px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-line">IG @{ig}</a>}
+              {tt && <a href={`https://tiktok.com/@${encodeURIComponent(tt)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full bg-sunken px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-line">TikTok @{tt}</a>}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-4 rounded-3xl border border-line bg-surface px-5 py-2">
+          <h2 className="pt-3 text-[12px] font-medium uppercase tracking-[.12em] text-muted">What AethronLink can confirm</h2>
+          <ul className="divide-y divide-line">
+            <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>
+              Selling with AethronLink for <b className="text-ink">{duration(link.user.createdAt)}</b>
+            </Fact>
+            <Fact icon={I("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")}>
+              Same WhatsApp number for <b className="text-ink">{duration(link.phoneSince)}</b>
+              <span className="mt-0.5 block font-mono text-[13px] text-muted">{maskPhone(phone)}</span>
+            </Fact>
+            {sales90 >= 3 && (
+              <Fact icon={I("M5 12.5l4.5 4.5L19 7.5")}>
+                <b className="text-ink">{sales90.toLocaleString()} sales</b> recorded in the last 90 days
+                <span className="block text-[12.5px] text-muted">Logged by the seller</span>
+              </Fact>
+            )}
+          </ul>
+        </section>
+
+        {policies.length > 0 && (
+          <section className="mt-4 rounded-3xl border border-line bg-surface p-5">
+            <h2 className="text-[12px] font-medium uppercase tracking-[.12em] text-muted">The seller&apos;s promises</h2>
+            <dl className="mt-3 space-y-4">
+              {policies.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-[13px] font-medium text-ink">{k}</dt>
+                  <dd className="mt-0.5 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-2">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        <section className="mt-4 rounded-3xl bg-sunken p-5 text-[13.5px] leading-relaxed text-ink-2">
+          <p className="font-medium text-ink">Buying safely</p>
+          <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>
+          <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
+        </section>
+
+        <Link href="/" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
+          <span className="scale-75"><Logo /></span><span>· Get your own free page</span>
+        </Link>
+      </main>
+
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/90 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">
+        <a href={`/${link.slug}/page`} className="mx-auto flex h-13 max-w-lg items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-[15.5px] font-semibold text-white shadow-lg transition active:scale-[.98]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
+          Chat on WhatsApp
+        </a>
+      </div>
+    </div>
+  );
+}
