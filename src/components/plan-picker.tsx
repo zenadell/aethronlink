@@ -7,7 +7,7 @@ import { startCheckout } from "@/app/dashboard/billing/actions";
 function PayButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button disabled={pending} className="flex h-12 w-full items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-white transition hover:bg-ink-2 active:scale-[.99] disabled:opacity-60">
+    <button disabled={pending} className="flex h-12 w-full items-center justify-center rounded-full bg-signal text-[15px] font-semibold text-canvas shadow-[0_10px_40px_-8px_rgba(212,242,90,.55)] transition hover:brightness-110 active:scale-[.99] disabled:opacity-60">
       {pending ? "Opening Paystack…" : label}
     </button>
   );
@@ -24,7 +24,7 @@ export function PlanPicker({ isSeller }: { isSeller: boolean }) {
         {(Object.keys(PRICES) as Interval[]).map((i) => {
           const x = PRICES[i];
           return (
-            <label key={i} className={`relative cursor-pointer rounded-2xl border p-4 transition ${interval === i ? "border-ink bg-surface ring-1 ring-ink" : "border-line bg-surface hover:border-line-strong"}`}>
+            <label key={i} className={`relative cursor-pointer rounded-2xl border p-4 transition ${interval === i ? "border-brand/60 bg-brand-soft ring-1 ring-brand/40 shadow-[0_0_40px_-12px_rgba(52,211,153,.6)]" : "border-line bg-white/[.02] hover:border-line-strong"}`}>
               <input type="radio" name="interval" value={i} checked={interval === i} onChange={() => setInterval(i)} className="sr-only" />
               <p className="text-[13px] capitalize text-muted">{i === "annually" ? "Yearly" : i}</p>
               <p className="font-display mt-1 text-2xl font-semibold tabular">{x.label}<span className="text-sm font-normal text-muted"> /{x.per}</span></p>
@@ -36,7 +36,7 @@ export function PlanPicker({ isSeller }: { isSeller: boolean }) {
 
       <div className="grid gap-2 rounded-2xl bg-sunken p-1.5 sm:grid-cols-2">
         {([["renew", "Renew automatically", "Cancel any time. Access never lapses."], ["once", "Pay once, no auto-charge", `Just this ${p.per}. Renew whenever you like.`]] as const).map(([m, t, d]) => (
-          <label key={m} className={`cursor-pointer rounded-xl px-4 py-3 transition ${mode === m ? "bg-surface shadow-[0_1px_3px_rgba(12,19,16,.1)]" : "hover:bg-surface/50"}`}>
+          <label key={m} className={`cursor-pointer rounded-xl px-4 py-3 transition ${mode === m ? "bg-white/[.08] shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" : "hover:bg-white/[.03]"}`}>
             <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} className="sr-only" />
             <p className="text-sm font-medium">{t}</p>
             <p className="text-xs text-muted">{d}</p>

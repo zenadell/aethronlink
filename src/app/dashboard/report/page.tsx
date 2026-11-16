@@ -11,9 +11,9 @@ import Link from "next/link";
 export const metadata = { title: "Weekly report · AethronLink" };
 
 function Delta({ d, light = false }: { d: number | null; light?: boolean }) {
-  if (d === null) return <span className={light ? "text-white/60" : "text-muted"}>new</span>;
+  if (d === null) return <span className="text-muted">new</span>;
   const up = d >= 0;
-  return <span className={up ? (light ? "text-signal" : "text-brand") : light ? "text-[#ffb4a6]" : "text-danger"}>{up ? "↑" : "↓"} {Math.abs(d)}%</span>;
+  return <span className={up ? (light ? "text-signal" : "text-brand") : "text-danger"}>{up ? "↑" : "↓"} {Math.abs(d)}%</span>;
 }
 
 export default async function ReportPage() {
@@ -42,21 +42,21 @@ export default async function ReportPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <div className="relative overflow-hidden rounded-3xl bg-ink p-6 text-white sm:p-7">
-          <div className="grain absolute inset-0" />
+        <div className="ring-gradient noise relative overflow-hidden rounded-[26px] bg-gradient-to-b from-[#0f1a16] to-[#0a0f0d] p-6 shadow-[0_40px_100px_-50px_rgba(52,211,153,.6)] sm:p-7">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand/20 blur-[90px]" />
           <div className="relative">
-            <p className="text-sm text-white/60">Revenue this week</p>
-            <p className="font-display mt-2 text-[44px] font-semibold leading-none tabular text-signal sm:text-[52px]">{fmtMoney(r.totals.revenue, c)}</p>
-            <p className="mt-3 text-sm text-white/60"><Delta d={r.delta.revenue} light /> vs last week ({fmtMoney(r.prev.revenue, c, true)})</p>
+            <p className="font-mono text-[11px] uppercase tracking-[.16em] text-muted">Revenue this week</p>
+            <p className="font-display text-money glow-text mt-3 text-[48px] font-semibold leading-none tabular sm:text-[60px]">{fmtMoney(r.totals.revenue, c)}</p>
+            <p className="mt-3 text-sm text-muted"><Delta d={r.delta.revenue} light /> vs last week ({fmtMoney(r.prev.revenue, c, true)})</p>
             <div className="mt-8 flex h-24 items-end gap-2">
               {r.daily.map((d) => (
                 <div key={d.date.toISOString()} className="flex flex-1 flex-col items-center gap-2">
-                  <div className={`w-full rounded-md ${r.bestDay && d.date === r.bestDay.date ? "bg-signal" : "bg-white/20"}`} style={{ height: `${Math.max(4, (d.revenue / maxR) * 80)}px` }} title={fmtMoney(d.revenue, c)} />
-                  <span className="text-[11px] text-white/50">{d.date.toLocaleDateString("en", { weekday: "narrow" })}</span>
+                  <div className={`w-full rounded-md ${r.bestDay && d.date === r.bestDay.date ? "bg-gradient-to-t from-brand to-signal shadow-[0_0_20px_rgba(212,242,90,.5)]" : "bg-white/[.12]"}`} style={{ height: `${Math.max(4, (d.revenue / maxR) * 80)}px` }} title={fmtMoney(d.revenue, c)} />
+                  <span className="font-mono text-[11px] text-faint">{d.date.toLocaleDateString("en", { weekday: "narrow" })}</span>
                 </div>
               ))}
             </div>
-            {r.bestDay && <p className="mt-4 text-[13px] text-white/60">Best day: <b className="text-white">{r.bestDay.date.toLocaleDateString("en", { weekday: "long" })}</b> · {fmtMoney(r.bestDay.revenue, c)}</p>}
+            {r.bestDay && <p className="mt-4 text-[13px] text-muted">Best day: <b className="text-ink">{r.bestDay.date.toLocaleDateString("en", { weekday: "long" })}</b> · {fmtMoney(r.bestDay.revenue, c)}</p>}
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export default async function ReportPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-5">
         <div>
-          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-semibold">Seller</span>}</p>
+          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal text-canvas px-2 py-0.5 text-[11px] font-semibold">Seller</span>}</p>
           <p className="text-sm text-muted">Sent to {user.email}. {lim.weeklyEmail ? (user.weeklyReport ? "On." : "Off.") : "Included with Seller."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
         </div>
         {lim.weeklyEmail ? (

@@ -19,7 +19,7 @@ export function AuthForm({ mode, action, claim }: { mode: "login" | "signup"; ac
         <Input id="password" name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={signup ? 8 : undefined} />
       </div>
       {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}</p>}
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" variant="signal" size="lg" className="w-full" disabled={pending}>
         {pending ? "One moment…" : signup ? "Create account" : "Sign in"}
       </Button>
       <p className="text-center text-sm text-muted">

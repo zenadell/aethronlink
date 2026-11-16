@@ -42,24 +42,24 @@ export default async function TrustPage({ params }: P) {
 
   return (
     <div className="min-h-dvh bg-canvas pb-32">
-      <div className="h-36 bg-ink sm:h-44"><div className="grain h-full" /></div>
+      <div className="noise relative h-44 overflow-hidden sm:h-52"><div className="bg-grid absolute inset-0" /><div className="aurora" aria-hidden><span className="left-[5%] top-[10%] h-[260px] w-[360px] bg-brand/50" /><span className="right-[0%] top-[0%] h-[240px] w-[320px] bg-violet/40 [animation-delay:-6s]" /></div></div>
       <main className="mx-auto -mt-16 max-w-lg px-4">
-        <section className="rounded-3xl border border-line bg-surface p-6 text-center shadow-[0_20px_50px_-30px_rgba(11,17,14,.4)]">
-          <div className="mx-auto -mt-16 grid h-20 w-20 place-items-center rounded-[22px] border-4 border-surface bg-ink font-display text-3xl font-semibold text-signal">
+        <section className="glass relative rounded-[28px] p-6 text-center">
+          <div className="mx-auto -mt-16 grid h-20 w-20 place-items-center rounded-[24px] border-4 border-canvas bg-gradient-to-br from-signal to-brand font-display text-3xl font-semibold text-canvas shadow-[0_0_50px_-8px_rgba(52,211,153,.7)]">
             {link.title.charAt(0).toUpperCase()}
           </div>
-          <h1 className="font-display mt-4 text-[26px] font-semibold leading-tight">{link.title}</h1>
+          <h1 className="font-display mt-4 text-[30px] font-semibold leading-tight text-ink">{link.title}</h1>
           {link.city && <p className="mt-1 text-sm text-muted">{link.city}</p>}
           {link.bio && <p className="mx-auto mt-4 max-w-sm whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{link.bio}</p>}
           {(ig || tt) && (
             <div className="mt-5 flex justify-center gap-2">
-              {ig && <a href={`https://instagram.com/${encodeURIComponent(ig)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full bg-sunken px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-line">IG @{ig}</a>}
-              {tt && <a href={`https://tiktok.com/@${encodeURIComponent(tt)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full bg-sunken px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-line">TikTok @{tt}</a>}
+              {ig && <a href={`https://instagram.com/${encodeURIComponent(ig)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full border border-line bg-white/[.04] px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-white/[.08]">IG @{ig}</a>}
+              {tt && <a href={`https://tiktok.com/@${encodeURIComponent(tt)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full border border-line bg-white/[.04] px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-white/[.08]">TikTok @{tt}</a>}
             </div>
           )}
         </section>
 
-        <section className="mt-4 rounded-3xl border border-line bg-surface px-5 py-2">
+        <section className="mt-4 panel rounded-[24px] px-5 py-2">
           <h2 className="pt-3 text-[12px] font-medium uppercase tracking-[.12em] text-muted">What AethronLink can confirm</h2>
           <ul className="divide-y divide-line">
             <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>
@@ -79,7 +79,7 @@ export default async function TrustPage({ params }: P) {
         </section>
 
         {policies.length > 0 && (
-          <section className="mt-4 rounded-3xl border border-line bg-surface p-5">
+          <section className="mt-4 panel rounded-[24px] p-5">
             <h2 className="text-[12px] font-medium uppercase tracking-[.12em] text-muted">The seller&apos;s promises</h2>
             <dl className="mt-3 space-y-4">
               {policies.map(([k, v]) => (
@@ -92,7 +92,7 @@ export default async function TrustPage({ params }: P) {
           </section>
         )}
 
-        <section className="mt-4 rounded-3xl bg-sunken p-5 text-[13.5px] leading-relaxed text-ink-2">
+        <section className="mt-4 rounded-[24px] border border-line bg-white/[.02] p-5 text-[13.5px] leading-relaxed text-ink-2">
           <p className="font-medium text-ink">Buying safely</p>
           <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>
           <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
@@ -103,8 +103,8 @@ export default async function TrustPage({ params }: P) {
         </Link>}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/90 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">
-        <a href={`/${link.slug}/page`} className="mx-auto flex h-13 max-w-lg items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-[15.5px] font-semibold text-white shadow-lg transition active:scale-[.98]">
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-canvas/80 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">
+        <a href={`/${link.slug}/page`} className="mx-auto flex h-13 max-w-lg items-center justify-center gap-2 rounded-full bg-signal py-3.5 text-[15.5px] font-semibold text-canvas shadow-[0_10px_40px_-8px_rgba(212,242,90,.6)] transition active:scale-[.98]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
           Chat on WhatsApp
         </a>

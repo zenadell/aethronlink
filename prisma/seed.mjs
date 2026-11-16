@@ -38,9 +38,9 @@ const ch = Object.fromEntries(link.channels.map((c) => [c.key, c]));
 // [channel, chats per day, sale probability, avg order (₦)]
 const profile = [[null, 2, 0.1, 18000], [ch.ig, 6, 0.16, 24000], [ch.status, 4, 0.22, 15000], [ch.tt, 9, 0.03, 12000], [ch.qr, 1, 0.3, 30000], [ch.page, 2, 0.28, 26000]];
 const apps = { ig: "instagram", tt: "tiktok" };
-for (let d = 29; d >= 0; d--) {
+for (let d = 59; d >= 0; d--) {
   for (const [c, perDay, p, avg] of profile) {
-    const n = Math.max(0, Math.round(perDay * (0.6 + Math.random() * 0.8) * (d < 7 ? 1.25 : 1)));
+    const n = Math.max(0, Math.round(perDay * (0.6 + Math.random() * 0.8) * (d < 7 ? 1.25 : d >= 30 ? 0.8 : 1)));
     for (let i = 0; i < n; i++) {
       const at = new Date(Date.now() - d * 864e5 - Math.random() * 864e5 * (d === 0 ? 0.4 : 1));
       const h = await db.handoff.create({

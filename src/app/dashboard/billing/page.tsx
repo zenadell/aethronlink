@@ -40,7 +40,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[28px] font-semibold sm:text-[32px]">Plan & billing</h1>
+      <h1 className="font-display text-gradient text-[32px] font-semibold leading-tight sm:text-[40px]">Plan & billing</h1>
 
       {sp.paid && <div className="rise rounded-2xl bg-brand-soft px-5 py-4 text-brand-ink"><b>Payment received. You&apos;re on Seller.</b> Everything is unlocked, including the Monday money report.</div>}
       {sp.cancelled && <div className="rounded-2xl border border-line bg-surface px-5 py-4 text-sm">Auto-renew is off. You keep Seller until {user.planExpiresAt && fmtDate(user.planExpiresAt)}, and your links keep working after that.</div>}
@@ -77,10 +77,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
         <Card className="overflow-hidden">
           <table className="w-full text-sm">
-            <thead><tr className="border-b border-line text-left"><th className="p-4 font-medium text-muted">What you get</th><th className="p-4 text-center font-medium text-muted">Free</th><th className="bg-ink p-4 text-center font-semibold text-signal">Seller</th></tr></thead>
+            <thead><tr className="border-b border-line text-left"><th className="p-4 font-medium text-muted">What you get</th><th className="p-4 text-center font-medium text-muted">Free</th><th className="bg-brand/[.12] p-4 text-center font-semibold text-brand">Seller</th></tr></thead>
             <tbody className="divide-y divide-line">
               {FEATURES.map(([f, a, b]) => (
-                <tr key={f}><td className="p-3.5 pl-4">{f}</td><td className="p-3.5 text-center text-muted">{a}</td><td className="bg-ink/[.03] p-3.5 text-center font-medium text-ink">{b}</td></tr>
+                <tr key={f}><td className="p-3.5 pl-4">{f}</td><td className="p-3.5 text-center text-muted">{a}</td><td className="bg-brand/[.05] p-3.5 text-center font-medium text-ink">{b}</td></tr>
               ))}
             </tbody>
           </table>

@@ -19,7 +19,7 @@ export default async function LinksPage() {
   return (
     <div>
       <div className="mb-8 flex items-end justify-between gap-4">
-        <h1 className="font-display text-[28px] font-semibold sm:text-[32px]">Links</h1>
+        <h1 className="font-display text-gradient text-[32px] font-semibold leading-tight sm:text-[40px]">Links</h1>
         <LinkButton href="/dashboard/links/new"><IconPlus /> New link</LinkButton>
       </div>
       {links.length === 0 ? (
@@ -29,7 +29,7 @@ export default async function LinksPage() {
           {links.map((l) => (
             <Card key={l.id} className="flex flex-wrap items-center justify-between gap-4 p-4 transition hover:border-line-strong sm:p-5">
               <Link href={`/dashboard/links/${l.id}`} className="flex min-w-0 flex-1 items-center gap-4">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-semibold text-signal">{l.title.charAt(0).toUpperCase()}</div>
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-signal to-brand font-display text-lg font-semibold text-canvas shadow-[0_0_24px_-6px_rgba(52,211,153,.7)]">{l.title.charAt(0).toUpperCase()}</div>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-medium">{l.title}
                     {l.status === "paused" && <Badge tone="warn">Paused</Badge>}

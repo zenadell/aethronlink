@@ -46,7 +46,7 @@ export function SettingsForm({ link }: { link: { id: string; title: string; prim
         <div><Label htmlFor="s-b" hint="optional">Backup number</Label><Input id="s-b" name="backupPhone" inputMode="tel" defaultValue={link.backupPhone ?? ""} /></div>
       </div>
       <div><Label htmlFor="s-m">Starting message</Label><textarea id="s-m" name="message" rows={3} maxLength={500} defaultValue={link.message} className={`${inputCls} h-auto resize-none py-2.5`} /></div>
-      <label className="flex items-start gap-3 rounded-xl border border-line bg-canvas/60 p-3 text-sm">
+      <label className="flex items-start gap-3 rounded-xl border border-line bg-white/[.02] p-3 text-sm">
         <input type="checkbox" name="stampRef" defaultChecked={link.stampRef} className="mt-0.5 h-4 w-4 accent-[var(--brand)]" />
         <span><b className="font-medium">Add ref codes to messages</b><br /><span className="text-muted">This is how sales get credited to the right channel. Turning it off means you choose the channel by hand when you log a sale.</span></span>
       </label>
@@ -66,10 +66,10 @@ export function TrustForm({ link, url }: { link: TrustLink; url: string }) {
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" name="id" value={link.id} />
-      <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-canvas/60 p-3.5">
+      <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-white/[.02] p-3.5">
         <span className="text-sm"><b className="font-medium">Publish trust page</b><br /><span className="text-muted">Public at <span className="font-mono text-ink-2">{url.replace(/^https?:\/\//, "")}</span></span></span>
         <input type="checkbox" name="trustEnabled" checked={on} onChange={(e) => setOn(e.target.checked)} className="peer sr-only" />
-        <span className="relative h-6 w-11 shrink-0 rounded-full bg-line-strong transition peer-checked:bg-brand after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+        <span className="relative h-6 w-11 shrink-0 rounded-full bg-white/15 transition peer-checked:bg-brand peer-checked:shadow-[0_0_16px_rgba(52,211,153,.6)] after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">

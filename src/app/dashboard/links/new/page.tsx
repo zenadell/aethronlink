@@ -7,7 +7,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
   return (
     <div>
       <p className="text-sm text-muted">{welcome ? "Welcome aboard 👋" : "Links"}</p>
-      <h1 className="font-display mb-8 mt-1 text-[28px] font-semibold sm:text-[32px]">{welcome ? "Let’s claim your link" : "Create a link"}</h1>
+      <h1 className="font-display text-gradient mb-8 mt-1 text-[32px] font-semibold leading-tight sm:text-[40px]">{welcome ? "Let’s claim your link" : "Create a link"}</h1>
       <NewLinkForm initialSlug={slug} />
     </div>
   );

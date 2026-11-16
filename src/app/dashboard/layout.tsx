@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { Logo, LinkButton } from "@/components/ui";
 import { SideNav, TabBar } from "@/components/nav";
 import { LogSaleButton, type ChannelOpt } from "@/components/log-sale";
-import { IconLogout, IconPlus } from "@/components/icons";
+import { IconLogout, IconPlus, IconShield } from "@/components/icons";
+import { CopyButton } from "@/components/copy";
 import { logout } from "../(auth)/actions";
 import { fmtMoney } from "@/lib/money";
 import { effectivePlan } from "@/lib/plans";
@@ -19,36 +20,79 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
   const sym = fmtMoney(0, user.currency).replace(/[\d.,\s]/g, "");
   const seller = effectivePlan(user) === "seller";
+  const name = user.businessName ?? user.name;
+  const main = links[0];
+  const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
+  const shield = !main ? null : links.some((l) => l.useBackup) ? "backup" : links.some((l) => l.backupPhone) ? "ready" : "off";
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line px-3 py-5 lg:flex">
-        <Link href="/dashboard" className="px-2.5"><Logo /></Link>
-        <div className="mt-7 flex flex-col gap-2 px-0.5">
+    <div className="relative min-h-dvh lg:grid lg:grid-cols-[268px_1fr]">
+      {/* ambient light */}
+      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden" aria-hidden>
+        <div className="absolute -top-60 left-[30%] h-[520px] w-[720px] rounded-full bg-brand/[.08] blur-[120px]" />
+        <div className="absolute -top-40 right-[-10%] h-[420px] w-[520px] rounded-full bg-violet/[.07] blur-[120px]" />
+      </div>
+
+      <aside className="sticky top-0 z-20 hidden h-dvh flex-col border-r border-line bg-[#070a09]/70 px-4 py-5 backdrop-blur-xl lg:flex">
+        <Link href="/dashboard" className="px-2"><Logo /></Link>
+
+        <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-white/[.025] p-2.5">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-gradient-to-br from-signal to-brand font-display text-[15px] font-bold text-canvas">{name.charAt(0).toUpperCase()}</div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13.5px] font-medium text-ink">{name}</p>
+            <Link href="/dashboard/billing" className={`text-[11.5px] font-medium ${seller ? "text-brand" : "text-signal hover:underline"}`}>{seller ? "Seller plan" : "Free · Upgrade →"}</Link>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2">
           {links.length > 0 && <LogSaleButton channels={opts} currencySymbol={sym} className="w-full" />}
           <LinkButton href="/dashboard/links/new" variant="secondary" className="w-full"><IconPlus /> New link</LinkButton>
         </div>
-        <div className="mt-6"><SideNav /></div>
-        <div className="mt-auto rounded-xl border border-line bg-surface p-3">
-          <p className="truncate text-[13px] font-medium">{user.businessName ?? user.name}</p>
-          <p className="truncate text-xs text-muted">{user.email}</p>
-          <div className="mt-2 flex items-center justify-between">
-            <Link href="/dashboard/billing" className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${seller ? "bg-brand-soft text-brand" : "bg-signal text-ink hover:brightness-95"}`}>{seller ? "Seller" : "Free · Upgrade"}</Link>
-            <form action={logout}><button className="flex items-center gap-1 text-xs text-muted hover:text-ink"><IconLogout className="h-3.5 w-3.5" /> Sign out</button></form>
+
+        <p className="mb-2 mt-7 px-3 font-mono text-[10.5px] uppercase tracking-[.16em] text-faint">Workspace</p>
+        <SideNav />
+
+        <div className="mt-auto space-y-3">
+          {shield && (
+            <Link href={main ? `/dashboard/links/${main.id}#settings` : "#"} className={`block rounded-2xl border p-3.5 transition hover:brightness-110 ${shield === "ready" ? "border-brand/25 bg-brand-soft" : shield === "backup" ? "border-warn/30 bg-warn-soft" : "border-line bg-white/[.025]"}`}>
+              <div className="flex items-center gap-2.5">
+                <span className={`relative grid h-8 w-8 place-items-center rounded-lg ${shield === "ready" ? "bg-brand/20 text-brand" : shield === "backup" ? "bg-warn/20 text-warn" : "bg-white/[.06] text-muted"}`}>
+                  <IconShield className="h-4 w-4" />
+                  {shield === "ready" && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-brand shadow-[0_0_8px_#34d399]" />}
+                </span>
+                <div>
+                  <p className="text-[13px] font-medium text-ink">{shield === "ready" ? "Ban shield on" : shield === "backup" ? "Running on backup" : "Not ban-proof"}</p>
+                  <p className="text-[11.5px] text-muted">{shield === "ready" ? "Backup number ready" : shield === "backup" ? "Buyers go to backup" : "Add a backup number"}</p>
+                </div>
+              </div>
+            </Link>
+          )}
+          <div className="flex items-center justify-between px-2">
+            <p className="truncate text-[12px] text-muted">{user.email}</p>
+            <form action={logout}><button aria-label="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[.06] hover:text-ink"><IconLogout className="h-4 w-4" /></button></form>
           </div>
         </div>
       </aside>
 
-      <div className="min-w-0 pb-24 lg:pb-10">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/85 px-4 backdrop-blur lg:hidden">
-          <Link href="/dashboard"><Logo /></Link>
-          <div className="flex items-center gap-2">
-            {!seller && <Link href="/dashboard/billing" className="rounded-full border border-line px-3 py-1.5 text-[12px] font-medium text-ink-2">Upgrade</Link>}
-            {links.length > 0 && <LogSaleButton channels={opts} currencySymbol={sym} label="Sale" className="!h-9 !px-3.5" />}
-            <form action={logout}><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-sunken"><IconLogout /></button></form>
+      <div className="relative z-10 min-w-0 pb-28 lg:pb-12">
+        <header className="sticky top-0 z-30 border-b border-line bg-canvas/70 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+            <Link href="/dashboard" className="lg:hidden"><Logo /></Link>
+            {main ? (
+              <div className="hidden items-center gap-3 lg:flex">
+                <span className="relative flex h-2 w-2"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-2 w-2 rounded-full bg-brand" /></span>
+                <span className="font-mono text-[12.5px] text-ink-2">{host}/<span className="text-ink">{main.slug}</span></span>
+                <CopyButton text={`${process.env.NEXT_PUBLIC_APP_URL}/${main.slug}`} />
+              </div>
+            ) : <span className="hidden lg:block" />}
+            <div className="flex items-center gap-2">
+              {!seller && <Link href="/dashboard/billing" className="hidden rounded-full border border-signal/30 bg-signal/10 px-3.5 py-1.5 text-[12.5px] font-medium text-signal transition hover:bg-signal/15 sm:block">Upgrade to Seller</Link>}
+              {links.length > 0 && <span className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" className="!h-9 !px-3.5" /></span>}
+              <form action={logout} className="lg:hidden"><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/[.06]"><IconLogout /></button></form>
+            </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"><BillingBanner user={user} />{children}</main>
+        <main className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6 lg:px-10 lg:py-10"><BillingBanner user={user} />{children}</main>
       </div>
       <TabBar />
     </div>
