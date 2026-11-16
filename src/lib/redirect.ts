@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
+import { sendFirstChat } from "./mail/messages";
 import { db } from "./db";
 import { parseUA } from "./ua";
 import { newRef, stampMessage } from "./ref";
@@ -103,6 +104,15 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
       ref = newRef(prefix);
     }
   }
+
+  // After the buyer is on their way: the seller's "first buyer" email, once ever.
+  after(async () => {
+    const sent = await db.emailLog.findUnique({ where: { userId_kind_key: { userId: link.userId, kind: "first_chat", key: "once" } }, select: { id: true } });
+    if (sent) return;
+    const owner = await db.user.findUnique({ where: { id: link.userId } });
+    const chName = channel ? (await db.channel.findUnique({ where: { id: channel.id }, select: { name: true } }))?.name : null;
+    if (owner) await sendFirstChat(owner, { channel: chName ?? "your link", ref, linkTitle: link.title }).catch(() => {});
+  });
 
   const text = link.stampRef ? stampMessage(link.message, ref) : link.message;
   const web = waWeb(phone, text);

@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { PRICES, type Interval } from "./plans";
+import { sendReceipt } from "./mail/messages";
 
 /**
  * Grants Seller access for one interval. Idempotent per Paystack reference, so the
@@ -11,7 +12,7 @@ export async function activatePayment(p: {
   userId: string; reference: string; amount: number; currency: string; interval: Interval; recurring: boolean; customerCode?: string | null;
 }) {
   try {
-    return await db.$transaction(async (tx) => {
+    const out = await db.$transaction(async (tx) => {
       await tx.payment.create({ data: { userId: p.userId, reference: p.reference, amount: p.amount, currency: p.currency, interval: p.interval, recurring: p.recurring } });
       const u = await tx.user.findUniqueOrThrow({ where: { id: p.userId } });
       const base = Math.max(Date.now(), u.planExpiresAt?.getTime() ?? 0);
@@ -26,6 +27,9 @@ export async function activatePayment(p: {
       });
       return { activated: true };
     });
+    const u = await db.user.findUnique({ where: { id: p.userId } });
+    if (u) await sendReceipt(u, { reference: p.reference, amount: p.amount, interval: p.interval, until: u.planExpiresAt, recurring: p.recurring }).catch(() => {});
+    return out;
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { activated: false, duplicate: true };
     throw e;

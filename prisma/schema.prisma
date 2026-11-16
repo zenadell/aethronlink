@@ -12,7 +12,12 @@ model User {
   id           String   @id @default(cuid())
   name         String
   email        String   @unique
-  passwordHash String
+  passwordHash String?  // null for Google-only accounts
+  googleId     String?  @unique
+  avatarUrl    String?
+  emailVerifiedAt DateTime?
+  emailTips    Boolean  @default(true) // product tips and nudges (transactional emails always send)
+  emailLogs    EmailLog[]
   businessName String?
   currency     String   @default("NGN")
   weeklyReport Boolean  @default(true)
@@ -210,4 +215,17 @@ model Reminder {
   sentAt DateTime @default(now())
 
   @@unique([userId, kind, key])
+}
+
+/** One row per email sent, so triggers never send the same one twice and resends can be rate-limited. */
+model EmailLog {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   String   // welcome | verify_email | link_created | first_chat | first_sale | ...
+  key    String   // what it refers to ("once", a link id, a payment reference, a timestamp)
+  sentAt DateTime @default(now())
+
+  @@unique([userId, kind, key])
+  @@index([userId, kind, sentAt])
 }

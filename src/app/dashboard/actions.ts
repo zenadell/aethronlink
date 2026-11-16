@@ -10,6 +10,8 @@ import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
 import { limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
+import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
+import { formatPhone } from "@/lib/phone";
 
 export type FormState = { error?: string; ok?: string; upgrade?: boolean; fields?: Record<string, string> } | undefined;
 
@@ -55,7 +57,9 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
       userId: user.id, slug, title: p.data.title, primaryPhone: primary, backupPhone: backup, message: p.data.message,
       channels: { create: CHANNEL_PRESETS.filter((c) => c.key === "ig" || c.key === "status").map(({ key, name, prefix }) => ({ key, name, prefix })) },
     },
+    include: { channels: true },
   });
+  await sendLinkCreated(user, link).catch(() => {});
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
   redirect(`/dashboard/links/${link.id}?created=1`);
 }
@@ -94,12 +98,19 @@ export async function setBackup(fd: FormData) {
   const user = await requireUser();
   const on = fd.get("on") === "1";
   const id = fd.get("id");
+  let affected: { primaryPhone: string; backupPhone: string | null }[] = [];
   if (id) {
     const link = await ownLink(user.id, String(id));
     if (!link.backupPhone) return;
     await db.link.update({ where: { id: link.id }, data: { useBackup: on } });
+    affected = [link];
   } else {
+    affected = await db.link.findMany({ where: { userId: user.id, backupPhone: { not: null } } });
     await db.link.updateMany({ where: { userId: user.id, backupPhone: { not: null } }, data: { useBackup: on } });
+  }
+  if (affected.length) {
+    const phone = on ? affected[0].backupPhone! : affected[0].primaryPhone;
+    await sendBanSwitch(user, { on, phone: formatPhone(phone), count: affected.length }).catch(() => {});
   }
   revalidatePath("/dashboard", "layout");
 }
@@ -172,6 +183,10 @@ export async function logSale(_: FormState, fd: FormData): Promise<FormState> {
   const link = await db.link.findUniqueOrThrow({ where: { id: linkId } });
   const customer = await recordCustomer({ userId: user.id, name: keep.customerName, phone: keep.customerPhone, area: String(fd.get("area") ?? ""), amount, sellerPhone: link.primaryPhone });
   await db.sale.create({ data: { linkId, channelId, handoffId, amount, currency: user.currency, note, source, customerId: customer?.id ?? null } });
+  if ((await db.sale.count({ where: { link: { userId: user.id } } })) === 1) {
+    const ch = channelId ? await db.channel.findUnique({ where: { id: channelId } }) : null;
+    await sendFirstSale(user, { amount, channel: ch?.name ?? "your direct link" }).catch(() => {});
+  }
   revalidatePath("/dashboard", "layout");
   return { ok: customer && customer.orders > 1 ? `${credit} ${customer.name} has now bought ${customer.orders} times.` : credit };
 }
@@ -264,4 +279,27 @@ export async function setLanding(fd: FormData) {
   if (channelId) await db.channel.updateMany({ where: { id: channelId, linkId: link.id }, data: { landing } });
   else await db.link.update({ where: { id: link.id }, data: { landing } });
   revalidatePath(`/dashboard/links/${link.id}`);
+}
+
+/* ── Account settings ── */
+export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = clip(fd.get("name"), 60);
+  if (name.length < 2) return { error: "Tell us your name" };
+  await db.user.update({ where: { id: user.id }, data: { name, businessName: clip(fd.get("businessName"), 60) || null } });
+  revalidatePath("/dashboard", "layout");
+  return { ok: "Saved." };
+}
+
+export async function setEmailPref(fd: FormData) {
+  const user = await requireUser();
+  const on = fd.get("on") === "1";
+  const what = fd.get("what");
+  if (what === "report") {
+    if (on && !limitsFor(user).weeklyEmail) redirect("/dashboard/billing");
+    await db.user.update({ where: { id: user.id }, data: { weeklyReport: on } });
+  } else if (what === "tips") {
+    await db.user.update({ where: { id: user.id }, data: { emailTips: on } });
+  }
+  revalidatePath("/dashboard/settings");
 }

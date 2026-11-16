@@ -1,0 +1,193 @@
+import "server-only";
+import { db } from "../db";
+import { fmtMoney } from "../money";
+import { signToken, pwFingerprint } from "../tokens";
+import { appUrl, deliver, type MailUser } from "./index";
+import { esc } from "./template";
+
+const first = (name: string) => esc(name.split(" ")[0] || "there");
+const host = () => appUrl().replace(/^https?:\/\//, "");
+
+/* ── Account ── */
+
+export async function sendVerifyEmail(u: MailUser) {
+  const t = await signToken("verify", u.id, { email: u.email }, "3d");
+  return deliver(u, "verify_email", String(Date.now()), "Confirm your email for AethronLink", {
+    preheader: "One tap to confirm it's you.",
+    heading: "Confirm your email",
+    blocks: [{ type: "p", html: `Hi ${first(u.name)}, tap the button to confirm this is your email. It keeps your account safe and lets you reset your password if you ever forget it.` }],
+    cta: { label: "Confirm my email", url: `${appUrl()}/api/auth/verify?t=${t}` },
+    footnote: "This link works for 3 days. Didn't sign up? You can ignore this email.",
+  });
+}
+
+export async function sendWelcome(u: MailUser) {
+  return deliver(u, "welcome", "once", "Welcome to AethronLink 👋", {
+    preheader: "Three steps to your first tracked sale.",
+    heading: `Welcome, ${u.name.split(" ")[0] || "there"}`,
+    blocks: [
+      { type: "p", html: "You're set up. Here's how sellers get their first tracked sale in a day:" },
+      { type: "steps", items: [
+        { title: "Claim your link", body: `Your own <b>${esc(host())}/yourname</b> that opens your WhatsApp.` },
+        { title: "Use a different link in each place", body: "One in your Instagram bio, one on your Status, one on your flyer. Each chat arrives tagged." },
+        { title: "Log the sale", body: "Paste the payment alert or a screenshot. AI fills it in, and you see which post earned it." },
+      ] },
+    ],
+    cta: { label: "Open my dashboard", url: `${appUrl()}/dashboard` },
+  });
+}
+
+export async function sendPasswordReset(u: MailUser & { passwordHash: string | null }) {
+  const t = await signToken("reset", u.id, { fp: pwFingerprint(u.passwordHash) }, "1h");
+  return deliver(u, "password_reset", String(Date.now()), "Reset your AethronLink password", {
+    preheader: "This link works for one hour.",
+    heading: "Reset your password",
+    blocks: [{ type: "p", html: `Hi ${first(u.name)}, someone (hopefully you) asked to reset your password. Tap below to choose a new one.` }],
+    cta: { label: "Choose a new password", url: `${appUrl()}/reset?t=${t}` },
+    footnote: "This link works once, for one hour. If you didn't ask for this, ignore this email. Your password won't change.",
+  });
+}
+
+export async function sendPasswordChanged(u: MailUser) {
+  return deliver(u, "password_changed", String(Date.now()), "Your AethronLink password was changed", {
+    preheader: "If this was you, nothing else to do.",
+    heading: "Your password was changed",
+    blocks: [
+      { type: "p", html: `Hi ${first(u.name)}, the password for <b>${esc(u.email)}</b> was just changed.` },
+      { type: "note", html: "Wasn't you? Reset your password straight away using the link below, and reply to this email so we can help." },
+    ],
+    cta: { label: "Reset password", url: `${appUrl()}/forgot` },
+  });
+}
+
+/* ── Product moments ── */
+
+export async function sendLinkCreated(u: MailUser, link: { id: string; slug: string; title: string; channels: { key: string; name: string }[] }) {
+  const base = `${host()}/${link.slug}`;
+  return deliver(u, "link_created", link.id, `Your link is live: ${base}`, {
+    preheader: "Use a different link in each place you post.",
+    heading: "Your link is live 🎉",
+    blocks: [
+      { type: "p", html: `<b>${esc(link.title)}</b> now opens your WhatsApp from anywhere. The trick: don't share one link everywhere. Use these:` },
+      { type: "rows", items: [{ label: "Anywhere", value: base, mono: true }, ...link.channels.filter((c) => c.key !== "page").map((c) => ({ label: c.name, value: `${base}/${c.key}`, mono: true }))] },
+      { type: "note", html: "Add a product photo so your link shows a picture on WhatsApp instead of a plain address. It's on your link's page under <b>How your link looks when shared</b>." },
+    ],
+    cta: { label: "Add a photo and get QR codes", url: `${appUrl()}/dashboard/links/${link.id}#preview` },
+  });
+}
+
+export async function sendFirstChat(u: MailUser, p: { channel: string; ref: string; linkTitle: string }) {
+  return deliver(u, "first_chat", "once", "Your first buyer just tapped your link 🚀", {
+    preheader: `From ${p.channel}. Ref ${p.ref}.`,
+    heading: "Your first buyer just tapped your link",
+    blocks: [
+      { type: "big", label: `New chat from ${p.channel}`, value: p.ref },
+      { type: "p", html: `Someone tapped your <b>${esc(p.linkTitle)}</b> link and was sent to your WhatsApp. Their message ends with <b>(ref ${esc(p.ref)})</b>, so you know where they came from.` },
+      { type: "p", html: "When they pay, log the sale with their payment alert or a screenshot. That's how you'll see which post makes money." },
+    ],
+    cta: { label: "See it in your dashboard", url: `${appUrl()}/dashboard` },
+  });
+}
+
+export async function sendFirstSale(u: MailUser & { currency: string }, p: { amount: number; channel: string }) {
+  return deliver(u, "first_sale", "once", "You logged your first sale 💚", {
+    preheader: `${fmtMoney(p.amount, u.currency)} from ${p.channel}.`,
+    heading: "First sale logged",
+    blocks: [
+      { type: "big", label: `From ${p.channel}`, value: fmtMoney(p.amount, u.currency) },
+      { type: "p", html: "Keep logging every sale for a week. Then your dashboard can tell you which post earns the most per chat, and where to post more." },
+      { type: "note", html: "Tip: in <b>Log a sale</b>, drop a screenshot of the bank alert and tap <b>Read it</b>. It takes about five seconds." },
+    ],
+    cta: { label: "Open my dashboard", url: `${appUrl()}/dashboard` },
+  });
+}
+
+export async function sendBanSwitch(u: MailUser, p: { on: boolean; phone: string; count: number }) {
+  return deliver(u, "ban_switch", String(Date.now()), p.on ? "Your links now go to your backup number" : "Your links are back on your main number", {
+    preheader: p.on ? "Every link and QR code was rerouted." : "Buyers are reaching your main number again.",
+    heading: p.on ? "Switched to your backup number" : "Back on your main number",
+    blocks: [
+      { type: "p", html: p.on
+        ? `All ${p.count} of your links and every QR code you've printed now open <b>${esc(p.phone)}</b>. Nothing needs re-posting.`
+        : `Your links now open <b>${esc(p.phone)}</b> again.` },
+      { type: "note", html: "Didn't do this? Sign in and switch it back, then change your password." },
+    ],
+    cta: { label: "Review my links", url: `${appUrl()}/dashboard/links` },
+  });
+}
+
+export async function sendReceipt(u: MailUser, p: { reference: string; amount: number; interval: string; until: Date | null; recurring: boolean }) {
+  return deliver(u, "receipt", p.reference, "Payment received: AethronLink Seller", {
+    preheader: `Thanks! Your Seller plan is active${p.until ? ` until ${p.until.toDateString()}` : ""}.`,
+    heading: "Thanks for your payment",
+    blocks: [
+      { type: "big", label: "Paid", value: fmtMoney(p.amount, "NGN") },
+      { type: "rows", items: [
+        { label: "Plan", value: `Seller · ${p.interval}` },
+        { label: "Active until", value: p.until ? p.until.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }) : "-" },
+        { label: "Renews automatically", value: p.recurring ? "Yes" : "No" },
+        { label: "Reference", value: p.reference, mono: true },
+      ] },
+    ],
+    cta: { label: "View billing", url: `${appUrl()}/dashboard/billing` },
+  });
+}
+
+/* ── Lifecycle nudges (optional; respect unsubscribe). Run daily by /api/cron/lifecycle ── */
+
+export async function runLifecycle() {
+  const now = Date.now(), H = 36e5;
+  const out = { noLink: 0, noChats: 0, noSales: 0 };
+  const sel = { id: true, email: true, name: true, emailTips: true } as const;
+
+  const noLink = await db.user.findMany({ where: { emailTips: true, createdAt: { lte: new Date(now - 24 * H), gte: new Date(now - 7 * 24 * H) }, links: { none: {} } }, select: sel, take: 500 });
+  for (const u of noLink) {
+    const r = await deliver(u, "nudge_no_link", "once", "Your WhatsApp link is one minute away", {
+      preheader: "Claim it before someone else takes your name.",
+      heading: "Claim your link",
+      blocks: [{ type: "p", html: `Hi ${first(u.name)}, you signed up but haven't claimed your link yet. It takes a minute, and your business name might still be free: <b>${esc(host())}/yourname</b>.` }],
+      cta: { label: "Claim my link", url: `${appUrl()}/dashboard/links/new` },
+    }, { tips: true });
+    if ("sent" in r && r.sent) out.noLink++;
+  }
+
+  const noChats = await db.user.findMany({
+    where: { emailTips: true, links: { some: { createdAt: { lte: new Date(now - 3 * 24 * H), gte: new Date(now - 14 * 24 * H) } }, every: { handoffs: { none: { isBot: false } } } } },
+    select: { ...sel, links: { select: { slug: true, id: true }, take: 1 } }, take: 500,
+  });
+  for (const u of noChats) {
+    const l = u.links[0];
+    const r = await deliver(u, "nudge_no_chats", "once", "Where to put your link so buyers tap it", {
+      preheader: "Three places that work for most sellers.",
+      heading: "Let's get your first chat",
+      blocks: [
+        { type: "p", html: `Hi ${first(u.name)}, nobody has tapped your link yet. That's normal: it just needs to be where buyers already look.` },
+        { type: "steps", items: [
+          { title: "WhatsApp Status", body: `Post a product photo with <b>${esc(host())}/${esc(l?.slug ?? "you")}/status</b> in the caption.` },
+          { title: "Instagram bio", body: `Replace your bare number with <b>${esc(host())}/${esc(l?.slug ?? "you")}/ig</b>.` },
+          { title: "Add a preview photo", body: "So the link shows a picture instead of plain text when shared." },
+        ] },
+      ],
+      cta: { label: "Open my link", url: `${appUrl()}/dashboard/links/${l?.id ?? ""}` },
+    }, { tips: true });
+    if ("sent" in r && r.sent) out.noChats++;
+  }
+
+  const busy = await db.handoff.groupBy({ by: ["linkId"], where: { isBot: false, occurredAt: { gte: new Date(now - 7 * 24 * H) } }, _count: true, having: { linkId: { _count: { gte: 20 } } } });
+  if (busy.length) {
+    const users = await db.user.findMany({ where: { emailTips: true, links: { some: { id: { in: busy.map((b) => b.linkId) }, sales: { none: {} } } } }, select: sel, take: 500 });
+    for (const u of users) {
+      const r = await deliver(u, "nudge_no_sales", "once", "You're getting chats. Which ones are paying?", {
+        preheader: "Log sales in five seconds with a screenshot.",
+        heading: "You're getting chats 👀",
+        blocks: [
+          { type: "p", html: `Hi ${first(u.name)}, your links sent 20+ buyers to your WhatsApp this week, but no sales are logged yet, so we can't show you which post is making money.` },
+          { type: "p", html: "Next time someone pays, tap <b>Log a sale</b> and drop the bank alert screenshot. AI reads the amount, the buyer and the ref for you." },
+        ],
+        cta: { label: "Log a sale", url: `${appUrl()}/dashboard/sales` },
+      }, { tips: true });
+      if ("sent" in r && r.sent) out.noSales++;
+    }
+  }
+  return out;
+}

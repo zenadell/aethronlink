@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChart, IconCoins, IconHome, IconLink, IconSpark, IconUsers } from "./icons";
+import { IconChart, IconCoins, IconGear, IconHome, IconLink, IconSpark, IconUsers } from "./icons";
 
 const items = [
   { href: "/dashboard", label: "Overview", Icon: IconHome, exact: true, tab: true },
@@ -10,6 +10,7 @@ const items = [
   { href: "/dashboard/sales", label: "Sales", Icon: IconCoins, tab: true },
   { href: "/dashboard/report", label: "Report", Icon: IconChart },
   { href: "/dashboard/links", label: "Links", Icon: IconLink, tab: true },
+  { href: "/dashboard/settings", label: "Settings", Icon: IconGear },
 ];
 
 export function SideNav() {

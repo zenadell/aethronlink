@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma, type User } from "@prisma/client";
 import { db } from "./db";
 import { sendEmail } from "./email";
+import { renderEmail } from "./mail/template";
 import { PRICES, type Interval } from "./plans";
 
 export type ReminderKind = "expiring_soon" | "expired" | "renewing_soon" | "renewal_failed";
@@ -9,21 +10,9 @@ export type ReminderKind = "expiring_soon" | "expired" | "renewing_soon" | "rene
 const DAY = 864e5;
 const app = () => process.env.NEXT_PUBLIC_APP_URL ?? "";
 const fmtDate = (d: Date) => d.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
-const esc = (s: string) => s.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x]!);
 
 export function reminderHtml(p: { preheader: string; heading: string; paragraphs: string[]; cta: { label: string; url: string }; footnote?: string }) {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;background:#f6f5f1;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0b110e">
-<span style="display:none;max-height:0;overflow:hidden">${esc(p.preheader)}</span>
-<div style="max-width:520px;margin:0 auto;padding:32px 16px">
-  <div style="font-weight:700;font-size:15px;letter-spacing:-.2px">AethronLink</div>
-  <div style="margin-top:16px;background:#fff;border:1px solid #e4e2da;border-radius:20px;padding:28px 24px">
-    <h1 style="margin:0;font-size:22px;line-height:1.25;letter-spacing:-.4px">${esc(p.heading)}</h1>
-    ${p.paragraphs.map((t) => `<p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#2e3833">${t}</p>`).join("")}
-    <a href="${p.cta.url}" style="display:block;margin-top:24px;text-align:center;background:#0b110e;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:999px">${esc(p.cta.label)}</a>
-  </div>
-  ${p.footnote ? `<p style="margin-top:16px;font-size:12px;line-height:1.5;color:#9aa19c;text-align:center">${p.footnote}</p>` : ""}
-</div></body></html>`;
+  return renderEmail({ preheader: p.preheader, heading: p.heading, blocks: p.paragraphs.map((html) => ({ type: "p" as const, html })), cta: p.cta, footnote: p.footnote });
 }
 
 type Built = { subject: string; html: string };

@@ -4,12 +4,15 @@ import { db } from "@/lib/db";
 import { Logo, LinkButton } from "@/components/ui";
 import { SideNav, TabBar } from "@/components/nav";
 import { LogSaleButton, type ChannelOpt } from "@/components/log-sale";
-import { IconLogout, IconPlus, IconShield } from "@/components/icons";
+import { IconGear, IconLogout, IconPlus, IconShield } from "@/components/icons";
 import { CopyButton } from "@/components/copy";
 import { logout } from "../(auth)/actions";
 import { fmtMoney } from "@/lib/money";
 import { effectivePlan } from "@/lib/plans";
 import { BillingBanner } from "@/components/billing-banner";
+import { Flash } from "@/components/flash";
+import { ResendVerify } from "@/components/settings-forms";
+import { Suspense } from "react";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -89,11 +92,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <div className="flex items-center gap-2">
               {!seller && <Link href="/dashboard/billing" className="hidden rounded-full bg-brand-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-ink transition hover:bg-[#d6f0e2] sm:block">Upgrade to Seller</Link>}
               {links.length > 0 && <span className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" className="!h-9 !px-3.5" /></span>}
+              <Link href="/dashboard/settings" aria-label="Settings" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-black/[.04] lg:hidden"><IconGear /></Link>
               <form action={logout} className="lg:hidden"><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-black/[.04]"><IconLogout /></button></form>
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6 lg:px-10 lg:py-10"><BillingBanner user={user} />{children}</main>
+        <main className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
+          <Suspense><Flash /></Suspense>
+          {!user.emailVerifiedAt && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 px-4 py-3 text-[13.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)] backdrop-blur">
+              <span>📩 Confirm your email: we sent a link to <b className="text-ink">{user.email}</b>.</span>
+              <ResendVerify compact />
+            </div>
+          )}
+          <BillingBanner user={user} />{children}
+        </main>
       </div>
       <TabBar />
     </div>

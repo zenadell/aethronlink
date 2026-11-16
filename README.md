@@ -68,6 +68,29 @@ Daily job `/api/cron/billing-reminders` (08:00 UTC in `vercel.json`, needs `CRON
 
 Each reminder is recorded per billing period before sending, so retries and repeated webhooks never send it twice. A failed send is released and retried the next day. The dashboard shows a matching banner (`src/components/billing-banner.tsx`).
 
+## Accounts and email
+
+- **Sign-in:** email + password (bcrypt) or **Google** (own OAuth 2.0 code flow with PKCE, ID token verified against Google's keys; `lib/google.ts`). A Google login with a verified email links to an existing account with the same email. The button only shows when `GOOGLE_CLIENT_ID`/`SECRET` are set. Redirect URI: `{NEXT_PUBLIC_APP_URL}/api/auth/google/callback`.
+- **Password reset:** `/forgot` → email link (1 hour). The token carries a fingerprint of the current password hash, so it works once. Always answers the same way, so it can't reveal who has an account.
+- **Email confirmation:** soft (users can keep working); a banner and Settings offer "Resend". Tokens in `lib/tokens.ts`.
+- **Email system** (`lib/mail/`): one template (`template.ts`), one sender (`index.ts → deliver`) that logs every email in `EmailLog` (unique per user + kind + key), so triggers never double-send. Optional emails (`tips`) respect the user's choice and carry one-click unsubscribe headers.
+
+| Trigger | Email | Optional |
+|---|---|---|
+| Sign up (password) | Confirm email + Welcome | no |
+| Sign up (Google) | Welcome | no |
+| `/forgot` | Reset link | no |
+| Password reset done | Password changed | no |
+| Link created | Your link is live (+ every channel link) | no |
+| First non-bot tap on any link (sent after the redirect via `after()`) | First buyer tapped your link | no |
+| First sale logged | First sale | no |
+| Ban switch on/off | Security notice | no |
+| Payment activated | Receipt | no |
+| Daily cron `/api/cron/lifecycle` | No link after 24h · no chats after 3 days · 20+ chats/week but no sales | yes, once each |
+| Weekly / daily crons | Monday report · billing reminders | report: yes |
+
+Preview designs locally at `/api/dev/email?kind=welcome|first_chat|receipt` (404 in production).
+
 ## Link previews and landing
 
 - **Preview card:** WhatsApp, Instagram, X and Facebook crawlers get Open Graph tags. The image is the seller's own photo (or a frame from a video), cropped in the browser to 1200×630 JPEG and stored on `Link.previewImage`; without one, `/api/preview/[id]` renders a branded card with `next/og`. The Prisma client omits `previewImage` from every query unless selected.
