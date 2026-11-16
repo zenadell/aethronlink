@@ -229,3 +229,39 @@ export async function setWeeklyReport(fd: FormData) {
   await db.user.update({ where: { id: user.id }, data: { weeklyReport: fd.get("on") === "1" } });
   revalidatePath("/dashboard/report");
 }
+
+/* ── Link preview (what WhatsApp shows when the link is shared) ── */
+const MAX_PREVIEW = 700_000; // bytes after decoding; the browser sends ~100–250 KB
+
+export async function updatePreview(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("id")));
+  const image = String(fd.get("image") ?? "");
+  const data: { previewTitle: string; previewText: string; previewImage?: Uint8Array<ArrayBuffer> | null; previewAt: Date } = {
+    previewTitle: clip(fd.get("previewTitle"), 70),
+    previewText: clip(fd.get("previewText"), 160),
+    previewAt: new Date(),
+  };
+  if (image === "remove") data.previewImage = null;
+  else if (image) {
+    const m = image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return { error: "That image couldn't be read. Try a JPG or PNG photo." };
+    const bytes = Buffer.from(m[1], "base64");
+    if (bytes.length > MAX_PREVIEW) return { error: "That image is too large. Try a smaller photo." };
+    data.previewImage = new Uint8Array(bytes);
+  }
+  await db.link.update({ where: { id: link.id }, data });
+  revalidatePath(`/dashboard/links/${link.id}`);
+  return { ok: "Saved. Links you share from now on will show this preview." };
+}
+
+/** Where a tap lands: straight in the WhatsApp chat, or the trust page first. */
+export async function setLanding(fd: FormData) {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("linkId")));
+  const landing = fd.get("landing") === "page" ? "page" : "direct";
+  const channelId = String(fd.get("channelId") ?? "");
+  if (channelId) await db.channel.updateMany({ where: { id: channelId, linkId: link.id }, data: { landing } });
+  else await db.link.update({ where: { id: link.id }, data: { landing } });
+  revalidatePath(`/dashboard/links/${link.id}`);
+}

@@ -48,6 +48,13 @@ model Link {
   stampRef       Boolean    @default(true)
   status         String     @default("active") // active | paused
   phoneSince     DateTime   @default(now()) // last time the main number changed (trust signal)
+  landing        String     @default("direct") // direct link: "direct" = straight to WhatsApp, "page" = trust page first
+
+  // How the link looks when pasted on WhatsApp, Instagram, X… (Open Graph preview)
+  previewImage   Bytes?     // 1200x630 JPEG, resized in the browser
+  previewTitle   String     @default("")
+  previewText    String     @default("")
+  previewAt      DateTime?  // cache-buster for the image URL
 
   // Trust page (public at /p/<slug>)
   trustEnabled   Boolean    @default(false)
@@ -76,6 +83,7 @@ model Channel {
   key       String    // url segment e.g. "ig"
   name      String    // "Instagram bio"
   prefix    String    // ref prefix e.g. "IG"
+  landing   String    @default("direct") // "direct" = straight to WhatsApp, "page" = trust page first
   createdAt DateTime  @default(now())
   handoffs  Handoff[]
   sales     Sale[]

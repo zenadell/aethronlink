@@ -6,13 +6,16 @@ import { formatPhone } from "@/lib/phone";
 import { Logo } from "@/components/ui";
 import { limitsFor } from "@/lib/plans";
 
-type P = { params: Promise<{ slug: string }> };
+type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const t = await getTrustPage((await params).slug);
   if (!t) return { title: "Not found" };
   const desc = t.link.bio || `Chat with ${t.link.title} on WhatsApp. Delivery, payment and refund terms up front.`;
-  return { title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc, openGraph: { title: t.link.title, description: desc } };
+  const v = (t.link.previewAt ?? t.link.updatedAt).getTime().toString(36);
+  const image = { url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/preview/${t.link.id}?v=${v}`, width: 1200, height: 630, alt: t.link.title };
+  const title = t.link.previewTitle || t.link.title;
+  return { title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc, openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website" }, twitter: { card: "summary_large_image", images: [image.url] } };
 }
 
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -26,8 +29,9 @@ function Fact({ icon, children }: { icon: React.ReactNode; children: React.React
 
 const I = (d: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
-export default async function TrustPage({ params }: P) {
+export default async function TrustPage({ params, searchParams }: P) {
   const { slug } = await params;
+  const via = ((await searchParams).via ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
   const t = await getTrustPage(slug);
   if (!t) notFound();
   const { link, sales90 } = t;
@@ -104,7 +108,7 @@ export default async function TrustPage({ params }: P) {
       </main>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-canvas/80 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">
-        <a href={`/${link.slug}/page`} className="mx-auto flex h-13 max-w-lg items-center justify-center gap-2 rounded-full bg-signal py-3.5 text-[15.5px] font-semibold text-white shadow-[0_10px_40px_-8px_rgba(10,159,92,.6)] transition active:scale-[.98]">
+        <a href={via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page`} className="mx-auto flex h-13 max-w-lg items-center justify-center gap-2 rounded-full bg-signal py-3.5 text-[15.5px] font-semibold text-white shadow-[0_10px_40px_-8px_rgba(10,159,92,.6)] transition active:scale-[.98]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
           Chat on WhatsApp
         </a>

@@ -68,6 +68,21 @@ Daily job `/api/cron/billing-reminders` (08:00 UTC in `vercel.json`, needs `CRON
 
 Each reminder is recorded per billing period before sending, so retries and repeated webhooks never send it twice. A failed send is released and retried the next day. The dashboard shows a matching banner (`src/components/billing-banner.tsx`).
 
+## Link previews and landing
+
+- **Preview card:** WhatsApp, Instagram, X and Facebook crawlers get Open Graph tags. The image is the seller's own photo (or a frame from a video), cropped in the browser to 1200×630 JPEG and stored on `Link.previewImage`; without one, `/api/preview/[id]` renders a branded card with `next/og`. The Prisma client omits `previewImage` from every query unless selected.
+- **Landing per channel:** "Chat" (default) 302s straight to WhatsApp. "Page first" sends the tap to the trust page (`/p/slug?via=key`), whose chat button returns to `/slug/key?direct=1`, so the chat keeps that channel's ref prefix. If the trust page is off, it falls back to the chat.
+
+## Deploy (Vercel + Neon)
+
+1. Create a Neon project. Copy the **pooled** connection string (add `?sslmode=require&pgbouncer=true`) and the **direct** one.
+2. Push this folder to a GitHub repo and import it in Vercel (framework: Next.js, root: this folder).
+3. Set env vars in Vercel: `DATABASE_URL` (pooled), `DIRECT_URL` (direct), `AUTH_SECRET` and `CRON_SECRET` (`openssl rand -hex 32` each), `NEXT_PUBLIC_APP_URL` (your Vercel URL, later your domain), `OPENAI_API_KEY`, `AI_MODEL`. Optional: `RESEND_API_KEY`, `EMAIL_FROM`, Paystack keys.
+4. Deploy. `npm run build` runs `scripts/prepare-db.mjs`, which switches Prisma to PostgreSQL, generates the client and (on Vercel) runs `prisma db push`, then builds.
+5. After adding a domain, update `NEXT_PUBLIC_APP_URL` and redeploy so previews and QR codes use it.
+
+Without Paystack keys, production refuses checkout (the test checkout only runs locally).
+
 ## Production notes
 
 - Switch `provider` in `prisma/schema.prisma` to `postgresql` and set `DATABASE_URL`.

@@ -8,7 +8,8 @@ import { Badge, Card, btn } from "@/components/ui";
 import { CopyButton } from "@/components/copy";
 import { AddChannelForm, SettingsForm, TrustForm } from "@/components/link-detail";
 import { IconShield } from "@/components/icons";
-import { deleteChannel, deleteLink, setBackup, setStatus } from "../../actions";
+import { deleteChannel, deleteLink, setBackup, setLanding, setStatus } from "../../actions";
+import { PreviewEditor } from "@/components/preview-editor";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const l = await db.link.findUnique({ where: { id: (await params).id }, select: { title: true } });
@@ -23,9 +24,10 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
   if (!link) notFound();
 
   const since = new Date(Date.now() - 30 * 864e5);
-  const [hand, sales] = await Promise.all([
+  const [hand, sales, withImage] = await Promise.all([
     db.handoff.groupBy({ by: ["channelId"], where: { linkId: link.id, occurredAt: { gte: since }, isBot: false }, _count: true }),
     db.sale.groupBy({ by: ["channelId"], where: { linkId: link.id, createdAt: { gte: since } }, _sum: { amount: true }, _count: true }),
+    db.link.count({ where: { id: link.id, previewImage: { not: null } } }),
   ]);
   const stat = (cid: string | null) => ({
     h: hand.find((x) => x.channelId === cid)?._count ?? 0,
@@ -33,7 +35,7 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
   });
 
   const base = process.env.NEXT_PUBLIC_APP_URL!;
-  const rows = [{ id: null as string | null, key: "", name: "Direct link", prefix: "D" }, ...link.channels];
+  const rows = [{ id: null as string | null, key: "", name: "Direct link", prefix: "D", landing: link.landing }, ...link.channels.filter((c) => c.key !== "page")];
   const unused = CHANNEL_PRESETS.filter((p) => !link.channels.some((c) => c.key === p.key));
   const active = link.status === "active";
 
@@ -80,6 +82,15 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 font-medium">{c.name} <code className="rounded bg-sunken px-1.5 font-mono text-[11px] text-muted">{c.prefix}-</code></p>
                   <p className="truncate font-mono text-[13px] text-ink-2">{url.replace(/^https?:\/\//, "")}</p>
+                  <form action={setLanding} className="mt-2 inline-flex items-center gap-1 rounded-full bg-black/[.04] p-0.5 text-[12px]">
+                    <input type="hidden" name="linkId" value={link.id} />
+                    {c.id && <input type="hidden" name="channelId" value={c.id} />}
+                    <span className="px-2 text-muted">Opens</span>
+                    {([["direct", "Chat"], ["page", "Page first"]] as const).map(([v, l]) => (
+                      <button key={v} name="landing" value={v} className={`rounded-full px-2.5 py-1 transition ${c.landing === v ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
+                    ))}
+                  </form>
+                  {c.landing === "page" && !link.trustEnabled && <p className="mt-1 text-[11.5px] text-warn">Turn on your trust page below, or this keeps opening the chat directly.</p>}
                 </div>
                 <div className="flex items-center gap-4 text-right">
                   <div><p className="text-sm font-medium tabular">{s.h}</p><p className="text-[11px] text-muted">chats</p></div>
@@ -95,6 +106,16 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
           })}
         </ul>
         <div className="border-t border-line bg-black/[.015] p-5"><AddChannelForm linkId={link.id} presets={unused.map(({ key, name }) => ({ key, name }))} /></div>
+      </Card>
+
+      <Card id="preview" className="p-5 sm:p-6">
+        <div className="mb-5">
+          <h2 className="font-display text-lg font-semibold">How your link looks when shared</h2>
+          <p className="mt-1 max-w-xl text-sm text-muted">On WhatsApp Status, chats, Instagram and X, your link shows this picture and headline instead of a bare address. A good photo is what makes people stop scrolling and tap.</p>
+        </div>
+        <PreviewEditor id={link.id} title={link.title} slug={link.slug} host={base.replace(/^https?:\/\//, "")} hasImage={withImage > 0}
+          imageUrl={`/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}`}
+          previewTitle={link.previewTitle} previewText={link.previewText} bio={link.bio} />
       </Card>
 
       <Card className={`p-5 ${link.useBackup ? "!border-warn/40 bg-warn-soft" : ""}`}>

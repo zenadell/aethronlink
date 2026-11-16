@@ -29,6 +29,37 @@ function notFound(slug: string) {
   );
 }
 
+type PreviewLink = { id: string; slug: string; title: string; bio: string; previewTitle: string; previewText: string; previewAt: Date | null; updatedAt: Date };
+
+/** Open Graph card for link-preview crawlers. Image is the seller's photo, or a generated branded card. */
+function previewCard(req: NextRequest, link: PreviewLink) {
+  const origin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
+  const title = link.previewTitle || link.title;
+  const desc = link.previewText || link.bio || `Tap to chat with ${link.title} on WhatsApp`;
+  const v = (link.previewAt ?? link.updatedAt).getTime().toString(36);
+  const img = `${origin}/api/preview/${link.id}?v=${v}`;
+  const url = `${origin}${req.nextUrl.pathname}`;
+  const head = [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${esc(link.title)}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    `<meta property="og:description" content="${esc(desc)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
+    `<meta property="og:image" content="${esc(img)}">`,
+    `<meta property="og:image:secure_url" content="${esc(img)}">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:alt" content="${esc(title)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:image" content="${esc(img)}">`,
+    `<meta name="description" content="${esc(desc)}">`,
+    `<meta name="robots" content="noindex">`,
+  ].join("");
+  return new NextResponse(shell(title, `<div class="c"><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>`, head), {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" },
+  });
+}
+
 export async function handleRedirect(req: NextRequest, slug: string, channelKey?: string) {
   const link = await db.link.findUnique({
     where: { slug: slug.toLowerCase() },
@@ -36,7 +67,7 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   });
   if (!link || link.status !== "active") return notFound(slug);
 
-  const channel = channelKey ? (link as typeof link & { channels: { id: string; prefix: string }[] }).channels?.[0] : undefined;
+  const channel = channelKey ? (link as typeof link & { channels: { id: string; prefix: string; landing: string }[] }).channels?.[0] : undefined;
   if (channelKey && !channel) {
     // Unknown channel: still deliver the buyer, never strand them.
     return handleRedirect(req, slug);
@@ -45,14 +76,15 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   const ua = parseUA(req.headers.get("user-agent") ?? "");
   const phone = link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone;
 
-  // Link-preview crawlers (WhatsApp, Facebook, Slack...) get a preview card and are not counted.
-  if (ua.isBot) {
-    const desc = `Chat with ${link.title} on WhatsApp`;
-    return new NextResponse(
-      shell(link.title, `<div class="c"><h1>${esc(link.title)}</h1><p>${esc(desc)}</p></div>`,
-        `<meta property="og:title" content="${esc(link.title)}"><meta property="og:description" content="${esc(desc)}"><meta name="robots" content="noindex">`),
-      { headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
-    );
+  // Link-preview crawlers (WhatsApp, Facebook, Slack...) get a rich preview card and are not counted.
+  if (ua.isBot) return previewCard(req, link);
+
+  // "Page first": show the trust page, whose chat button comes back here with ?direct=1 (same channel, same ref prefix).
+  const landing = channel ? channel.landing : link.landing;
+  if (landing === "page" && link.trustEnabled && req.nextUrl.searchParams.get("direct") !== "1") {
+    const to = new URL(`/p/${link.slug}`, req.nextUrl.origin);
+    if (channelKey) to.searchParams.set("via", channelKey.toLowerCase());
+    return NextResponse.redirect(to, { status: 302, headers: NO_STORE });
   }
 
   let referrer: string | null = null;
