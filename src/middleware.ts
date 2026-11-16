@@ -1,0 +1,26 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * First-touch attribution: the first time someone lands on a marketing page we remember
+ * where they came from (?src= / utm, the in-app browser, or the referring site) for 60 days.
+ * Read once at signup. No personal data, no tracking across sites.
+ */
+export function middleware(req: NextRequest) {
+  const res = NextResponse.next();
+  if (req.cookies.get("al_ft")) return res;
+  const sp = req.nextUrl.searchParams;
+  const ua = req.headers.get("user-agent") ?? "";
+  if (/bot|crawler|spider|preview|facebookexternalhit|WhatsApp\//i.test(ua)) return res;
+  const inApp = /Instagram/i.test(ua) ? "instagram" : /musical_ly|TikTok|BytedanceWebview/i.test(ua) ? "tiktok" : /FBAN|FBAV|FB_IAB/i.test(ua) ? "facebook" : /Twitter/i.test(ua) ? "x" : "";
+  let ref = "";
+  try { const r = req.headers.get("referer"); if (r) { const h = new URL(r).hostname.replace(/^www\./, ""); if (h !== req.nextUrl.hostname) ref = h; } } catch {}
+  const data = {
+    s: (sp.get("src") ?? sp.get("utm_source") ?? sp.get("ref") ?? "").slice(0, 40),
+    c: (sp.get("utm_campaign") ?? "").slice(0, 60),
+    a: inApp, r: ref.slice(0, 80), p: req.nextUrl.pathname.slice(0, 80),
+  };
+  res.cookies.set("al_ft", Buffer.from(JSON.stringify(data)).toString("base64url"), { maxAge: 60 * 864e2, sameSite: "lax", httpOnly: true, path: "/" });
+  return res;
+}
+
+export const config = { matcher: ["/", "/signup", "/login", "/explore/:path*", "/p/:path*"] };

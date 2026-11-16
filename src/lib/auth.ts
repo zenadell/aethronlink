@@ -42,5 +42,6 @@ export async function requireUser() {
   if (!id) redirect("/login");
   const user = await db.user.findUnique({ where: { id } });
   if (!user) redirect("/login");
+  if (user.suspendedAt) redirect("/login?error=suspended");
   return user;
 }

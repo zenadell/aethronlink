@@ -11,6 +11,7 @@ const ERRORS: Record<string, string> = {
   google_failed: "Google sign-in didn't work this time. Please try again.",
   google_unverified: "Google hasn't verified that email, so we can't link it to your account. Sign in with your password.",
   google_off: "Google sign-in isn't available right now. Use your email and password.",
+  suspended: "This account is suspended. Reply to any AethronLink email to talk to us.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string; verified?: string }> }) {

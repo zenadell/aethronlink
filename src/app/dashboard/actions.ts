@@ -8,7 +8,8 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
-import { limitsFor } from "@/lib/plans";
+import { LIMITS } from "@/lib/plans";
+import { TRIAL_DAYS, access, limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
 import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
 import { formatPhone } from "@/lib/phone";
@@ -35,10 +36,10 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   const raw = Object.fromEntries(fd) as Record<string, string>;
   const p = LinkSchema.safeParse(raw);
   if (!p.success) return { error: p.error.issues[0].message, fields: raw };
-  const lim = limitsFor(user);
-  if ((await db.link.count({ where: { userId: user.id } })) >= lim.links) {
-    return { error: lim.links === 1 ? "The Free plan includes one link. Upgrade to Seller for up to 25 (one per brand or product line)." : `You've reached ${lim.links} links.`, upgrade: lim.links === 1, fields: raw };
-  }
+  const acc = access(user);
+  const owned = await db.link.count({ where: { userId: user.id } });
+  if (acc.state === "expired" || acc.state === "suspended") return { error: "Your plan has ended. Renew Pro to create links.", upgrade: true, fields: raw };
+  if (owned >= LIMITS.seller.links) return { error: `You've reached ${LIMITS.seller.links} links.`, fields: raw };
   const slug = normalizeSlug(p.data.slug);
   const se = slugError(slug);
   if (se) return { error: `Link name: ${se}`, fields: raw };
@@ -52,6 +53,17 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   }
   if (await db.link.findUnique({ where: { slug } })) return { error: `aethronlink.com/${slug} is already taken`, fields: raw };
 
+  // First link starts the 7-day trial, once per WhatsApp number (a new email doesn't get a new trial).
+  let trialBlocked = false;
+  if (acc.state === "new") {
+    const claim = await db.trialClaim.findUnique({ where: { phone: primary } });
+    if (claim && claim.userId !== user.id) trialBlocked = true;
+    else {
+      await db.trialClaim.upsert({ where: { phone: primary }, update: {}, create: { phone: primary, userId: user.id } });
+      await db.user.update({ where: { id: user.id }, data: { trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5) } });
+    }
+  }
+
   const link = await db.link.create({
     data: {
       userId: user.id, slug, title: p.data.title, primaryPhone: primary, backupPhone: backup, message: p.data.message,
@@ -60,6 +72,7 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     include: { channels: true },
   });
   await sendLinkCreated(user, link).catch(() => {});
+  if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
   redirect(`/dashboard/links/${link.id}?created=1`);
 }
@@ -128,7 +141,7 @@ export async function addChannel(_: FormState, fd: FormData): Promise<FormState>
   const link = await ownLink(user.id, String(fd.get("linkId")));
   const lim = limitsFor(user);
   const used = await db.channel.count({ where: { linkId: link.id, key: { not: TRUST_CHANNEL.key } } });
-  if (used >= lim.channels) return { error: `Free includes ${lim.channels} channels. Upgrade to Seller to track every place you post.`, upgrade: true };
+  if (used >= lim.channels) return { error: "Your plan has ended. Renew Pro to add channels.", upgrade: true };
   const preset = CHANNEL_PRESETS.find((c) => c.key === fd.get("preset"));
   let key: string, name: string, prefix: string;
   if (preset) ({ key, name, prefix } = preset);

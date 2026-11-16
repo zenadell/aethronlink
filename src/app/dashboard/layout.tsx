@@ -8,7 +8,7 @@ import { IconGear, IconLogout, IconPlus, IconShield } from "@/components/icons";
 import { CopyButton } from "@/components/copy";
 import { logout } from "../(auth)/actions";
 import { fmtMoney } from "@/lib/money";
-import { effectivePlan } from "@/lib/plans";
+import { access } from "@/lib/plans";
 import { BillingBanner } from "@/components/billing-banner";
 import { Flash } from "@/components/flash";
 import { ResendVerify } from "@/components/settings-forms";
@@ -22,7 +22,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
   ]);
   const sym = fmtMoney(0, user.currency).replace(/[\d.,\s]/g, "");
-  const seller = effectivePlan(user) === "seller";
+  const acc = access(user);
+  const seller = acc.state === "pro";
+  const planLabel = { pro: "Pro plan", trial: `Trial · ${acc.daysLeft}d left`, grace: "Pro · ending", expired: "Paused · Renew →", new: "Start free trial →", suspended: "Suspended" }[acc.state];
   const name = user.businessName ?? user.name;
   const main = links[0];
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
@@ -44,7 +46,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-[15px] font-semibold text-white">{name.charAt(0).toUpperCase()}</div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13.5px] font-medium text-ink">{name}</p>
-            <Link href="/dashboard/billing" className={`text-[11.5px] font-medium ${seller ? "text-brand" : "text-brand hover:underline"}`}>{seller ? "Seller plan" : "Free · Upgrade →"}</Link>
+            <Link href="/dashboard/billing" className={`text-[11.5px] font-medium ${seller ? "text-brand" : "text-brand hover:underline"}`}>{planLabel}</Link>
           </div>
         </div>
 
@@ -90,7 +92,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </div>
             ) : <span className="hidden lg:block" />}
             <div className="flex items-center gap-2">
-              {!seller && <Link href="/dashboard/billing" className="hidden rounded-full bg-brand-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-ink transition hover:bg-[#d6f0e2] sm:block">Upgrade to Seller</Link>}
+              {!seller && acc.state !== "new" && <Link href="/dashboard/billing" className="hidden rounded-full bg-brand-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-ink transition hover:bg-[#d6f0e2] sm:block">{acc.state === "trial" ? "Choose a plan" : "Renew Pro"}</Link>}
               {links.length > 0 && <span className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" className="!h-9 !px-3.5" /></span>}
               <Link href="/dashboard/settings" aria-label="Settings" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-black/[.04] lg:hidden"><IconGear /></Link>
               <form action={logout} className="lg:hidden"><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-black/[.04]"><IconLogout /></button></form>

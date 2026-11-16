@@ -21,7 +21,7 @@ function Claim({ id }: { id?: string }) {
         <input id={id} name="claim" aria-label="Your link name" placeholder="yourname" autoComplete="off" maxLength={32}
           className="min-w-0 flex-1 bg-transparent text-[16px] font-medium text-ink outline-none placeholder:text-faint" />
       </label>
-      <button className={btn("signal", "lg", "!h-12 w-full !px-6 sm:w-auto")}>Claim it free</button>
+      <button className={btn("signal", "lg", "!h-12 w-full !px-6 sm:w-auto")}>Start free trial</button>
     </form>
   );
 }
@@ -29,9 +29,9 @@ function Claim({ id }: { id?: string }) {
 const SECTORS = ["Fashion", "Cakes & pastries", "Hair & wigs", "Skincare", "Gadgets", "Food vendors", "Real estate", "Furniture", "Perfumes", "Thrift", "Shoes", "Event planners"];
 
 const PLANS = [
-  { name: "Free", price: "₦0", per: "forever", desc: "Everything you need to start.", cta: "Claim your link", features: ["1 link + 2 channels", "Ref codes on every chat", "Opens-the-app redirect", "Ban switch + backup number", "Daily growth coach", "15 AI actions a month"] },
-  { name: "Seller", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week. Pay once or auto-renew.", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["600 AI actions a month: screenshot sales, posts, replies, win-backs", "Up to 25 links, unlimited channels", "Customer book + Monday money report", "Trust page with your brand only", "Sales export (CSV)", "Yearly: ₦45,000 (2 months free)"] },
-  { name: "Team", price: "Soon", per: "", desc: "When more than one person answers chats.", cta: "Join free meanwhile", features: ["Everything in Seller", "Round-robin across sales reps", "Revenue per rep", "Multiple brands"] },
+  { name: "Free trial", price: "₦0", per: "for 7 days", desc: "Everything in Pro. No card needed.", cta: "Start free trial", features: ["Every Pro feature for 7 days", "One trial per WhatsApp number", "Keep everything when you upgrade", "Unused trial days are never lost"] },
+  { name: "Pro", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week · ₦45,000 a year (2 months free)", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["Up to 25 links, unlimited channels", "Picture previews on WhatsApp", "600 AI actions a month: screenshot sales, posts, replies, win-backs", "Listed in AethronLink Explore + on Google", "Customer book, growth coach, Monday report", "Ban switch + backup number"] },
+  { name: "Boost", price: "from ₦5,000", per: "per campaign", desc: "We advertise you on Instagram and Facebook.", cta: "Start free trial", features: ["AI writes your ad from your photo", "Target your city or state", "Every chat from the ad is tracked", "See exactly what your money brought"] },
 ];
 
 const FAQ = [
@@ -39,6 +39,7 @@ const FAQ = [
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
   ["Will the ref code look weird to buyers?", "It's a small tag like “(ref IG-K7Q2)” at the end of their message. Buyers send it without thinking. You can turn it off per link if you prefer."],
   ["What does the AI do with my chats and screenshots?", "Only what you paste or upload is sent to our AI provider to be read, and it isn't used to train AI models. We keep the result (amount, buyer, item), not the screenshot. Every AI answer is shown to you to check before anything is saved or sent."],
+  ["What happens when my plan ends?", "You get a 3-day grace period with reminders. After that your links pause: buyers see a paused page instead of your WhatsApp. Nothing is deleted, and your link names stay reserved for 90 days, so renewing switches every link and printed QR code back on instantly."],
   ["What happens if my number gets banned?", "Flip the ban switch. Every link and QR code you've ever shared starts sending buyers to your backup number immediately, so nothing needs reprinting or re-posting."],
   ["What do you do with my data?", "We store which link was tapped, the rough device type and the referring site, plus the sales you log. No full IP addresses, and we never sell your data or your customers'."],
 ];
@@ -103,7 +104,7 @@ export default async function Home() {
             WhatsApp links that open the app, tag every chat with where it came from, and keep working even if your number gets banned.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
-          <p className="rise rise-5 mt-5 text-[14px] text-muted">Free forever for one link · No card · Works with regular WhatsApp</p>
+          <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · No card needed · Works with regular WhatsApp</p>
         </div>
         <ScrollScale from={0.9} className="rise rise-5 relative mt-16 px-4"><HeroPhone /></ScrollScale>
       </section>

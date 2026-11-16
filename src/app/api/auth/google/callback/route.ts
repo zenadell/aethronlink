@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { finishGoogle } from "@/lib/google";
 import { sendWelcome } from "@/lib/mail/messages";
+import { signupAttribution } from "@/lib/attribution";
 
 const key = () => new TextEncoder().encode(`${process.env.AUTH_SECRET ?? "dev-insecure-secret"}:oauth`);
 const fail = (req: NextRequest, why: string) => NextResponse.redirect(new URL(`/login?error=${why}`, req.url));
@@ -38,11 +39,12 @@ export async function GET(req: NextRequest) {
       if (!g.emailVerified) return fail(req, "google_unverified");
       user = await db.user.update({ where: { id: byEmail.id }, data: { googleId: g.sub, avatarUrl: byEmail.avatarUrl ?? g.picture, emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date() } });
     } else {
-      user = await db.user.create({ data: { name: g.name, email: g.email, googleId: g.sub, avatarUrl: g.picture, emailVerifiedAt: g.emailVerified ? new Date() : null } });
+      user = await db.user.create({ data: { name: g.name, email: g.email, googleId: g.sub, avatarUrl: g.picture, emailVerifiedAt: g.emailVerified ? new Date() : null, ...(await signupAttribution()) } });
       isNew = true;
     }
   }
 
+  if (user.suspendedAt) return fail(req, "suspended");
   await createSession(user.id);
   if (isNew) await sendWelcome(user).catch(() => {});
   const to = isNew ? `/dashboard/links/new?welcome=1${saved.claim ? `&slug=${saved.claim}` : ""}` : "/dashboard";

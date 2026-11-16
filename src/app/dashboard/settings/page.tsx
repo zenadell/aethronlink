@@ -55,7 +55,7 @@ export default async function SettingsPage() {
         <h2 className="text-[17px] font-semibold">Emails</h2>
         <p className="mt-1 text-[13px] text-muted">Receipts, security alerts and password emails always arrive.</p>
         <div className="mt-2 divide-y divide-line">
-          <Toggle what="report" on={user.weeklyReport && canReport} title="Monday money report" body="What sold last week, by channel, and what to post more of." locked={canReport ? undefined : "Included with Seller. Turning it on takes you to upgrade."} />
+          <Toggle what="report" on={user.weeklyReport && canReport} title="Monday money report" body="What sold last week, by channel, and what to post more of." locked={canReport ? undefined : "Included with Pro. Turning it on takes you to upgrade."} />
           <Toggle what="tips" on={user.emailTips} title="Tips and reminders" body="Helpful nudges, like when your link hasn't had chats yet. A few a month at most." />
         </div>
       </Card>

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { markBoostPaid } from "@/lib/boost";
 import { activatePayment, parseMeta } from "@/lib/billing";
 import { intervalForPlan, validSignature } from "@/lib/paystack";
 import type { Interval } from "@/lib/plans";
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
   try {
     switch (event) {
       case "charge.success": {
+        if (meta.kind === "boost" && meta.boostId && data.reference) { await markBoostPaid(meta.boostId, data.reference); break; }
         // First payments and every automatic renewal arrive here.
         const user = await findUser(meta, data.customer);
         const interval = (meta.interval as Interval) || intervalForPlan(planCodeStr);

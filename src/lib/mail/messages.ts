@@ -117,19 +117,46 @@ export async function sendBanSwitch(u: MailUser, p: { on: boolean; phone: string
 }
 
 export async function sendReceipt(u: MailUser, p: { reference: string; amount: number; interval: string; until: Date | null; recurring: boolean }) {
-  return deliver(u, "receipt", p.reference, "Payment received: AethronLink Seller", {
-    preheader: `Thanks! Your Seller plan is active${p.until ? ` until ${p.until.toDateString()}` : ""}.`,
+  return deliver(u, "receipt", p.reference, "Payment received: AethronLink Pro", {
+    preheader: `Thanks! Your Pro plan is active${p.until ? ` until ${p.until.toDateString()}` : ""}.`,
     heading: "Thanks for your payment",
     blocks: [
       { type: "big", label: "Paid", value: fmtMoney(p.amount, "NGN") },
       { type: "rows", items: [
-        { label: "Plan", value: `Seller · ${p.interval}` },
+        { label: "Plan", value: `Pro · ${p.interval}` },
         { label: "Active until", value: p.until ? p.until.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }) : "-" },
         { label: "Renews automatically", value: p.recurring ? "Yes" : "No" },
         { label: "Reference", value: p.reference, mono: true },
       ] },
     ],
     cta: { label: "View billing", url: `${appUrl()}/dashboard/billing` },
+  });
+}
+
+/* ── Trial ── */
+
+export async function sendTrialEnding(u: MailUser & { trialEndsAt: Date | null }, daysLeft: number) {
+  return deliver(u, "trial_ending", u.trialEndsAt?.toISOString().slice(0, 10) ?? "x", `Your free trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`, {
+    preheader: "Keep your links on: ₦4,500 a month, or ₦1,500 a week.",
+    heading: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in your trial`,
+    blocks: [
+      { type: "p", html: `Hi ${first(u.name)}, your 7-day free trial ends soon. When it does (plus a 3-day grace period), your links pause and buyers see a paused page instead of your WhatsApp.` },
+      { type: "p", html: "Choose Pro to keep everything on. Paying now doesn't waste your trial: paid time starts when the trial ends." },
+      { type: "rows", items: [{ label: "Weekly", value: "₦1,500" }, { label: "Monthly", value: "₦4,500" }, { label: "Yearly (2 months free)", value: "₦45,000" }] },
+    ],
+    cta: { label: "Keep my links on", url: `${appUrl()}/dashboard/billing` },
+  });
+}
+
+export async function sendLinksPaused(u: MailUser & { trialEndsAt: Date | null }) {
+  return deliver(u, "links_paused", u.trialEndsAt?.toISOString().slice(0, 10) ?? "x", "Your links are paused", {
+    preheader: "Buyers now see a paused page. Renew to switch them back on.",
+    heading: "Your links are paused",
+    blocks: [
+      { type: "p", html: "Your trial has ended, so buyers who tap your links or scan your QR codes now see a paused page instead of your WhatsApp." },
+      { type: "p", html: "<b>Nothing was deleted.</b> Your link names stay reserved for 90 days. Choose a plan and everything works again instantly." },
+    ],
+    cta: { label: "Switch my links back on", url: `${appUrl()}/dashboard/billing` },
   });
 }
 

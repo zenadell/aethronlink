@@ -4,6 +4,7 @@ import { db } from "./db";
 import { parseUA } from "./ua";
 import { newRef, stampMessage } from "./ref";
 import { waIntent, waScheme, waWeb } from "./whatsapp";
+import { access } from "./plans";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const NO_STORE = { "Cache-Control": "no-store, max-age=0", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
@@ -61,14 +62,26 @@ function previewCard(req: NextRequest, link: PreviewLink) {
   });
 }
 
+/** The owner's plan ended (after the grace days). The name stays reserved, so renewing brings it back as-is. */
+function paused(title: string) {
+  return new NextResponse(
+    shell(`${title} · link paused`, `<div class="c"><div class="av">⏸</div><h1>This link is paused</h1><p><b>${esc(title)}</b> isn't taking chats through this link right now. Please check back soon.</p><div class="f">Is this your business? <a href="/login">Sign in to switch it back on</a>. · <a href="/?src=paused">Get your own link</a></div></div>`, `<meta name="robots" content="noindex">`),
+    { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
+  );
+}
+
 export async function handleRedirect(req: NextRequest, slug: string, channelKey?: string) {
   const link = await db.link.findUnique({
     where: { slug: slug.toLowerCase() },
-    include: channelKey ? { channels: { where: { key: channelKey.toLowerCase() } } } : undefined,
+    include: {
+      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true } },
+      ...(channelKey ? { channels: { where: { key: channelKey.toLowerCase() } } } : {}),
+    },
   });
   if (!link || link.status !== "active") return notFound(slug);
+  if (!access(link.user).linksLive) return paused(link.title);
 
-  const channel = channelKey ? (link as typeof link & { channels: { id: string; prefix: string; landing: string }[] }).channels?.[0] : undefined;
+  const channel = channelKey ? (link as unknown as { channels: { id: string; prefix: string; landing: string }[] }).channels?.[0] : undefined;
   if (channelKey && !channel) {
     // Unknown channel: still deliver the buyer, never strand them.
     return handleRedirect(req, slug);
@@ -91,13 +104,16 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   let referrer: string | null = null;
   try { const r = req.headers.get("referer"); referrer = r ? new URL(r).hostname.replace(/^www\./, "") : null; } catch {}
   const country = req.headers.get("x-vercel-ip-country") ?? req.headers.get("cf-ipcountry");
+  const region = req.headers.get("x-vercel-ip-country-region");
+  const cityRaw = req.headers.get("x-vercel-ip-city");
+  const city = cityRaw ? decodeURIComponent(cityRaw) : null;
 
   const prefix = channel?.prefix ?? "D";
   let ref = newRef(prefix);
   for (let i = 0; i < 4; i++) {
     try {
       await db.handoff.create({
-        data: { linkId: link.id, channelId: channel?.id, ref, device: ua.device, inApp: ua.inApp, referrer, country },
+        data: { linkId: link.id, channelId: channel?.id, ref, device: ua.device, inApp: ua.inApp, referrer, country, region, city },
       });
       break;
     } catch {

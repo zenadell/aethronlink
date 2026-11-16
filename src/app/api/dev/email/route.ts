@@ -25,7 +25,7 @@ const SAMPLES: Record<string, EmailContent> = {
   },
   receipt: {
     preheader: "Thanks!", heading: "Thanks for your payment",
-    blocks: [{ type: "big", label: "Paid", value: "₦4,500" }, { type: "rows", items: [{ label: "Plan", value: "Seller · monthly" }, { label: "Active until", value: "16 December 2026" }, { label: "Reference", value: "AL-7Q2K-91XZ", mono: true }] }],
+    blocks: [{ type: "big", label: "Paid", value: "₦4,500" }, { type: "rows", items: [{ label: "Plan", value: "Pro · monthly" }, { label: "Active until", value: "16 December 2026" }, { label: "Reference", value: "AL-7Q2K-91XZ", mono: true }] }],
     cta: { label: "View billing", url: "#" },
   },
 };

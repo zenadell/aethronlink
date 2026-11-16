@@ -89,7 +89,7 @@ export default async function ReportPage() {
           {hidden > 0 && (
             <Link href="/dashboard/billing" className="group flex flex-col justify-center rounded-2xl border border-dashed border-line-strong p-5 transition hover:border-ink">
               <p className="font-medium">{hidden} more insight{hidden > 1 ? "s" : ""} this week</p>
-              <p className="mt-1 text-[14.5px] text-muted">Seller shows every insight and emails this report each Monday. <span className="font-medium text-ink group-hover:underline">Upgrade →</span></p>
+              <p className="mt-1 text-[14.5px] text-muted">Pro shows every insight and emails this report each Monday. <span className="font-medium text-ink group-hover:underline">Upgrade →</span></p>
             </Link>
           )}
         </div>
@@ -123,8 +123,8 @@ export default async function ReportPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-5">
         <div>
-          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal text-white px-2 py-0.5 text-[11px] font-semibold">Seller</span>}</p>
-          <p className="text-sm text-muted">Sent to {user.email}. {lim.weeklyEmail ? (user.weeklyReport ? "On." : "Off.") : "Included with Seller."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
+          <p className="font-medium">Email me this every Monday {!lim.weeklyEmail && <span className="ml-1 rounded-full bg-signal text-white px-2 py-0.5 text-[11px] font-semibold">Pro</span>}</p>
+          <p className="text-sm text-muted">Sent to {user.email}. {lim.weeklyEmail ? (user.weeklyReport ? "On." : "Off.") : "Included with Pro."} <a href="/dashboard/report/email" target="_blank" className="underline underline-offset-4 hover:text-ink">Preview email</a></p>
         </div>
         {lim.weeklyEmail ? (
           <form action={setWeeklyReport}>

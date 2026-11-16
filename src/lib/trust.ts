@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { access } from "./plans";
 
 export function maskPhone(pretty: string) {
   // "+234 803 123 4567" -> "+234 803 ••• 4567"
@@ -19,9 +20,12 @@ export function duration(from: Date) {
 }
 
 export async function getTrustPage(slug: string) {
-  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true } } } });
-  if (!link || !link.trustEnabled || link.status !== "active") return null;
+  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true } } } });
+  if (!link || !link.trustEnabled || link.status !== "active" || !access(link.user).linksLive) return null;
   const since90 = new Date(Date.now() - 90 * 864e5);
-  const sales90 = await db.sale.count({ where: { linkId: link.id, createdAt: { gte: since90 } } });
-  return { link, sales90 };
+  const [sales90, img] = await Promise.all([
+    db.sale.count({ where: { linkId: link.id, createdAt: { gte: since90 } } }),
+    db.link.count({ where: { id: link.id, previewImage: { not: null } } }),
+  ]);
+  return { link, sales90, hasImage: img > 0 };
 }

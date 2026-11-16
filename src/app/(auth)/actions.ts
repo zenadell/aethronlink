@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { createSession, destroySession, requireUser } from "@/lib/auth";
 import { pwFingerprint, readToken } from "@/lib/tokens";
 import { sentRecently } from "@/lib/mail";
+import { signupAttribution } from "@/lib/attribution";
 import { sendPasswordChanged, sendPasswordReset, sendVerifyEmail, sendWelcome } from "@/lib/mail/messages";
 
 export type AuthState = { error?: string; ok?: string; email?: string; name?: string } | undefined;
@@ -23,7 +24,7 @@ export async function signup(_: AuthState, fd: FormData): Promise<AuthState> {
   const { name, email, password } = parsed.data;
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { error: existing.googleId && !existing.passwordHash ? "This email signs in with Google. Use “Continue with Google”." : "An account with that email exists. Sign in instead.", email, name };
-  const user = await db.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 11) } });
+  const user = await db.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 11), ...(await signupAttribution()) } });
   await createSession(user.id);
   await Promise.all([sendVerifyEmail(user), sendWelcome(user)]).catch(() => {});
   const claim = String(fd.get("claim") ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
@@ -36,6 +37,7 @@ export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
   const user = await db.user.findUnique({ where: { email } });
   if (user && !user.passwordHash) return { error: "This account uses Google. Tap “Continue with Google”, or reset your password to add one.", email };
   if (!user || !(await bcrypt.compare(password, user.passwordHash!))) return { error: "Email or password is incorrect", email };
+  if (user.suspendedAt) return { error: "This account is suspended. Reply to any AethronLink email to talk to us.", email };
   await createSession(user.id);
   redirect("/dashboard");
 }

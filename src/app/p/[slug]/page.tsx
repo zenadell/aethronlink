@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const v = (t.link.previewAt ?? t.link.updatedAt).getTime().toString(36);
   const image = { url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/preview/${t.link.id}?v=${v}`, width: 1200, height: 630, alt: t.link.title };
   const title = t.link.previewTitle || t.link.title;
-  return { title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc, openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website" }, twitter: { card: "summary_large_image", images: [image.url] } };
+  return { title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc, robots: { index: t.link.listing === "approved", follow: true }, alternates: { canonical: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${t.link.slug}` }, openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website" }, twitter: { card: "summary_large_image", images: [image.url] } };
 }
 
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -44,9 +44,23 @@ export default async function TrustPage({ params, searchParams }: P) {
   ].filter(([, v]) => v.trim());
   const ig = link.instagram.replace(/^@/, ""), tt = link.tiktok.replace(/^@/, "");
 
+  const jsonLd = {
+    "@context": "https://schema.org", "@type": "LocalBusiness", name: link.title, description: link.bio || undefined,
+    url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${link.slug}`,
+    image: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/preview/${link.id}`,
+    address: link.city ? { "@type": "PostalAddress", addressLocality: link.city } : undefined,
+    sameAs: [ig && `https://instagram.com/${ig}`, tt && `https://tiktok.com/@${tt}`].filter(Boolean),
+  };
   return (
     <div className="min-h-dvh bg-canvas pb-32">
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#d8f3e5] via-[#e8f1fb] to-[#f1ecff] sm:h-52" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {t.hasImage ? (
+        <div className="relative h-52 overflow-hidden sm:h-64">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}`} alt="" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-canvas" />
+        </div>
+      ) : <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#d8f3e5] via-[#e8f1fb] to-[#f1ecff] sm:h-52" />}
       <main className="mx-auto -mt-16 max-w-lg px-4">
         <section className="glass relative rounded-[28px] p-6 text-center">
           <div className="mx-auto -mt-16 grid h-20 w-20 place-items-center rounded-[24px] border-4 border-white bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-3xl font-semibold text-white shadow-[0_12px_30px_-10px_rgba(10,159,92,.6)]">
@@ -102,7 +116,7 @@ export default async function TrustPage({ params, searchParams }: P) {
           <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
         </section>
 
-        {limitsFor(link.user).trustBranding && <Link href="/" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
+        {limitsFor(link.user).trustBranding && <Link href="/?src=trustpage" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
           <span className="scale-75"><Logo /></span><span>· Get your own free page</span>
         </Link>}
       </main>

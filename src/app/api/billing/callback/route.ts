@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { activatePayment, parseMeta } from "@/lib/billing";
+import { markBoostPaid } from "@/lib/boost";
 import { intervalForPlan, paystackConfigured, verifyTransaction } from "@/lib/paystack";
 import type { Interval } from "@/lib/plans";
 
@@ -14,6 +15,10 @@ export async function GET(req: NextRequest) {
     const t = await verifyTransaction(reference);
     if (t.status !== "success") return NextResponse.redirect(`${app}/dashboard/billing?error=unpaid`);
     const meta = parseMeta(t.metadata);
+    if (meta.kind === "boost" && meta.boostId) {
+      await markBoostPaid(meta.boostId, t.reference);
+      return NextResponse.redirect(`${app}/dashboard/promote?boost=paid`);
+    }
     const planCodeStr = typeof t.plan === "string" ? t.plan : t.plan?.plan_code;
     const interval = (meta.interval as Interval) || intervalForPlan(planCodeStr);
     if (!meta.userId || !interval) return NextResponse.redirect(`${app}/dashboard/billing?error=verify`);

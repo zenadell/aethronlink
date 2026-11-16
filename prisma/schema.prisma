@@ -18,6 +18,25 @@ model User {
   emailVerifiedAt DateTime?
   emailTips    Boolean  @default(true) // product tips and nudges (transactional emails always send)
   emailLogs    EmailLog[]
+
+  // Access
+  trialEndsAt  DateTime? // 7-day trial, started with the first link (one per WhatsApp number)
+  role         String    @default("user") // user | admin
+  suspendedAt  DateTime?
+  suspendReason String?
+
+  // Where this signup came from (first touch) and rough IP location at signup. Never live tracking.
+  signupSource   String?  // instagram | tiktok | whatsapp | facebook | google | x | direct | other
+  signupReferrer String?
+  signupCampaign String?  // utm_campaign / ?ref=
+  signupDevice   String?
+  signupCountry  String?
+  signupRegion   String?
+  signupCity     String?
+  signupLat      Float?
+  signupLon      Float?
+  lastSeenAt     DateTime?
+  boosts         Boost[]
   businessName String?
   currency     String   @default("NGN")
   weeklyReport Boolean  @default(true)
@@ -54,6 +73,12 @@ model Link {
   status         String     @default("active") // active | paused
   phoneSince     DateTime   @default(now()) // last time the main number changed (trust signal)
   landing        String     @default("direct") // direct link: "direct" = straight to WhatsApp, "page" = trust page first
+
+  // Get Found: public directory listing (Pro). pending → approved | rejected by an admin.
+  category       String     @default("")
+  listing        String     @default("none") // none | pending | approved | rejected
+  listingNote    String     @default("")
+  boosts         Boost[]
 
   // How the link looks when pasted on WhatsApp, Instagram, X… (Open Graph preview)
   previewImage   Bytes?     // 1200x630 JPEG, resized in the browser
@@ -108,6 +133,8 @@ model Handoff {
   inApp      String?  // instagram | tiktok | facebook | ...
   referrer   String?  // domain only
   country    String?
+  region     String?
+  city       String?
   isBot      Boolean  @default(false)
   sale       Sale?
 
@@ -228,4 +255,54 @@ model EmailLog {
 
   @@unique([userId, kind, key])
   @@index([userId, kind, sentAt])
+}
+
+/** One free trial per WhatsApp number, so new emails can't restart it. */
+model TrialClaim {
+  phone     String   @id // E.164
+  userId    String
+  claimedAt DateTime @default(now())
+}
+
+/** A paid ad campaign we run for a seller. Chats arrive through its own tracked channel. */
+model Boost {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkId     String
+  link       Link      @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  channelId  String?   // the auto-created "Boost" channel (ref prefix AD)
+  total      Int       // kobo paid by the seller
+  adSpend    Int       // kobo that goes to the ad platform
+  days       Int
+  cities     String    @default("") // comma separated
+  audience   String    @default("") // seller's description of the buyer
+  headline   String    @default("")
+  caption    String    @default("")
+  platform   String    @default("instagram_facebook")
+  status     String    @default("pending_payment") // pending_payment | queued | live | completed | rejected
+  reference  String?   @unique // Paystack reference
+  externalId String?   // Meta campaign id (entered by admin)
+  spent      Int?      // kobo actually spent (entered by admin)
+  reach      Int?
+  adminNote  String    @default("")
+  createdAt  DateTime  @default(now())
+  paidAt     DateTime?
+  startedAt  DateTime?
+  endedAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/** Everything an admin does, for accountability. */
+model AdminAudit {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  targetId  String?
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

@@ -1,37 +1,42 @@
 import Link from "next/link";
-import { effectivePlan } from "@/lib/plans";
+import { access, GRACE_DAYS } from "@/lib/plans";
 
-type U = { plan: string; planExpiresAt: Date | null; autoRenew: boolean; renewalFailedAt: Date | null };
-const DAY = 864e5;
+type U = { plan: string; planExpiresAt: Date | null; trialEndsAt: Date | null; suspendedAt: Date | null; autoRenew: boolean; renewalFailedAt: Date | null };
 const fmt = (d: Date) => d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
 
 /** One banner at most, most urgent first. Server-rendered so dates match. */
 export function BillingBanner({ user }: { user: U }) {
-  if (user.plan !== "seller" || !user.planExpiresAt) return null;
-  const end = user.planExpiresAt, left = end.getTime() - Date.now();
-  const active = effectivePlan(user) === "seller";
-  const days = Math.ceil(left / DAY);
-
-  let tone: "danger" | "warn" | "neutral", text: React.ReactNode, cta: string;
-  if (user.renewalFailedAt && active) {
-    tone = "danger"; cta = "Update payment";
-    text = <><b>Your renewal payment failed.</b> Seller stays on for a short grace period. Update your card or pay by transfer to keep it.</>;
-  } else if (active && left <= 0) {
+  const a = access(user);
+  let tone: "danger" | "warn" | "neutral" | "brand", text: React.ReactNode, cta: string;
+  if (a.state === "expired") {
+    tone = "danger"; cta = "Renew Pro";
+    text = <><b>Your links are paused.</b> Buyers who tap them see a paused page. Renew and they work again instantly, same names, same QR codes.</>;
+  } else if (a.state === "grace") {
     tone = "warn"; cta = "Renew now";
-    text = <><b>Seller ended on {fmt(end)}.</b> We&apos;ve kept your features on for a few extra days.</>;
-  } else if (active && !user.autoRenew && days <= 3) {
+    text = <><b>Your plan ended{a.endsAt ? ` on ${fmt(a.endsAt)}` : ""}.</b> Links stay on for up to {GRACE_DAYS} days, then pause.</>;
+  } else if (a.state === "pro" && user.renewalFailedAt) {
+    tone = "danger"; cta = "Update payment";
+    text = <><b>Your renewal payment failed.</b> Update your card or pay by transfer to keep your links on.</>;
+  } else if (a.state === "pro" && !user.autoRenew && a.daysLeft <= 3) {
     tone = "warn"; cta = "Renew";
-    text = <><b>Seller ends {days <= 1 ? "tomorrow" : `in ${days} days`}</b> ({fmt(end)}). No automatic charge is set up.</>;
-  } else if (!active && left > -14 * DAY) {
-    tone = "neutral"; cta = "Renew Seller";
-    text = <><b>Seller has ended.</b> Your links and data are safe; insights and the Monday report are paused.</>;
+    text = <><b>Pro ends {a.daysLeft <= 1 ? "tomorrow" : `in ${a.daysLeft} days`}</b>{a.endsAt ? ` (${fmt(a.endsAt)})` : ""}. No automatic charge is set up.</>;
+  } else if (a.state === "trial") {
+    tone = a.daysLeft <= 2 ? "warn" : "brand"; cta = "Choose a plan";
+    text = <><b>Free trial: {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left.</b> Everything is on. Pay any time; you won&apos;t lose your remaining trial days.</>;
+  } else if (a.state === "new") {
+    tone = "brand"; cta = "Create my link";
+    text = <><b>Your 7-day free trial starts with your first link.</b> No card needed.</>;
+    return <Bar tone={tone} text={text} cta={cta} href="/dashboard/links/new" />;
   } else return null;
+  return <Bar tone={tone} text={text} cta={cta} href="/dashboard/billing" />;
+}
 
-  const cls = { danger: "border-danger/25 bg-danger-soft text-danger", warn: "border-warn/25 bg-warn-soft text-warn", neutral: "border-line bg-surface text-ink-2" }[tone];
+function Bar({ tone, text, cta, href }: { tone: "danger" | "warn" | "neutral" | "brand"; text: React.ReactNode; cta: string; href: string }) {
+  const cls = { danger: "border-danger/25 bg-danger-soft text-danger", warn: "border-warn/25 bg-warn-soft text-warn", neutral: "border-line bg-surface text-ink-2", brand: "border-brand/15 bg-brand-soft text-brand-ink" }[tone];
   return (
     <div className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${cls}`} role="status">
       <p>{text}</p>
-      <Link href="/dashboard/billing" className="shrink-0 font-semibold underline underline-offset-4">{cta} →</Link>
+      <Link href={href} className="shrink-0 font-semibold underline underline-offset-4">{cta} →</Link>
     </div>
   );
 }

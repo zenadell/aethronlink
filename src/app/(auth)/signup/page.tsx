@@ -10,7 +10,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     <>
       {claim && <p className="mb-4 w-fit rounded-full bg-brand-soft px-3 py-1 text-[13px] font-medium text-brand-ink">Claiming /{claim}</p>}
       <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[40px]">Create your account</h1>
-      <p className="mb-8 mt-3 text-[16px] text-muted">Free forever for one link. No card needed. About a minute.</p>
+      <p className="mb-8 mt-3 text-[16px] text-muted">7-day free trial. No card needed. About a minute.</p>
       <AuthForm mode="signup" action={signup} claim={claim} googleOn={googleEnabled()} />
     </>
   );

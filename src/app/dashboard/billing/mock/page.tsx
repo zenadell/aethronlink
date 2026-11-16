@@ -16,7 +16,7 @@ export default async function MockCheckout({ searchParams }: { searchParams: Pro
         <p className="rounded-full bg-warn-soft px-3 py-1 text-xs font-medium text-warn">Local test checkout, no money moves</p>
         <p className="mt-5 text-sm text-muted">{user.email}</p>
         <p className="font-display mt-1 text-4xl font-semibold">{p.label}</p>
-        <p className="text-sm text-muted">Seller · per {p.per} · {mode === "renew" ? "auto-renew" : "one-off"}</p>
+        <p className="text-sm text-muted">Pro · per {p.per} · {mode === "renew" ? "auto-renew" : "one-off"}</p>
         <form action={mockPay} className="mt-6 space-y-2">
           <input type="hidden" name="ref" value={ref} /><input type="hidden" name="interval" value={interval} /><input type="hidden" name="mode" value={mode} />
           <button className="h-12 w-full rounded-full bg-ink font-semibold text-white">Simulate successful payment</button>

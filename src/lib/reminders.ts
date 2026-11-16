@@ -3,6 +3,7 @@ import { Prisma, type User } from "@prisma/client";
 import { db } from "./db";
 import { sendEmail } from "./email";
 import { renderEmail } from "./mail/template";
+import { sendLinksPaused, sendTrialEnding } from "./mail/messages";
 import { PRICES, type Interval } from "./plans";
 
 export type ReminderKind = "expiring_soon" | "expired" | "renewing_soon" | "renewal_failed";
@@ -22,56 +23,56 @@ function build(kind: ReminderKind, u: User): Built {
   const interval = (u.planInterval ?? "monthly") as Interval;
   const price = PRICES[interval] ?? PRICES.monthly;
   const billing = `${app()}/dashboard/billing`;
-  const linksSafe = "Your links, QR codes and trust page keep working whatever you decide.";
+  const linksSafe = "If it isn't renewed, your links pause after a 3-day grace period. Nothing is deleted, and renewing brings them back instantly.";
   switch (kind) {
     case "expiring_soon":
       return {
-        subject: `Your Seller plan ends ${fmtDate(end)}`,
+        subject: `Your Pro plan ends ${fmtDate(end)}`,
         html: reminderHtml({
           preheader: `Renew for ${price.label}/${price.per} to keep every insight and your Monday report.`,
-          heading: `Seller ends on ${fmtDate(end)}`,
+          heading: `Pro ends on ${fmtDate(end)}`,
           paragraphs: [
             `You chose to pay once, so nothing will be charged automatically. To keep all your insights, the Monday money report and your branded trust page, renew for <b>${price.label} a ${price.per}</b>.`,
             linksSafe,
           ],
-          cta: { label: "Renew Seller", url: billing },
+          cta: { label: "Renew Pro", url: billing },
         }),
       };
     case "expired":
       return {
-        subject: "Your Seller plan has ended (your links still work)",
+        subject: "Your links are paused",
         html: reminderHtml({
-          preheader: "Nothing is deleted. Renew any time to switch your insights back on.",
-          heading: "Seller has ended",
+          preheader: "Buyers tapping your links now see a paused page. Renew to switch them back on.",
+          heading: "Your links are paused",
           paragraphs: [
-            "You're back on Free. <b>Nothing was deleted</b>: your links, QR codes, sales history and trust page all still work.",
-            "What's paused: the full weekly insights, the Monday money report, CSV export and links beyond your first. Renew any time and everything switches back on instantly.",
+            "Your Pro plan ended and the grace period is over, so buyers who tap your links or scan your QR codes now see a paused page instead of your WhatsApp.",
+            "<b>Nothing was deleted.</b> Your link names stay reserved for 90 days. Renew and every link, QR code and bio link works again instantly.",
           ],
-          cta: { label: "Renew Seller", url: billing },
+          cta: { label: "Renew Pro", url: billing },
         }),
       };
     case "renewing_soon":
       return {
-        subject: `Your Seller plan renews on ${fmtDate(end)}`,
+        subject: `Your Pro plan renews on ${fmtDate(end)}`,
         html: reminderHtml({
           preheader: `${price.label} will be charged to your saved card.`,
           heading: `Renewing on ${fmtDate(end)}`,
           paragraphs: [
-            `Just a heads-up: your yearly Seller plan renews on <b>${fmtDate(end)}</b> for <b>${price.label}</b>, charged by Paystack to your saved card.`,
-            "Nothing to do if you want to continue. To stop it, turn off auto-renew before that date. You'll keep Seller until the end of the year you've paid for.",
+            `Just a heads-up: your yearly Pro plan renews on <b>${fmtDate(end)}</b> for <b>${price.label}</b>, charged by Paystack to your saved card.`,
+            "Nothing to do if you want to continue. To stop it, turn off auto-renew before that date. You'll keep Pro until the end of the year you've paid for.",
           ],
           cta: { label: "Manage billing", url: billing },
         }),
       };
     case "renewal_failed":
       return {
-        subject: "We couldn't renew your Seller plan",
+        subject: "We couldn't renew your Pro plan",
         html: reminderHtml({
-          preheader: "Update your card in a minute to keep Seller features on.",
+          preheader: "Update your card in a minute to keep Pro features on.",
           heading: "Your renewal payment didn't go through",
           paragraphs: [
-            "Paystack tried to charge your saved card for Seller and the payment failed. This usually means the card expired, has insufficient funds, or your bank blocked it.",
-            `You keep Seller for a 3-day grace period. Update your card or pay with bank transfer or USSD to keep everything on. ${linksSafe}`,
+            "Paystack tried to charge your saved card for Pro and the payment failed. This usually means the card expired, has insufficient funds, or your bank blocked it.",
+            `You keep Pro for a 3-day grace period. Update your card or pay with bank transfer or USSD to keep everything on. ${linksSafe}`,
           ],
           cta: { label: "Update payment", url: billing },
           footnote: "You weren't charged for the failed attempt.",
@@ -111,7 +112,7 @@ export async function runBillingReminders(now = new Date()) {
     const left = u.planExpiresAt!.getTime() - t;
     let kind: ReminderKind | null = null;
     // Access lasts 3 days past the end date (see GRACE in plans.ts), so "ended" only goes out once it really has.
-    // Failed auto-renewals already got their own email, but if the card is never fixed they still hear that Seller ended.
+    // Failed auto-renewals already got their own email, but if the card is never fixed they still hear that Pro ended.
     if (left <= -3 * DAY) kind = "expired";
     else if (left <= 0) kind = null;
     else if (!u.autoRenew) kind = left <= (u.planInterval === "weekly" ? 1 : 3) * DAY ? "expiring_soon" : null;
@@ -120,5 +121,13 @@ export async function runBillingReminders(now = new Date()) {
     const r = await sendReminder(u, kind);
     tally[`${kind}:${r}`] = (tally[`${kind}:${r}`] ?? 0) + 1;
   }
-  return { checked: sellers.length, ...tally };
+
+  // Trials (never paid): a heads-up 2 days before the end, and a "paused" note once the grace days are over.
+  const trials = await db.user.findMany({ where: { trialEndsAt: { gt: new Date(t - 6 * DAY), lt: new Date(t + 3 * DAY) }, OR: [{ planExpiresAt: null }, { planExpiresAt: { lt: new Date(t) } }] } });
+  for (const u of trials) {
+    const left = u.trialEndsAt!.getTime() - t;
+    const r = left > 0 && left <= 2 * DAY ? await sendTrialEnding(u, Math.max(1, Math.ceil(left / DAY))) : left <= -3 * DAY ? await sendLinksPaused(u) : null;
+    if (r && "sent" in r) tally[`trial:${r.sent ? "sent" : "failed"}`] = (tally[`trial:${r.sent ? "sent" : "failed"}`] ?? 0) + 1;
+  }
+  return { checked: sellers.length + trials.length, ...tally };
 }

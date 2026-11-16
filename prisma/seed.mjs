@@ -10,7 +10,7 @@ const email = "demo@aethronlink.test";
 
 await db.user.deleteMany({ where: { email } });
 const user = await db.user.create({
-  data: { name: "Amaka Demo", email, createdAt: new Date(Date.now() - 240 * 864e5), businessName: "Amaka Bags (demo)", passwordHash: await bcrypt.hash("demo-password-123", 11) },
+  data: { name: "Amaka Demo", email, createdAt: new Date(Date.now() - 240 * 864e5), businessName: "Amaka Bags (demo)", plan: "seller", planInterval: "monthly", planExpiresAt: new Date(Date.now() + 21 * 864e5), emailVerifiedAt: new Date(), signupSource: "instagram", signupCountry: "NG", signupRegion: "LA", signupCity: "Lagos", signupLat: 6.5244, signupLon: 3.3792, passwordHash: await bcrypt.hash("demo-password-123", 11) },
 });
 const link = await db.link.create({
   data: {

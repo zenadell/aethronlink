@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChart, IconCoins, IconGear, IconHome, IconLink, IconSpark, IconUsers } from "./icons";
+import { IconChart, IconCoins, IconGear, IconHome, IconLink, IconMegaphone, IconSpark, IconUsers } from "./icons";
 
 const items = [
   { href: "/dashboard", label: "Overview", Icon: IconHome, exact: true, tab: true },
   { href: "/dashboard/studio", label: "AI Studio", short: "Studio", Icon: IconSpark, tab: true, ai: true },
-  { href: "/dashboard/customers", label: "Customers", Icon: IconUsers, tab: true },
+  { href: "/dashboard/promote", label: "Promote", Icon: IconMegaphone, tab: true },
+  { href: "/dashboard/customers", label: "Customers", Icon: IconUsers },
   { href: "/dashboard/sales", label: "Sales", Icon: IconCoins, tab: true },
   { href: "/dashboard/report", label: "Report", Icon: IconChart },
   { href: "/dashboard/links", label: "Links", Icon: IconLink, tab: true },

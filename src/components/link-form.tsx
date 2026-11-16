@@ -82,7 +82,7 @@ export function NewLinkForm({ initialSlug = "" }: { initialSlug?: string }) {
           <p className="mt-1.5 text-xs text-muted">We add a short ref code like <code className="font-mono">(ref IG-K7Q2)</code> so you know which post sent each buyer.</p>
         </section>
 
-        {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}{state.upgrade && <> <Link href="/dashboard/billing" className="font-semibold underline underline-offset-2">See Seller plan →</Link></>}</p>}
+        {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}{state.upgrade && <> <Link href="/dashboard/billing" className="font-semibold underline underline-offset-2">See Pro plan →</Link></>}</p>}
         <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>{pending ? "Creating…" : "Create my link"}</Button>
       </form>
 

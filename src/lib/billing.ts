@@ -15,7 +15,7 @@ export async function activatePayment(p: {
     const out = await db.$transaction(async (tx) => {
       await tx.payment.create({ data: { userId: p.userId, reference: p.reference, amount: p.amount, currency: p.currency, interval: p.interval, recurring: p.recurring } });
       const u = await tx.user.findUniqueOrThrow({ where: { id: p.userId } });
-      const base = Math.max(Date.now(), u.planExpiresAt?.getTime() ?? 0);
+      const base = Math.max(Date.now(), u.planExpiresAt?.getTime() ?? 0, u.trialEndsAt?.getTime() ?? 0); // trial days are never lost
       await tx.user.update({
         where: { id: p.userId },
         data: {
