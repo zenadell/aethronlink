@@ -28,6 +28,9 @@ model User {
   renewalFailedAt  DateTime? // set by invoice.payment_failed, cleared by the next successful charge
   payments         Payment[]
   reminders        Reminder[]
+  customers        Customer[]
+  aiUsage          AiUsage[]
+  coachNotes       CoachNote[]
   createdAt    DateTime @default(now())
   links        Link[]
 }
@@ -109,9 +112,57 @@ model Sale {
   amount    Int      // minor units (kobo / cents)
   currency  String
   note      String?
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  source    String   @default("manual") // manual | ai_text | ai_image
   createdAt DateTime @default(now())
 
   @@index([linkId, createdAt])
+  @@index([customerId])
+}
+
+/** The seller's own customer book, built automatically from logged sales. */
+model Customer {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?  // E.164 when known
+  area      String   @default("")
+  note      String   @default("")
+  firstSaleAt DateTime @default(now())
+  lastSaleAt  DateTime @default(now())
+  orders    Int      @default(0)
+  spent     Int      @default(0) // minor units
+  lastNudgedAt DateTime?
+  sales     Sale[]
+  createdAt DateTime @default(now())
+
+  @@unique([userId, phone])
+  @@index([userId, lastSaleAt])
+}
+
+/** AI actions used per calendar month, for plan limits. */
+model AiUsage {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month  String // YYYY-MM
+  count  Int    @default(0)
+
+  @@unique([userId, month])
+}
+
+/** Cached coach output: regenerated at most once a day. */
+model CoachNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       String   // YYYY-MM-DD
+  json      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, day])
 }
 
 model Report {

@@ -9,6 +9,8 @@ import { ChannelIcon, channelColor } from "@/components/channel-icon";
 import { CountUp } from "@/components/motion";
 import { IconArrow } from "@/components/icons";
 import { CardKicker } from "@/components/dash/tint-icon";
+import { CoachCard } from "@/components/dash/coach-card";
+import { getCoach } from "@/lib/coach";
 
 export const metadata = { title: "Overview · AethronLink" };
 
@@ -33,7 +35,7 @@ const BLOCKS = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
 
 export default async function Overview() {
   const user = await requireUser();
-  const [{ links, series, channels, totals, prev, heat, sources }, recent] = await Promise.all([getOverview(user.id), getRecentHandoffs(user.id, 9)]);
+  const [{ links, series, channels, totals, prev, heat, sources }, recent, coach] = await Promise.all([getOverview(user.id), getRecentHandoffs(user.id, 9), getCoach(user)]);
   const cur = user.currency;
   const sym = fmtMoney(0, cur).replace(/[\d.,\s]/g, "");
 
@@ -55,8 +57,6 @@ export default async function Overview() {
 
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
   const perChat = totals.handoffs ? totals.revenue / totals.handoffs : 0;
-  const ranked = channels.filter((c) => c.handoffs >= 10).map((c) => ({ ...c, per: c.revenue / c.handoffs })).sort((a, b) => b.per - a.per);
-  const best = ranked[0], worst = ranked[ranked.length - 1];
   const maxRev = Math.max(1, ...channels.map((c) => c.revenue));
   const heatMax = Math.max(1, ...heat.flat());
   let peak = { d: 0, b: 0, n: 0 };
@@ -138,24 +138,11 @@ export default async function Overview() {
         </div>
       </div>
 
-      {/* Insight */}
-      {best && worst && best.id !== worst.id && best.per > 0 && (
-        <div className="rise rise-4 relative overflow-hidden rounded-[22px] bg-gradient-to-r from-[#e6f6ee] via-[#eef8f3] to-white p-5 shadow-[0_0_0_1px_rgba(10,159,92,.12)] sm:p-6">
-          
-          <div className="relative flex flex-wrap items-center gap-5">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-brand shadow-[0_0_0_1px_rgba(10,159,92,.15),0_6px_16px_-8px_rgba(10,159,92,.5)]">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" /></svg>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[12.5px] font-medium text-muted">Insight from your data</p>
-              <p className="mt-1 text-[16px] leading-snug text-ink">
-                <b>{best.name}</b> earns <b className="text-money">{fmtMoney(best.per, cur)}</b> per chat{worst.per > 0 ? <>, which is <b className="text-brand-ink">{(best.per / worst.per).toFixed(1)}×</b> {worst.name}</> : <>. {worst.name} sent {worst.handoffs} chats and no logged sales</>}. Post there first.
-              </p>
-            </div>
-            <Link href="/dashboard/report" className="text-[13px] font-medium text-ink-2 hover:text-ink">Full report →</Link>
-          </div>
-        </div>
-      )}
+      {/* AI coach */}
+      <CoachCard coach={coach} currency={cur} sym={sym} opts={links.flatMap((l) => [
+        { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
+        ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
+      ])} />
 
       {/* Channels + live feed */}
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
@@ -166,7 +153,7 @@ export default async function Overview() {
               <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">Where your money comes from</h2>
               <p className="mt-0.5 text-[13px] text-muted">Ranked by revenue logged</p>
             </div>
-            <Link href={`/dashboard/links/${links[0].id}#channels`} className="rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink-2 transition hover:border-line-strong hover:text-ink">+ Channel</Link>
+            <Link href={`/dashboard/links/${links[0].id}#channels`} className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink-2 transition hover:border-line-strong hover:text-ink">+ Channel</Link>
           </div>
           <ul className="divide-y divide-line border-t border-line">
             {channels.map((c, i) => {

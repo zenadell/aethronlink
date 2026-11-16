@@ -181,3 +181,8 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
   .rise, .float, .float-slow, .pulse-dot, .ping-soft, .marquee, .beam, .slide-in, .grow-x, .draw { animation: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* AI showcase: a soft scan line passing over a receipt */
+@keyframes scan { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(120px); opacity: 0; } }
+.scan { animation: scan 2.4s cubic-bezier(.4,0,.2,1) infinite; }
+@media (prefers-reduced-motion: reduce) { .scan { animation: none; opacity: 0; } }

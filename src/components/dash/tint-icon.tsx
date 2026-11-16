@@ -7,6 +7,10 @@ const PATHS: Record<string, string> = {
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   phone: "M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2",
   bolt: "M13 2 4.5 13.5H12L11 22l8.5-11.5H12z",
+  spark: "M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z",
+  users: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+  shield: "M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z",
+  pen: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
 };
 const TINTS: Record<string, [string, string]> = {
   green: ["#2fd486", "#0a9f5c"], violet: ["#9c87ff", "#6a4dff"], blue: ["#4ab3ff", "#0a7aff"],

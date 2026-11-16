@@ -9,6 +9,7 @@ import { ScrollScale, ScrollWords } from "@/components/landing/scroll-fx";
 import { MagnifyLens } from "@/components/landing/magnify-lens";
 import { AppOpenDemo, BanSwitchDemo, RefDemo, ReportDemo, TrustDemo } from "@/components/landing/bento";
 import { QrDemo } from "@/components/landing/qr-demo";
+import { AiShowcase } from "@/components/landing/ai-showcase";
 
 const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "aethronlink.com").replace(/^https?:\/\//, "");
 
@@ -28,8 +29,8 @@ function Claim({ id }: { id?: string }) {
 const SECTORS = ["Fashion", "Cakes & pastries", "Hair & wigs", "Skincare", "Gadgets", "Food vendors", "Real estate", "Furniture", "Perfumes", "Thrift", "Shoes", "Event planners"];
 
 const PLANS = [
-  { name: "Free", price: "₦0", per: "forever", desc: "Everything you need to start.", cta: "Claim your link", features: ["1 link + 2 channels", "Ref codes on every chat", "Opens-the-app redirect", "QR codes (PNG + SVG)", "Ban switch + backup number", "Trust page (with our badge)"] },
-  { name: "Seller", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week. Pay once or auto-renew.", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["Up to 25 links, unlimited channels", "Every weekly insight", "Monday money report by email", "Trust page with your brand only", "Sales export (CSV)", "Yearly: ₦45,000 (2 months free)"] },
+  { name: "Free", price: "₦0", per: "forever", desc: "Everything you need to start.", cta: "Claim your link", features: ["1 link + 2 channels", "Ref codes on every chat", "Opens-the-app redirect", "Ban switch + backup number", "Daily growth coach", "15 AI actions a month"] },
+  { name: "Seller", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week. Pay once or auto-renew.", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["600 AI actions a month: screenshot sales, posts, replies, win-backs", "Up to 25 links, unlimited channels", "Customer book + Monday money report", "Trust page with your brand only", "Sales export (CSV)", "Yearly: ₦45,000 (2 months free)"] },
   { name: "Team", price: "Soon", per: "", desc: "When more than one person answers chats.", cta: "Join free meanwhile", features: ["Everything in Seller", "Round-robin across sales reps", "Revenue per rep", "Multiple brands"] },
 ];
 
@@ -37,6 +38,7 @@ const FAQ = [
   ["Is this an official WhatsApp product?", "No. AethronLink is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
   ["Will the ref code look weird to buyers?", "It's a small tag like “(ref IG-K7Q2)” at the end of their message. Buyers send it without thinking. You can turn it off per link if you prefer."],
+  ["What does the AI do with my chats and screenshots?", "Only what you paste or upload is sent to our AI provider to be read, and it isn't used to train AI models. We keep the result (amount, buyer, item), not the screenshot. Every AI answer is shown to you to check before anything is saved or sent."],
   ["What happens if my number gets banned?", "Flip the ban switch. Every link and QR code you've ever shared starts sending buyers to your backup number immediately, so nothing needs reprinting or re-posting."],
   ["What do you do with my data?", "We store which link was tapped, the rough device type and the referring site, plus the sales you log. No full IP addresses, and we never sell your data or your customers'."],
 ];
@@ -62,7 +64,7 @@ export default async function Home() {
           <span className="lg-refract absolute inset-0 -z-10 rounded-[inherit]" />
           <Link href="/" aria-label="AethronLink home"><Logo /></Link>
           <nav className="hidden items-center gap-1 text-[14px] text-ink-2 md:flex">
-            {[["#product", "Product"], ["#features", "Features"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
+            {[["#product", "Product"], ["#ai", "AI"], ["#features", "Features"], ["#pricing", "Pricing"]].map(([h, l]) => (
               <a key={h} href={h} className="rounded-full px-3.5 py-2 transition hover:bg-black/[.04] hover:text-ink">{l}</a>
             ))}
           </nav>
@@ -148,6 +150,16 @@ export default async function Home() {
           <Reveal delay={80} className="lg:col-span-2"><Tile kicker="Weekly report" title="Your money, by channel." body="Every Monday: what sold, where it came from, what to post more of."><ReportDemo /></Tile></Reveal>
           <Reveal delay={160} className="lg:col-span-2"><Tile kicker="Trust page" title="Buyers pay first." body="Delivery and refund terms, plus facts we can confirm."><TrustDemo /></Tile></Reveal>
         </div>
+      </section>
+
+      {/* ── AI ── */}
+      <section id="ai" className="relative overflow-hidden bg-gradient-to-b from-white via-[#f7f5ff] to-[#f5f5f7] py-32">
+        <Reveal className="mx-auto max-w-5xl px-5 text-center">
+          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">AethronLink AI</span></p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">The assistant that works your WhatsApp.</h2>
+          <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">It logs your sales from a screenshot, writes the posts, answers the buyers and tells you where the money is. You just sell.</p>
+        </Reveal>
+        <Reveal className="mx-auto mt-16 max-w-[1180px] px-4 sm:px-8"><AiShowcase /></Reveal>
       </section>
 
       {/* ── FLOW ── */}

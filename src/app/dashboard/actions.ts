@@ -9,6 +9,7 @@ import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
 import { limitsFor } from "@/lib/plans";
+import { forgetSale, recordCustomer } from "@/lib/customers";
 
 export type FormState = { error?: string; ok?: string; upgrade?: boolean; fields?: Record<string, string> } | undefined;
 
@@ -144,37 +145,41 @@ export async function logSale(_: FormState, fd: FormData): Promise<FormState> {
   const text = String(fd.get("ref") ?? "");
   const amountRaw = String(fd.get("amount") ?? "").replace(/[^\d.]/g, "");
   const amount = Math.round(parseFloat(amountRaw) * 100);
-  if (!amount || amount <= 0) return { error: "Enter the amount the buyer paid", fields: { ref: text } };
-  const note = String(fd.get("note") ?? "").trim().slice(0, 200) || null;
+  const keep = { ref: text, amount: amountRaw, customerName: String(fd.get("customerName") ?? ""), customerPhone: String(fd.get("customerPhone") ?? ""), note: String(fd.get("note") ?? "") };
+  if (!amount || amount <= 0) return { error: "Enter the amount the buyer paid", fields: keep };
+  const note = keep.note.trim().slice(0, 200) || null;
+  const source = ["ai_text", "ai_image"].includes(String(fd.get("source"))) ? String(fd.get("source")) : "manual";
 
+  let linkId: string, channelId: string | null = null, handoffId: string | null = null, credit = "Sale logged.";
   const ref = extractRef(text);
   if (ref) {
     const h = await db.handoff.findFirst({ where: { ref, link: { userId: user.id } }, include: { sale: true, channel: true } });
-    if (!h) return { error: `No chat with ref ${ref} found on your links. Check the code, or log it without a ref.`, fields: { ref: text, amount: amountRaw } };
-    if (h.sale) return { error: `A sale is already logged for ${ref}`, fields: { ref: text } };
-    await db.sale.create({ data: { linkId: h.linkId, channelId: h.channelId, handoffId: h.id, amount, currency: user.currency, note } });
-    revalidatePath("/dashboard", "layout");
-    return { ok: `Logged. ${h.channel?.name ?? "Direct link"} just earned you that sale.` };
+    if (!h) return { error: `No chat with ref ${ref} found on your links. Check the code, or remove it and choose the channel.`, fields: keep };
+    if (h.sale) return { error: `A sale is already logged for ${ref}`, fields: keep };
+    ({ linkId, channelId } = h);
+    handoffId = h.id;
+    credit = `Logged. ${h.channel?.name ?? "Direct link"} just earned you that sale.`;
+  } else {
+    // No ref: attribute to a chosen channel (or direct).
+    const target = String(fd.get("channel") ?? "");
+    if (!target) return { error: "Paste the buyer's message (it contains the ref), or choose where the sale came from", fields: keep };
+    const [l, c] = target.split(":");
+    await ownLink(user.id, l);
+    if (c && !(await db.channel.findFirst({ where: { id: c, linkId: l } }))) return { error: "Unknown channel" };
+    linkId = l; channelId = c || null;
   }
 
-  // No ref: attribute to a chosen channel (or direct).
-  const target = String(fd.get("channel") ?? "");
-  if (!target) return { error: "Paste the buyer's message (it contains the ref), or choose where the sale came from", fields: { ref: text, amount: amountRaw } };
-  const [linkId, channelId] = target.split(":");
-  await ownLink(user.id, linkId);
-  if (channelId) {
-    const ch = await db.channel.findFirst({ where: { id: channelId, linkId } });
-    if (!ch) return { error: "Unknown channel" };
-  }
-  await db.sale.create({ data: { linkId, channelId: channelId || null, amount, currency: user.currency, note } });
+  const link = await db.link.findUniqueOrThrow({ where: { id: linkId } });
+  const customer = await recordCustomer({ userId: user.id, name: keep.customerName, phone: keep.customerPhone, area: String(fd.get("area") ?? ""), amount, sellerPhone: link.primaryPhone });
+  await db.sale.create({ data: { linkId, channelId, handoffId, amount, currency: user.currency, note, source, customerId: customer?.id ?? null } });
   revalidatePath("/dashboard", "layout");
-  return { ok: "Sale logged." };
+  return { ok: customer && customer.orders > 1 ? `${credit} ${customer.name} has now bought ${customer.orders} times.` : credit };
 }
 
 export async function deleteSale(fd: FormData) {
   const user = await requireUser();
   const s = await db.sale.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } } });
-  if (s) await db.sale.delete({ where: { id: s.id } });
+  if (s) { await db.sale.delete({ where: { id: s.id } }); await forgetSale(s); }
   revalidatePath("/dashboard", "layout");
 }
 

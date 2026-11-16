@@ -10,3 +10,6 @@ export const IconArrow = P("M5 12h14M13 6l6 6-6 6");
 export const IconQr = P("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2");
 export const IconLogout = P("M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3");
 export const IconChart = P("M4 20V10M10 20V4M16 20v-7M22 20H2");
+export const IconSpark = P("M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z");
+export const IconUsers = P("M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7");
+export const IconImage = P("M4 5h16v14H4zM4 16l4.5-4.5L13 16M13 14l2.5-2.5L20 16M15.5 8.5h.01");

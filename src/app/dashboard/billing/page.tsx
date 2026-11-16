@@ -6,6 +6,7 @@ import { mockBilling } from "@/lib/paystack";
 import { Badge, Card, btn } from "@/components/ui";
 import { PlanPicker } from "@/components/plan-picker";
 import { cancelRenewal, updateCard } from "./actions";
+import { AI_LIMITS, aiQuota } from "@/lib/ai";
 
 export const metadata = { title: "Plan & billing · AethronLink" };
 
@@ -18,6 +19,8 @@ const ERRORS: Record<string, string> = {
 };
 
 const FEATURES: [string, string, string][] = [
+  ["AI actions a month (sale capture, posts, replies, win-backs)", String(AI_LIMITS.free), String(AI_LIMITS.seller)],
+  ["Daily AI growth coach + customer book", "✓", "✓"],
   ["Links", "1", "Up to 25"],
   ["Channels per link", "2", "Unlimited"],
   ["Ref codes, app-opening redirect, QR codes", "✓", "✓"],
@@ -35,7 +38,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const plan = effectivePlan(user);
   const seller = plan === "seller";
-  const payments = await db.payment.findMany({ where: { userId: user.id }, orderBy: { paidAt: "desc" }, take: 24 });
+  const [payments, quota] = await Promise.all([db.payment.findMany({ where: { userId: user.id }, orderBy: { paidAt: "desc" }, take: 24 }), aiQuota(user)]);
   const lapsed = user.plan === "seller" && !seller;
 
   return (
@@ -67,6 +70,22 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
         </div>
       </Card>
+
+      {(() => {
+        const pct = Math.min(100, Math.round((quota.used / quota.limit) * 100));
+        return (
+          <Card className="p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[14px] font-semibold text-[#5a3fe0]">AI actions this month</p>
+                <p className="font-display mt-1 text-[26px] font-semibold tabular">{quota.used} <span className="text-[16px] font-normal text-muted">of {quota.limit}</span></p>
+              </div>
+              <p className="max-w-sm text-[13px] text-muted">{quota.on ? (seller ? "Resets on the 1st. Basic versions keep working if you run out." : "Seller gives you 600 a month: enough to read every sale and write every post.") : "AI isn't switched on for this server yet. Basic versions of each tool are working."}</p>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/[.06]"><div className="h-full rounded-full bg-gradient-to-r from-[#16c07a] via-[#7b61ff] to-[#0a84ff]" style={{ width: `${quota.used ? Math.max(2, pct) : 0}%` }} /></div>
+          </Card>
+        );
+      })()}
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
         <Card className="p-5 sm:p-6">
