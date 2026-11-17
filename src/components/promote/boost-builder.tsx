@@ -33,7 +33,7 @@ export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: 
 
   if (!links.length) return <p className="text-sm text-muted">Create a link first.</p>;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
       <form action={action} className="space-y-6">
         <input type="hidden" name="linkId" value={linkId} /><input type="hidden" name="total" value={total} /><input type="hidden" name="days" value={days} />
 
@@ -62,7 +62,7 @@ export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: 
           <div className="inline-flex rounded-full bg-black/[.05] p-1">{[3, 7, 14].map((d) => <button type="button" key={d} onClick={() => setDays(d)} className={`rounded-full px-5 py-2 text-[14px] ${days === d ? "bg-white font-medium shadow-sm" : "text-muted"}`}>{d} days</button>)}</div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><label htmlFor="b-c" className="mb-1.5 block text-[13px] font-medium text-ink-2">Show it to people in</label><input id="b-c" name="cities" value={cities} onChange={(ev) => setCities(ev.target.value)} placeholder="Lagos, Abuja" className={inputCls} /></div>
           <div><label htmlFor="b-a" className="mb-1.5 block text-[13px] font-medium text-ink-2">Who buys from you?</label><input id="b-a" name="audience" value={audience} onChange={(ev) => setAudience(ev.target.value)} placeholder="Women 22–40 who love bags" className={inputCls} /></div>
         </div>

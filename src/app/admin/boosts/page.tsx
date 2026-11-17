@@ -33,7 +33,7 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
         const url = key ? `${app}/${b.link.slug}/${key}` : "";
         const r = results[i];
         return (
-          <article key={b.id} className="glass-card grid gap-5 rounded-[26px] p-5 sm:p-6 lg:grid-cols-[280px_1fr_260px]">
+          <article key={b.id} className="grid-cols-1 glass-card grid gap-5 rounded-[26px] p-5 sm:p-6 lg:grid-cols-[280px_1fr_260px]">
             <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/preview/${b.link.id}`} alt="" className="aspect-[1200/630] w-full object-cover" />

@@ -5,7 +5,7 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type * as z from "zod/v4";
 import { db } from "./db";
-import { access } from "./plans";
+import { access, limitsFor } from "./plans";
 
 /**
  * One small door to an LLM. Provider is picked by env:
@@ -84,14 +84,14 @@ async function viaAnthropic<S extends z.ZodType>(schema: S, system: string, text
 }
 
 /* ── Plan metering ── */
-export const AI_LIMITS = { free: 0, trial: 40, seller: 600 } as const;
+export const TRIAL_AI = 40; // trials get Pro features but a smaller AI allowance
 const month = () => new Date().toISOString().slice(0, 7);
 
-type U = { id: string; plan: string; planExpiresAt: Date | null; trialEndsAt?: Date | null; suspendedAt?: Date | null };
+type U = { id: string; plan: string; planExpiresAt: Date | null; trialEndsAt?: Date | null; suspendedAt?: Date | null; tier?: string | null };
 
 export async function aiQuota(u: U) {
   const a = access(u);
-  const limit = !a.features ? AI_LIMITS.free : a.state === "trial" ? AI_LIMITS.trial : AI_LIMITS.seller;
+  const limit = !a.features ? 0 : a.state === "trial" ? TRIAL_AI : limitsFor(u).ai;
   const row = await db.aiUsage.findUnique({ where: { userId_month: { userId: u.id, month: month() } } });
   const used = row?.count ?? 0;
   return { used, limit, left: Math.max(0, limit - used), on: aiOn() };

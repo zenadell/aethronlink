@@ -10,6 +10,7 @@ import { MagnifyLens } from "@/components/landing/magnify-lens";
 import { AppOpenDemo, BanSwitchDemo, RefDemo, ReportDemo, TrustDemo } from "@/components/landing/bento";
 import { QrDemo } from "@/components/landing/qr-demo";
 import { AiShowcase } from "@/components/landing/ai-showcase";
+import { price, TIER_INFO, TIERS } from "@/lib/plans";
 
 const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app").replace(/^https?:\/\//, "");
 
@@ -28,11 +29,12 @@ function Claim({ id }: { id?: string }) {
 
 const SECTORS = ["Fashion", "Cakes & pastries", "Hair & wigs", "Skincare", "Gadgets", "Food vendors", "Real estate", "Furniture", "Perfumes", "Thrift", "Shoes", "Event planners"];
 
-const PLANS = [
-  { name: "Free trial", price: "₦0", per: "for 7 days", desc: "Everything in Pro. No card needed.", cta: "Start free trial", features: ["Every Pro feature for 7 days", "One trial per WhatsApp number", "Keep everything when you upgrade", "Unused trial days are never lost"] },
-  { name: "Pro", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week · ₦45,000 a year (2 months free)", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["Up to 25 links, unlimited channels", "Picture previews on WhatsApp", "600 AI actions a month: screenshot sales, posts, replies, win-backs", "Listed in Knotfy Explore + on Google", "Customer book, growth coach, Monday report", "Ban switch + backup number"] },
-  { name: "Boost", price: "from ₦5,000", per: "per campaign", desc: "We advertise you on Instagram and Facebook.", cta: "Start free trial", features: ["AI writes your ad from your photo", "Target your city or state", "Every chat from the ad is tracked", "See exactly what your money brought"] },
-];
+const PLANS = TIERS.map((t) => ({
+  name: TIER_INFO[t].name, price: price(t, "monthly").label, per: "/month",
+  alt: `or ${price(t, "annually").label} a year (2 months free)`,
+  desc: TIER_INFO[t].tagline, featured: t === "pro", features: TIER_INFO[t].highlights,
+  cta: t === "pro" ? "Start 7-day free trial" : "Start free, pick later",
+}));
 
 const FAQ = [
   ["Is this an official WhatsApp product?", "No. Knotfy is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
@@ -144,7 +146,7 @@ export default async function Home() {
           <Eyebrow>Why sellers switch</Eyebrow>
           <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">A free link gets you chats. This gets you answers.</h2>
         </Reveal>
-        <div className="mt-16 grid gap-5 lg:grid-cols-6">
+        <div className="grid-cols-1 mt-16 grid gap-5 lg:grid-cols-6">
           <Reveal className="lg:col-span-4"><Tile kicker="Attribution" title="Every chat arrives tagged with where it came from." body="Your link adds a tiny ref code to the buyer's first message. When they pay, paste it and log the amount. Five seconds, and you know which post earned it."><RefDemo /></Tile></Reveal>
           <Reveal delay={80} className="lg:col-span-2"><Tile kicker="Reliability" title="Actually opens WhatsApp." body="Instagram and TikTok often strand buyers on a web login page. We go straight to the app."><AppOpenDemo /></Tile></Reveal>
           <Reveal className="lg:col-span-2"><Tile kicker="Ban insurance" title="Banned? Lose nothing." body="One tap moves every link, bio and printed QR to your backup number."><BanSwitchDemo /></Tile></Reveal>
@@ -156,9 +158,9 @@ export default async function Home() {
       {/* ── AI ── */}
       <section id="ai" className="relative overflow-hidden bg-gradient-to-b from-white via-[#f7f5ff] to-[#f5f5f7] py-32">
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
-          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Knotfy AI</span></p>
-          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">The assistant that works your WhatsApp.</h2>
-          <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">It logs your sales from a screenshot, writes the posts, answers the buyers and tells you where the money is. You just sell.</p>
+          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Your Knotfy Agent</span></p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Let your agent work for you.</h2>
+          <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Your agent logs sales from payment screenshots, writes your posts and captions, drafts replies to buyers, finds old customers worth messaging, and every Monday tells you where the money came from. You just sell.</p>
         </Reveal>
         <Reveal className="mx-auto mt-16 max-w-[1180px] px-4 sm:px-8"><AiShowcase /></Reveal>
       </section>
@@ -171,7 +173,7 @@ export default async function Home() {
           <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">/amaka/ig in your bio, /amaka/status on Status, a QR on your flyers. Every chat comes in labelled.</p>
         </Reveal>
         <Reveal className="mt-16 px-3 sm:px-6"><HeroStage /></Reveal>
-        <div className="mx-auto mt-20 grid max-w-[1080px] gap-5 px-4 sm:px-8 md:grid-cols-3">
+        <div className="grid-cols-1 mx-auto mt-20 grid max-w-[1080px] gap-5 px-4 sm:px-8 md:grid-cols-3">
           {[
             ["1", "Claim your link", `${HOST}/amaka opens your WhatsApp with a ready message. Add a backup number while you're there.`],
             ["2", "Post a link everywhere", "Each place gets its own link and QR code. Buyers tap, WhatsApp opens, the chat arrives labelled."],
@@ -197,7 +199,7 @@ export default async function Home() {
 
       {/* ── STATS ── */}
       <section className="mx-auto max-w-[1080px] px-5 py-32 sm:px-8">
-        <div className="grid gap-12 text-center md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-12 text-center md:grid-cols-3">
           {[
             { v: 93, s: "%", l: "of Nigerian internet users are on WhatsApp", src: "DataReportal, 2025" },
             { v: 56, s: "%", l: "of small businesses sell only through social media", src: "GSMA survey" },
@@ -218,9 +220,9 @@ export default async function Home() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <Eyebrow>Pricing</Eyebrow>
             <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Pays for itself with one extra sale.</h2>
-            <p className="mt-5 text-[19px] text-muted">Your link never expires on any plan.</p>
+            <p className="mt-5 text-[19px] text-muted">Every account starts with 7 days of Pro, free. No card needed.</p>
           </Reveal>
-          <div className="mt-16 grid items-stretch gap-5 lg:grid-cols-3">
+          <div className="grid-cols-1 mt-16 grid items-stretch gap-5 lg:grid-cols-3">
             {PLANS.map((p, i) => (
               <Reveal key={p.name} delay={i * 100}>
                 <div className={`relative flex h-full flex-col rounded-[30px] bg-white p-8 ${p.featured ? "shadow-[0_0_0_2px_var(--brand),0_40px_80px_-40px_rgba(10,159,92,.45)]" : "panel"}`}>

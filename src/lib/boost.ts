@@ -8,7 +8,7 @@ export const BOOST_MIN = 500000;
 export const BOOST_FEE = 0.15; // our service share; the rest is ad spend
 export const BOOST_DAYS = [3, 7, 14];
 
-export const split = (total: number) => { const adSpend = Math.round(total * (1 - BOOST_FEE)); return { adSpend, fee: total - adSpend }; };
+export const split = (total: number, fee = BOOST_FEE) => { const adSpend = Math.round(total * (1 - fee)); return { adSpend, fee: total - adSpend }; };
 
 /**
  * Honest, conservative ranges for Nigerian Instagram/Facebook traffic. Shown as estimates, never promises.

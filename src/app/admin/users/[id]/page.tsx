@@ -53,7 +53,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
       {u.suspendedAt && <div className="rounded-2xl bg-danger-soft px-5 py-3 text-[14px] text-danger"><b>Suspended {fmt(u.suspendedAt)}.</b> {u.suspendReason}</div>}
       {sameNumber.length > 0 && <div className="rounded-2xl bg-warn-soft px-5 py-3 text-[14px] text-warn"><b>Trial reuse signal:</b> a WhatsApp number on this account already claimed a trial on another account.</div>}
 
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <section className="glass-card rounded-[24px] p-5">
           <h2 className="text-[15px] font-semibold">Plan</h2>
           <div className="mt-2 divide-y divide-line">
@@ -113,7 +113,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
         </ul>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <section className="glass-card rounded-[24px] p-5">
           <h2 className="text-[15px] font-semibold">Payments & boosts</h2>
           <ul className="mt-2 divide-y divide-line text-[13.5px]">

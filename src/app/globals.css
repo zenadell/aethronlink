@@ -186,3 +186,36 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 @keyframes scan { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(120px); opacity: 0; } }
 .scan { animation: scan 2.4s cubic-bezier(.4,0,.2,1) infinite; }
 @media (prefers-reduced-motion: reduce) { .scan { animation: none; opacity: 0; } }
+
+/* ── Agent scene (sign-in illustration) ── */
+.agent-scene .as-blink { animation: as-blink 5s infinite; transform-box: view-box; }
+@keyframes as-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.agent-scene .as-breathe { animation: as-breathe 4.5s ease-in-out infinite; }
+@keyframes as-breathe { 50% { transform: translateY(-2px); } }
+.agent-scene .as-type-a { animation: as-type .42s ease-in-out infinite alternate; }
+.agent-scene .as-type-b { animation: as-type .42s ease-in-out infinite alternate-reverse; }
+@keyframes as-type { to { transform: translateY(-3px); } }
+.agent-scene .as-sway { animation: as-sway 6s ease-in-out infinite; transform-box: view-box; }
+@keyframes as-sway { 50% { transform: rotate(2.2deg); } }
+.agent-scene .as-sway-s { animation: as-sway 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.agent-scene .as-min { animation: as-spin 60s linear infinite; transform-box: view-box; transform-origin: 0 0; }
+.agent-scene .as-hour { animation: as-spin 720s linear infinite; transform-box: view-box; transform-origin: 0 0; transform: rotate(-60deg); }
+@keyframes as-spin { to { transform: rotate(360deg); } }
+.agent-scene .as-mic { animation: as-glow 2.4s ease-in-out infinite; }
+@keyframes as-glow { 50% { opacity: .45; } }
+.agent-scene .as-ping { animation: as-ping 3s ease-in-out infinite; }
+@keyframes as-ping { 0%, 60%, 100% { opacity: .15; } 70%, 90% { opacity: 1; } }
+.agent-scene .as-steam { animation: as-steam 3s ease-out infinite; opacity: 0; }
+.agent-scene .as-steam-2 { animation-delay: 1.5s; }
+@keyframes as-steam { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px); } }
+.agent-scene .as-bubble { opacity: 0; animation: as-bubble 12s cubic-bezier(.2,.8,.2,1) infinite; }
+@keyframes as-bubble {
+  0% { opacity: 0; transform: translateY(12px) scale(.94); }
+  4%, 40% { opacity: 1; transform: none; }
+  46%, 100% { opacity: 0; transform: translateY(-8px) scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-scene * { animation: none !important; }
+  .agent-scene .as-bubble { opacity: 1; }
+  .agent-scene .as-steam { opacity: .7; }
+}

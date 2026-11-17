@@ -4,7 +4,7 @@ import { getOverview } from "@/lib/stats";
 import { aiQuota } from "@/lib/ai";
 import { Studio } from "@/components/ai/studio";
 
-export const metadata = { title: "Studio · Knotfy" };
+export const metadata = { title: "Your agent · Knotfy" };
 const DAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 const BLOCKS = ["midnight", "3am", "6am", "9am", "noon", "3pm", "6pm", "9pm"];
 

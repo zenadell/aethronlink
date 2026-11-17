@@ -1,10 +1,10 @@
 import "server-only";
 import { db } from "../db";
-import { access, PRICES, type Interval } from "../plans";
+import { access, isInterval, isTier, monthlyValue, type Interval } from "../plans";
 
 const DAY = 864e5;
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
-const MONTHLY: Record<string, number> = { weekly: Math.round((PRICES.weekly.amount * 30) / 7), monthly: PRICES.monthly.amount, annually: Math.round(PRICES.annually.amount / 12) };
+const mrrOf = (u: { tier: string; planInterval: string | null }) => monthlyValue(isTier(u.tier) ? u.tier : "pro", isInterval(u.planInterval) ? u.planInterval : "monthly");
 
 export type Kpis = Awaited<ReturnType<typeof overview>>["kpis"];
 
@@ -13,7 +13,7 @@ export async function overview(days = 30) {
   const now = Date.now();
   const since = new Date(now - days * DAY), prevSince = new Date(now - 2 * days * DAY);
   const [users, payments, boosts, links, chats30, chatsPrev, sales30] = await Promise.all([
-    db.user.findMany({ select: { id: true, createdAt: true, plan: true, planExpiresAt: true, planInterval: true, autoRenew: true, trialEndsAt: true, suspendedAt: true, signupSource: true, signupCountry: true, signupRegion: true, signupCity: true, signupLat: true, signupLon: true, _count: { select: { links: true, payments: true } } } }),
+    db.user.findMany({ select: { id: true, createdAt: true, plan: true, planExpiresAt: true, planInterval: true, tier: true, autoRenew: true, trialEndsAt: true, suspendedAt: true, signupSource: true, signupCountry: true, signupRegion: true, signupCity: true, signupLat: true, signupLon: true, _count: { select: { links: true, payments: true } } } }),
     db.payment.findMany({ where: { paidAt: { gte: prevSince } }, select: { amount: true, paidAt: true, userId: true } }),
     db.boost.findMany({ where: { paidAt: { gte: prevSince } }, select: { total: true, paidAt: true, status: true } }),
     db.link.count(),
@@ -24,7 +24,7 @@ export async function overview(days = 30) {
 
   const states = users.map((u) => ({ u, a: access(u) }));
   const count = (s: string) => states.filter((x) => x.a.state === s).length;
-  const mrr = states.filter((x) => x.a.state === "pro").reduce((a, x) => a + (MONTHLY[x.u.planInterval ?? "monthly"] ?? MONTHLY.monthly), 0);
+  const mrr = states.filter((x) => x.a.state === "pro").reduce((a, x) => a + mrrOf(x.u), 0);
 
   const inRange = (d: Date | null, from: Date, to = new Date(now)) => !!d && d >= from && d < to;
   const signups = users.filter((u) => inRange(u.createdAt, since)).length;

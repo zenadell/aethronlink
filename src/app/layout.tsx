@@ -6,9 +6,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", axes: ["opsz
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "Knotfy: know which post made you money",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app"),
+  title: "Knotfy: let your agent work for you on WhatsApp",
   description:
-    "WhatsApp links that open the app, tag every chat with where it came from, and keep working even if your number gets banned.",
+    "Knotfy gives every WhatsApp seller an AI agent and smart links. Know which post made you money, log sales from screenshots, write posts and replies, and win back old customers. 7-day free trial.",
+  keywords: ["WhatsApp business link", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "WhatsApp link with picture", "small business AI Nigeria", "sell on WhatsApp"],
+  openGraph: { siteName: "Knotfy", type: "website", title: "Let your agent work for you", description: "An AI agent and smart WhatsApp links for people who sell online. Know which post made you money." },
+  twitter: { card: "summary_large_image" },
 };
 
 const LENS_MAP = "data:image/svg+xml," + encodeURIComponent(

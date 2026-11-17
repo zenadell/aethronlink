@@ -45,7 +45,7 @@ export function Assistant({ aiOn }: { aiOn: boolean }) {
                   {m.r.answer}
                   {m.r.actions.length > 0 && <ul className="mt-3 space-y-1 border-t border-line pt-3 text-[13.5px] text-ink-2">{m.r.actions.map((a) => <li key={a}>→ {a}</li>)}</ul>}
                 </div>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {m.r.blocks.map((b) => (
                     <div key={b.title} className="rounded-[16px] bg-white/80 p-3.5 shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
                       <p className="mb-2 text-[12.5px] font-semibold text-muted">{b.title}</p>

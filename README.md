@@ -49,7 +49,7 @@ Limits: 15 AI actions a month on Free, 600 on Seller (`AI_LIMITS` in `lib/ai.ts`
 Seller plan: ₦1,500/week, ₦4,500/month or ₦45,000/year, either **auto-renew** (Paystack subscription) or **pay once** (no automatic charge). Limits live in `src/lib/plans.ts`. Downgrading never deletes data or breaks shared links; it only pauses Seller features.
 
 1. Put your **test** secret key in `.env` as `PAYSTACK_SECRET_KEY`.
-2. Run `PAYSTACK_SECRET_KEY=sk_test_xxx node scripts/paystack-setup.mjs` and paste the three `PAYSTACK_PLAN_*` lines into `.env`.
+2. Run `PAYSTACK_SECRET_KEY=sk_test_xxx node scripts/paystack-setup.mjs` and paste the six `PAYSTACK_PLAN_*` lines into `.env`.
 3. In the Paystack dashboard, set the webhook URL to `https://<your-domain>/api/billing/webhook` (needs a public URL; use a tunnel such as ngrok locally).
 4. Pay with a Paystack test card, then switch to live keys and re-run step 2 in live mode.
 

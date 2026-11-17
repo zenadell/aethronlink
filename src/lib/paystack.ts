@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { Interval } from "./plans";
+import { INTERVALS, TIERS, type Interval, type Tier } from "./plans";
 
 const BASE = "https://api.paystack.co";
 const key = () => process.env.PAYSTACK_SECRET_KEY ?? "";
@@ -9,11 +9,13 @@ export const paystackConfigured = () => key().startsWith("sk_");
 /** Local-only stand-in checkout so the whole flow can be exercised without keys. Never in production. */
 export const mockBilling = () => !paystackConfigured() && process.env.NODE_ENV !== "production";
 
-const PLAN_ENV: Record<Interval, string> = { weekly: "PAYSTACK_PLAN_WEEKLY", monthly: "PAYSTACK_PLAN_MONTHLY", annually: "PAYSTACK_PLAN_ANNUALLY" };
-export const planCode = (i: Interval) => process.env[PLAN_ENV[i]] || null;
-export function intervalForPlan(code?: string | null): Interval | null {
+/** Paystack plan codes, one per tier and billing period, e.g. PAYSTACK_PLAN_PRO_MONTHLY. */
+const planEnv = (t: Tier, i: Interval) => `PAYSTACK_PLAN_${t.toUpperCase()}_${i.toUpperCase()}`;
+export const planCode = (t: Tier, i: Interval) => process.env[planEnv(t, i)] || null;
+export function planForCode(code?: string | null): { tier: Tier; interval: Interval } | null {
   if (!code) return null;
-  return (Object.keys(PLAN_ENV) as Interval[]).find((i) => planCode(i) === code) ?? null;
+  for (const t of TIERS) for (const i of INTERVALS) if (planCode(t, i) === code) return { tier: t, interval: i };
+  return null;
 }
 
 async function ps<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {

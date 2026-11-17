@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { PRICES, type Interval } from "./plans";
+import { DAYS, type Interval, type Tier } from "./plans";
 import { sendReceipt } from "./mail/messages";
 
 /**
@@ -9,18 +9,18 @@ import { sendReceipt } from "./mail/messages";
  * redirect callback and the webhook can both call it safely.
  */
 export async function activatePayment(p: {
-  userId: string; reference: string; amount: number; currency: string; interval: Interval; recurring: boolean; customerCode?: string | null;
+  userId: string; reference: string; amount: number; currency: string; interval: Interval; tier: Tier; recurring: boolean; customerCode?: string | null;
 }) {
   try {
     const out = await db.$transaction(async (tx) => {
-      await tx.payment.create({ data: { userId: p.userId, reference: p.reference, amount: p.amount, currency: p.currency, interval: p.interval, recurring: p.recurring } });
+      await tx.payment.create({ data: { userId: p.userId, reference: p.reference, amount: p.amount, currency: p.currency, interval: p.interval, tier: p.tier, recurring: p.recurring } });
       const u = await tx.user.findUniqueOrThrow({ where: { id: p.userId } });
       const base = Math.max(Date.now(), u.planExpiresAt?.getTime() ?? 0, u.trialEndsAt?.getTime() ?? 0); // trial days are never lost
       await tx.user.update({
         where: { id: p.userId },
         data: {
-          plan: "seller", planInterval: p.interval, renewalFailedAt: null,
-          planExpiresAt: new Date(base + PRICES[p.interval].days * 864e5),
+          plan: "seller", planInterval: p.interval, tier: p.tier, renewalFailedAt: null,
+          planExpiresAt: new Date(base + DAYS[p.interval] * 864e5),
           ...(p.recurring ? { autoRenew: true } : {}),
           ...(p.customerCode && !u.paystackCustomer ? { paystackCustomer: p.customerCode } : {}),
         },
@@ -28,7 +28,7 @@ export async function activatePayment(p: {
       return { activated: true };
     });
     const u = await db.user.findUnique({ where: { id: p.userId } });
-    if (u) await sendReceipt(u, { reference: p.reference, amount: p.amount, interval: p.interval, until: u.planExpiresAt, recurring: p.recurring }).catch(() => {});
+    if (u) await sendReceipt(u, { reference: p.reference, amount: p.amount, interval: `${p.tier} · ${p.interval === "annually" ? "yearly" : "monthly"}`, until: u.planExpiresAt, recurring: p.recurring }).catch(() => {});
     return out;
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { activated: false, duplicate: true };

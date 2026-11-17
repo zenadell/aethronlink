@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { activatePayment, parseMeta } from "@/lib/billing";
 import { markBoostPaid } from "@/lib/boost";
-import { intervalForPlan, paystackConfigured, verifyTransaction } from "@/lib/paystack";
-import type { Interval } from "@/lib/plans";
+import { planForCode, paystackConfigured, verifyTransaction } from "@/lib/paystack";
+import { isInterval, isTier } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +20,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(`${app}/dashboard/promote?boost=paid`);
     }
     const planCodeStr = typeof t.plan === "string" ? t.plan : t.plan?.plan_code;
-    const interval = (meta.interval as Interval) || intervalForPlan(planCodeStr);
+    const fromPlan = planForCode(planCodeStr);
+    const interval = isInterval(meta.interval) ? meta.interval : fromPlan?.interval;
+    const tier = isTier(meta.tier) ? meta.tier : fromPlan?.tier ?? "pro";
     if (!meta.userId || !interval) return NextResponse.redirect(`${app}/dashboard/billing?error=verify`);
-    await activatePayment({ userId: meta.userId, reference: t.reference, amount: t.amount, currency: t.currency, interval, recurring: meta.mode === "renew", customerCode: t.customer?.customer_code });
+    await activatePayment({ userId: meta.userId, reference: t.reference, amount: t.amount, currency: t.currency, interval, tier, recurring: meta.mode === "renew", customerCode: t.customer?.customer_code });
     return NextResponse.redirect(`${app}/dashboard/billing?paid=1`);
   } catch (e) {
     console.error("billing callback", e);

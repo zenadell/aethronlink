@@ -44,8 +44,14 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
       {created && (
         <div className="rise relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#e6f6ee] to-white p-6 shadow-[0_0_0_1px_rgba(10,159,92,.12)] sm:p-7">
           <p className="relative text-[13px] font-semibold text-brand">Your link is live</p>
-          <p className="relative mt-2 text-[28px] tracking-[-0.03em] text-ink font-semibold sm:text-[34px]">{base.replace(/^https?:\/\//, "")}/{link.slug}</p>
+          <p className="relative mt-2 break-all text-[22px] leading-tight tracking-[-0.03em] text-ink font-semibold sm:text-[34px]">{base.replace(/^https?:\/\//, "")}/{link.slug}</p>
           <p className="mt-2 max-w-xl relative text-sm text-ink-2">Here&apos;s the trick: don&apos;t share one link everywhere. Put the <b className="text-ink">Instagram</b> link in your IG bio and the <b className="text-ink">Status</b> link on your WhatsApp Status. Then you&apos;ll see which one makes money.</p>
+          {withImage === 0 && (
+            <a href="#preview" className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[14px] font-medium text-white transition hover:bg-black">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v14H4zM4 16l4.5-4.5L13 16M13 14l2.5-2.5L20 16" /></svg>
+              Next: add your product photo, so your link shows it on Status
+            </a>
+          )}
         </div>
       )}
 

@@ -4,7 +4,7 @@ import { db } from "./db";
 import { sendEmail } from "./email";
 import { renderEmail } from "./mail/template";
 import { sendLinksPaused, sendTrialEnding } from "./mail/messages";
-import { PRICES, type Interval } from "./plans";
+import { isInterval, isTier, price as priceOf } from "./plans";
 
 export type ReminderKind = "expiring_soon" | "expired" | "renewing_soon" | "renewal_failed";
 
@@ -20,8 +20,8 @@ type Built = { subject: string; html: string };
 
 function build(kind: ReminderKind, u: User): Built {
   const end = u.planExpiresAt!;
-  const interval = (u.planInterval ?? "monthly") as Interval;
-  const price = PRICES[interval] ?? PRICES.monthly;
+  const interval = isInterval(u.planInterval) ? u.planInterval : "monthly";
+  const price = priceOf(isTier(u.tier) ? u.tier : "pro", interval);
   const billing = `${app()}/dashboard/billing`;
   const linksSafe = "If it isn't renewed, your links pause after a 3-day grace period. Nothing is deleted, and renewing brings them back instantly.";
   switch (kind) {

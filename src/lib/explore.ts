@@ -1,8 +1,9 @@
 import "server-only";
 import { db } from "./db";
-import { access } from "./plans";
+import { access, limitsFor } from "./plans";
 
 export type Listing = {
+  featured: boolean;
   id: string; slug: string; title: string; bio: string; city: string; category: string;
   previewTitle: string; previewText: string; v: string; sponsored: boolean; chats30: number; months: number;
 };
@@ -17,7 +18,7 @@ export async function getListings(f: { category?: string; city?: string; q?: str
       ...(f.q ? { OR: [{ title: { contains: f.q } }, { bio: { contains: f.q } }, { city: { contains: f.q } }] } : {}),
     },
     include: {
-      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, createdAt: true } },
+      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, createdAt: true, tier: true } },
       boosts: { where: { status: "live" }, select: { id: true }, take: 1 },
       _count: { select: { handoffs: { where: { isBot: false, occurredAt: { gte: new Date(Date.now() - 30 * 864e5) } } } } },
     },
@@ -28,10 +29,10 @@ export async function getListings(f: { category?: string; city?: string; q?: str
     .map((l) => ({
       id: l.id, slug: l.slug, title: l.title, bio: l.bio, city: l.city, category: l.category,
       previewTitle: l.previewTitle, previewText: l.previewText, v: (l.previewAt ?? l.updatedAt).getTime().toString(36),
-      sponsored: l.boosts.length > 0, chats30: l._count.handoffs,
+      sponsored: l.boosts.length > 0, featured: limitsFor(l.user).featured, chats30: l._count.handoffs,
       months: Math.max(0, Math.floor((Date.now() - l.user.createdAt.getTime()) / (30.4 * 864e5))),
     }))
-    .sort((a, b) => Number(b.sponsored) - Number(a.sponsored) || b.chats30 - a.chats30);
+    .sort((a, b) => Number(b.sponsored) - Number(a.sponsored) || Number(b.featured) - Number(a.featured) || b.chats30 - a.chats30);
   return out.slice(0, f.take ?? 120);
 }
 

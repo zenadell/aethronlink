@@ -1,4 +1,5 @@
 "use server";
+import { CATEGORIES } from "@/lib/categories";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
-import { LIMITS } from "@/lib/plans";
 import { TRIAL_DAYS, access, limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
 import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
@@ -40,7 +40,8 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   const acc = access(user);
   const owned = await db.link.count({ where: { userId: user.id } });
   if (acc.state === "expired" || acc.state === "suspended") return { error: "Your plan has ended. Renew Pro to create links.", upgrade: true, fields: raw };
-  if (owned >= LIMITS.seller.links) return { error: `You've reached ${LIMITS.seller.links} links.`, fields: raw };
+  const lim = limitsFor(user);
+  if (owned >= Math.max(lim.links, acc.state === "new" ? 1 : 0)) return { error: lim.links <= 1 ? "Starter includes one link. Upgrade to Pro for up to 5 (one per brand or product line)." : `Your plan includes ${lim.links} links. Upgrade for more.`, upgrade: true, fields: raw };
   const slug = normalizeSlug(p.data.slug);
   const se = slugError(slug);
   if (se) return { error: `Link name: ${se}`, fields: raw };
@@ -68,6 +69,7 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   const link = await db.link.create({
     data: {
       userId: user.id, slug, title: p.data.title, primaryPhone: primary, backupPhone: backup, message: p.data.message,
+      category: CATEGORIES.some((c) => c.key === raw.category) ? raw.category : "",
       channels: { create: CHANNEL_PRESETS.filter((c) => c.key === "ig" || c.key === "status").map(({ key, name, prefix }) => ({ key, name, prefix })) },
     },
     include: { channels: true },
@@ -142,7 +144,7 @@ export async function addChannel(_: FormState, fd: FormData): Promise<FormState>
   const link = await ownLink(user.id, String(fd.get("linkId")));
   const lim = limitsFor(user);
   const used = await db.channel.count({ where: { linkId: link.id, key: { not: TRUST_CHANNEL.key } } });
-  if (used >= lim.channels) return { error: "Your plan has ended. Renew Pro to add channels.", upgrade: true };
+  if (used >= lim.channels) return { error: access(user).features ? `Your plan includes ${lim.channels} channels. Upgrade to Pro for unlimited.` : "Your plan has ended. Renew to add channels.", upgrade: true };
   const preset = CHANNEL_PRESETS.find((c) => c.key === fd.get("preset"));
   let key: string, name: string, prefix: string;
   if (preset) ({ key, name, prefix } = preset);

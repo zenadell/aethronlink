@@ -5,7 +5,7 @@ import { IconChart, IconCoins, IconGear, IconHome, IconLink, IconMegaphone, Icon
 
 const items = [
   { href: "/dashboard", label: "Overview", Icon: IconHome, exact: true, tab: true },
-  { href: "/dashboard/studio", label: "AI Studio", short: "Studio", Icon: IconSpark, tab: true, ai: true },
+  { href: "/dashboard/studio", label: "Your agent", short: "Agent", Icon: IconSpark, tab: true, ai: true },
   { href: "/dashboard/promote", label: "Promote", Icon: IconMegaphone, tab: true },
   { href: "/dashboard/customers", label: "Customers", Icon: IconUsers },
   { href: "/dashboard/sales", label: "Sales", Icon: IconCoins, tab: true },

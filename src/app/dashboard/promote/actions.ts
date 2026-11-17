@@ -5,7 +5,7 @@ import { customAlphabet } from "nanoid";
 import * as z from "zod/v4";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { access } from "@/lib/plans";
+import { access, limitsFor } from "@/lib/plans";
 import { CATEGORIES } from "@/lib/categories";
 import { BOOST_DAYS, BOOST_MIN, markBoostPaid, split } from "@/lib/boost";
 import { initialize, mockBilling, paystackConfigured } from "@/lib/paystack";
@@ -24,7 +24,7 @@ async function ownLink(userId: string, id: string) {
 /** Get Found: ask to be listed in Explore. An admin approves it (keeps the directory trustworthy). */
 export async function requestListing(_: PromoteState, fd: FormData): Promise<PromoteState> {
   const user = await requireUser();
-  if (!access(user).features) return { error: "Get Found is part of Pro. Renew to list your business." };
+  if (!limitsFor(user).explore) return { error: access(user).features ? "Explore listing is part of Pro. Upgrade to get found." : "Get Found is part of Pro. Renew to list your business." };
   const link = await ownLink(user.id, String(fd.get("linkId")));
   const category = String(fd.get("category") ?? "");
   if (!CATEGORIES.some((c) => c.key === category)) return { error: "Choose what you sell." };
@@ -68,7 +68,7 @@ export async function createBoost(_: PromoteState, fd: FormData): Promise<Promot
   if (!BOOST_DAYS.includes(d.days)) return { error: "Choose how many days." };
   const link = await ownLink(user.id, d.linkId);
   if (!link.trustEnabled) return { error: "Turn on your trust page first, so people from the ad trust you before they chat." };
-  const { adSpend } = split(d.total);
+  const { adSpend } = split(d.total, limitsFor(user).boostFee);
   const boost = await db.boost.create({ data: { userId: user.id, linkId: link.id, total: d.total, adSpend, days: d.days, cities: d.cities, audience: d.audience, headline: d.headline, caption: d.caption } });
 
   const reference = `al_boost_${refId()}`;

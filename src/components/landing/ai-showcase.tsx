@@ -91,7 +91,7 @@ export function AiShowcase() {
   }, [paused]);
   const s = STEPS[i];
   return (
-    <div ref={box} className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-14" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div ref={box} className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-14" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="space-y-2" role="tablist" aria-label="AI features">
         {STEPS.map((x, j) => (
           <button key={x.k} role="tab" aria-selected={i === j} onClick={() => setI(j)}

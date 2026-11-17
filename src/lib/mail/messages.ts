@@ -117,13 +117,13 @@ export async function sendBanSwitch(u: MailUser, p: { on: boolean; phone: string
 }
 
 export async function sendReceipt(u: MailUser, p: { reference: string; amount: number; interval: string; until: Date | null; recurring: boolean }) {
-  return deliver(u, "receipt", p.reference, "Payment received: Knotfy Pro", {
+  return deliver(u, "receipt", p.reference, "Payment received: Knotfy", {
     preheader: `Thanks! Your Pro plan is active${p.until ? ` until ${p.until.toDateString()}` : ""}.`,
     heading: "Thanks for your payment",
     blocks: [
       { type: "big", label: "Paid", value: fmtMoney(p.amount, "NGN") },
       { type: "rows", items: [
-        { label: "Plan", value: `Pro · ${p.interval}` },
+        { label: "Plan", value: p.interval.charAt(0).toUpperCase() + p.interval.slice(1) },
         { label: "Active until", value: p.until ? p.until.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }) : "-" },
         { label: "Renews automatically", value: p.recurring ? "Yes" : "No" },
         { label: "Reference", value: p.reference, mono: true },

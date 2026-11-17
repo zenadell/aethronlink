@@ -19,7 +19,7 @@ export function Composer({ counts }: { counts: Record<string, number> }) {
   const html = useMemo(() => renderEmail({ preheader: body.slice(0, 90), heading: heading || subject || "Your heading", blocks: (body || "Your message…").split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })), cta: { label: cta || "Open my dashboard", url: "#" }, unsubscribeUrl: "#" }), [body, heading, subject, cta]);
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[1fr_520px]">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_520px]">
       <form action={action} className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
         <div>
           <p className="mb-2 text-[13px] font-medium text-ink-2">Send to</p>

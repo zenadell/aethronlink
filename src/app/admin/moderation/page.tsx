@@ -37,7 +37,7 @@ export default async function Moderation() {
         <div className="flex items-baseline justify-between px-5 pt-5 sm:px-6"><h2 className="text-[17px] font-semibold">Explore listings to review</h2><span className="text-[13px] text-muted">{pending.length} waiting</span></div>
         <ul className="mt-3 divide-y divide-line border-t border-line">
           {pending.map((l) => (
-            <li key={l.id} className="grid gap-4 px-5 py-4 sm:px-6 lg:grid-cols-[220px_1fr_auto]">
+            <li key={l.id} className="grid grid-cols-1 gap-4 px-5 py-4 sm:px-6 lg:grid-cols-[220px_1fr_auto]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/preview/${l.id}`} alt="" className="aspect-[1200/630] w-full rounded-xl object-cover shadow-[0_0_0_1px_rgba(0,0,0,.06)]" />
               <div className="min-w-0 text-[13.5px]">
@@ -56,7 +56,7 @@ export default async function Moderation() {
         </ul>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <section className="glass-card overflow-hidden rounded-[26px]">
           <h2 className="px-5 pt-5 text-[17px] font-semibold sm:px-6">Buyer reports</h2>
           <ul className="mt-3 divide-y divide-line border-t border-line">

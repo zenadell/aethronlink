@@ -61,7 +61,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
             <Link href="/signup?src=explore" className="mt-6 inline-flex rounded-full bg-brand px-5 py-3 text-[14.5px] font-semibold text-white">List my business</Link>
           </div>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((l) => (
               <li key={l.id} className="card-hover group flex flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.05),0_10px_30px_-18px_rgba(0,0,0,.25)]">
                 <Link href={`/p/${l.slug}?via=explore`} className="relative block aspect-[1200/630] overflow-hidden bg-[#eef1f4]">

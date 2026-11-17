@@ -26,7 +26,7 @@ export function DashPreview() {
         <div className="space-y-3 p-4 sm:p-5">
           <p className="text-[12px] text-muted">Good morning, Amaka</p>
           <p className="-mt-1 text-[22px] font-semibold tracking-[-0.03em]">Here&apos;s your money.</p>
-          <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_200px]">
             <div className="rounded-2xl bg-white p-4 shadow-[0_0_0_1px_rgba(0,0,0,.04)]">
               <p className="text-[11.5px] text-muted">Revenue logged · 30 days</p>
               <p className="text-[30px] font-semibold tracking-[-0.035em] tabular">₦2,474,000</p>

@@ -41,7 +41,7 @@ export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: 
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="rise">
-          <p className="flex items-center gap-1.5 text-[14px] font-medium text-violet"><Spark /> AI Studio</p>
+          <p className="flex items-center gap-1.5 text-[14px] font-medium text-violet"><Spark /> Your Knotfy Agent</p>
           <h1 className="font-display mt-1.5 text-[34px] font-semibold leading-none sm:text-[42px]">Posts that sell. Replies that close.</h1>
           <p className="mt-3 max-w-xl text-[14.5px] text-ink-2">Every caption carries the right tracked link, so you&apos;ll see exactly which one made money.</p>
         </div>
@@ -88,7 +88,7 @@ function PostTab({ channels, initialChannel, bestTime, bestChannel, onUsed }: { 
   if (!channels.length) return <div className="glass-card rounded-[26px] p-10 text-center"><p className="font-medium">Add a channel first</p><p className="mt-1 text-sm text-muted">Posts are written with a tracked link for the place you&apos;ll post them.</p><Link href="/dashboard/links" className="mt-4 inline-block text-sm font-medium text-brand">Go to links →</Link></div>;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[400px_1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[400px_1fr]">
       <form action={submit} className="glass-card h-fit space-y-5 rounded-[26px] p-5 sm:p-6">
         <div>
           <Label>Where will you post it?</Label>
@@ -156,7 +156,7 @@ function PostTab({ channels, initialChannel, bestTime, bestChannel, onUsed }: { 
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink">{v.caption}</p>
               </div>
             ))}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="glass-card rounded-[22px] p-5">
                 <div className="mb-3 flex items-center justify-between"><span className="flex items-center gap-2 text-[13px] font-medium text-ink"><ChannelIcon k="status" size={24} /> WhatsApp Status</span><CopyButton text={r.data.status} /></div>
                 <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink-2">{r.data.status}</p>
@@ -181,7 +181,7 @@ function ReplyTab({ followup, hasTrust, trustHref, onUsed }: { followup: boolean
   const submit = (fd: FormData) => { fd.set("tone", tone); start(async () => { const out = await aiReply(fd); setR(out); if (out.ok && out.left !== null) onUsed(out.left); }); };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[400px_1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[400px_1fr]">
       <form action={submit} className="glass-card h-fit space-y-5 rounded-[26px] p-5 sm:p-6">
         <div>
           <Label htmlFor="message">{followup ? "What do you want to follow up about?" : "What did the buyer ask?"}</Label>

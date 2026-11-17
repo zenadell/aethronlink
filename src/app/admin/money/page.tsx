@@ -33,7 +33,7 @@ export default async function Money() {
         <h2 className="text-[17px] font-semibold">Revenue per day · 90 days</h2>
         <div className="mt-4"><TrendChart data={o.series} field="revenue" color="#0a9f5c" format={(n) => naira(n, true)} height={200} /></div>
       </section>
-      <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.4fr]">
         <section className="glass-card rounded-[26px] p-5 sm:p-6">
           <h2 className="text-[17px] font-semibold">Active Pro by plan</h2>
           <ul className="mt-3 divide-y divide-line">

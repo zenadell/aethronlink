@@ -25,10 +25,10 @@ export default async function LinksPage() {
       {links.length === 0 ? (
         <Card className="p-10 text-center text-muted">No links yet. <Link className="font-medium text-ink underline" href="/dashboard/links/new">Create your first</Link>.</Card>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {links.map((l) => (
-            <Card key={l.id} className="flex flex-wrap items-center justify-between gap-4 p-4 transition hover:border-line-strong sm:p-5">
-              <Link href={`/dashboard/links/${l.id}`} className="flex min-w-0 flex-1 items-center gap-4">
+            <Card key={l.id} className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 transition hover:border-line-strong sm:p-5">
+              <Link href={`/dashboard/links/${l.id}`} className="flex min-w-0 flex-[1_1_220px] items-center gap-4">
                 <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-lg font-semibold text-white">{l.title.charAt(0).toUpperCase()}</div>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-medium">{l.title}

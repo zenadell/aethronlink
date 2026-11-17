@@ -43,7 +43,8 @@ model User {
 
   // Billing (Paystack)
   plan             String    @default("free") // free | seller
-  planInterval     String?   // weekly | monthly | annually
+  planInterval     String?   // monthly | annually (weekly only on old payments)
+  tier             String    @default("pro") // starter | pro | business (the paid tier)
   planExpiresAt    DateTime? // access runs until this moment (+ grace)
   autoRenew        Boolean   @default(false)
   paystackCustomer String?   @unique
@@ -226,6 +227,7 @@ model Payment {
   amount    Int      // kobo
   currency  String   @default("NGN")
   interval  String
+  tier      String   @default("pro")
   recurring Boolean
   paidAt    DateTime @default(now())
 

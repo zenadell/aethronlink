@@ -41,7 +41,7 @@ export default async function ReportPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
         <div className="panel relative overflow-hidden rounded-[26px] p-6 sm:p-7">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#c9f0dc] opacity-70 blur-[80px]" />
           <div className="relative">
@@ -79,7 +79,7 @@ export default async function ReportPage() {
       </div>
 
       {r.insights.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {insights.map((i) => (
             <div key={i.title} className={`rounded-2xl p-5 ${i.tone === "good" ? "bg-brand-soft" : i.tone === "warn" ? "bg-warn-soft" : "border border-line bg-surface"}`}>
               <p className={`font-medium ${i.tone === "good" ? "text-brand-ink" : i.tone === "warn" ? "text-warn" : "text-ink"}`}>{i.title}</p>

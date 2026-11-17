@@ -5,6 +5,7 @@ import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js"
 import { createLink, type FormState } from "@/app/dashboard/actions";
 import { Button, Input, Label, inputCls } from "./ui";
 import { CountrySelect } from "./country-select";
+import { CATEGORIES } from "@/lib/categories";
 
 const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
 
@@ -26,7 +27,38 @@ function phoneState(v: string, c: string) {
   return p?.isValid() ? { ok: true, pretty: p.formatInternational() } : { ok: false, pretty: "" };
 }
 
-export function NewLinkForm({ initialSlug = "" }: { initialSlug?: string }) {
+/** Onboarding step 1: what do you sell? Picks the Explore category and tunes the agent's writing. */
+function SellPicker({ value, onPick, onNext }: { value: string; onPick: (k: string) => void; onNext: () => void }) {
+  return (
+    <div className="mx-auto max-w-[760px]">
+      <div className="flex items-center gap-1.5"><span className="h-1.5 w-8 rounded-full bg-[#0b3d26]" /><span className="h-1.5 w-8 rounded-full bg-black/[.08]" /></div>
+      <p className="mt-2 text-[12.5px] text-muted">Step 1 of 2</p>
+      <h2 className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-ink sm:text-[40px]">What do you sell?</h2>
+      <p className="mt-2 max-w-lg text-[14.5px] text-muted">Your agent uses this to write posts and replies in the right voice, and to list you in the right place on Explore.</p>
+      <div role="radiogroup" aria-label="What you sell" className="mt-6 grid grid-cols-2 gap-2.5 rounded-[26px] bg-black/[.035] p-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        {CATEGORIES.map((c) => {
+          const on = value === c.key;
+          return (
+            <button type="button" role="radio" aria-checked={on} key={c.key} onClick={() => onPick(c.key)}
+              className={`relative flex min-h-[104px] flex-col items-start justify-between rounded-[20px] p-3.5 text-left transition active:scale-[.98] ${on ? "bg-[#0b3d26] text-white shadow-[0_14px_30px_-14px_rgba(5,60,35,.8)]" : "bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05)] hover:shadow-[0_0_0_1px_rgba(0,0,0,.14)]"}`}>
+              <span className="text-[26px] leading-none">{c.emoji}</span>
+              <span className="text-[14px] font-semibold leading-tight">{c.name}</span>
+              {on && <span className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-[#00c46a] text-[12px] font-bold text-[#06140c]">✓</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-6 flex items-center gap-3">
+        <button type="button" onClick={onNext} disabled={!value} className="h-12 rounded-full bg-[#00c46a] px-7 text-[15px] font-semibold text-[#06140c] shadow-[0_10px_24px_-12px_rgba(0,160,85,.9)] transition hover:bg-[#00b862] disabled:opacity-40">Continue</button>
+        <button type="button" onClick={onNext} className="h-12 rounded-full px-4 text-[14px] text-muted hover:text-ink">Skip for now</button>
+      </div>
+    </div>
+  );
+}
+
+export function NewLinkForm({ initialSlug = "", welcome = false }: { initialSlug?: string; welcome?: boolean }) {
+  const [step, setStep] = useState(welcome ? 1 : 2);
+  const [category, setCategory] = useState("");
   const [state, action, pending] = useActionState<FormState, FormData>(createLink, undefined);
   const f = state?.fields ?? {};
   const [title, setTitle] = useState(f.title ?? "");
@@ -42,9 +74,19 @@ export function NewLinkForm({ initialSlug = "" }: { initialSlug?: string }) {
     if (!slugTouched) setSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32));
   }, [title, slugTouched]);
 
+  if (step === 1) return <SellPicker value={category} onPick={setCategory} onNext={() => setStep(2)} />;
+
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
       <form action={action} className="space-y-6">
+        <input type="hidden" name="category" value={category || f.category || ""} />
+        {welcome && (
+          <div>
+            <div className="flex items-center gap-1.5"><span className="h-1.5 w-8 rounded-full bg-[#00c46a]" /><span className="h-1.5 w-8 rounded-full bg-[#0b3d26]" /></div>
+            <p className="mt-2 text-[12.5px] text-muted">Step 2 of 2 · <button type="button" onClick={() => setStep(1)} className="underline-offset-2 hover:text-ink hover:underline">Back</button></p>
+            <h2 className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-ink sm:text-[40px]">Claim your link</h2>
+          </div>
+        )}
         <section className="space-y-4">
           <div>
             <Label htmlFor="title">Business or brand name</Label>
@@ -61,7 +103,7 @@ export function NewLinkForm({ initialSlug = "" }: { initialSlug?: string }) {
         </section>
 
         <section className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
             <div><Label>Country</Label><CountrySelect value={country} onChange={setCountry} /></div>
             <div>
               <Label htmlFor="primaryPhone">WhatsApp number</Label>

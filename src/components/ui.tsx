@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "signal" | "danger";
 const base =
@@ -63,12 +63,14 @@ export const MARK_PATHS = {
 };
 
 export function Mark({ size = 28, tone = "green" }: { size?: number; tone?: "green" | "ink" | "white" }) {
-  const bg = tone === "green" ? "url(#knotfy-g)" : tone === "ink" ? "#0b0f0d" : "#ffffff";
+  // Unique id per instance: a gradient defined inside a hidden copy (e.g. the desktop sidebar on phones) doesn't render.
+  const gid = `knotfy-g-${useId().replace(/:/g, "")}`;
+  const bg = tone === "green" ? `url(#${gid})` : tone === "ink" ? "#0b0f0d" : "#ffffff";
   const fg = tone === "white" ? "#0b0f0d" : "#ffffff";
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 64 64" className="shrink-0" style={{ filter: tone === "green" ? "drop-shadow(0 1px 1.5px rgba(0,150,80,.35))" : undefined }}>
       <defs>
-        <linearGradient id="knotfy-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22d681" /><stop offset="1" stopColor="#00b25e" /></linearGradient>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22d681" /><stop offset="1" stopColor="#00b25e" /></linearGradient>
       </defs>
       <rect width="64" height="64" rx="18" fill={bg} />
       <path d={MARK_PATHS.stem} stroke={fg} strokeWidth="7" strokeLinecap="round" />

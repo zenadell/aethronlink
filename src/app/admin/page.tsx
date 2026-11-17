@@ -50,7 +50,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         <Kpi label="Suspended" value={String(k.suspended)} tone={k.suspended ? "#d92d20" : "#1d1d1f"} sub={<Link href="/admin/moderation" className="text-brand">Moderation →</Link>} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <section className="glass-card rounded-[26px] p-5 sm:p-6">
           <div className="flex items-baseline justify-between"><h2 className="text-[17px] font-semibold">Signups per day</h2><span className="text-[13px] text-muted">{k.signups} in {days} days</span></div>
           <div className="mt-4"><TrendChart data={o.series} field="signups" color="#0a84ff" /></div>
@@ -61,10 +61,10 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         </section>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_1fr]">
         <section className="glass-card rounded-[26px] p-5 sm:p-6">
           <div className="flex items-baseline justify-between"><h2 className="text-[17px] font-semibold">Where signups are</h2><span className="text-[13px] text-muted">{days} days</span></div>
-          <div className="mt-3 grid gap-5 md:grid-cols-[1.3fr_1fr]">
+          <div className="grid-cols-1 mt-3 grid gap-5 md:grid-cols-[1.3fr_1fr]">
             <NigeriaMap cities={o.cities} />
             <div>
               <p className="mb-2 text-[12.5px] font-medium text-muted">Top cities</p>
@@ -84,7 +84,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         </section>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1fr]">
         <section className="glass-card rounded-[26px] p-5 sm:p-6">
           <h2 className="text-[17px] font-semibold">Activation funnel</h2>
           <p className="mb-4 text-[13px] text-muted">People who signed up in the last {days} days</p>

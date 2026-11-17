@@ -7,7 +7,7 @@ import { Button, Input, Label } from "./ui";
 export function ProfileForm({ name, businessName }: { name: string; businessName: string }) {
   const [s, action, pending] = useActionState<FormState, FormData>(updateProfile, undefined);
   return (
-    <form action={action} className="mt-4 grid gap-4 sm:grid-cols-2">
+    <form action={action} className="grid-cols-1 mt-4 grid gap-4 sm:grid-cols-2">
       <div><Label htmlFor="st-n">Your name</Label><Input id="st-n" name="name" defaultValue={name} required /></div>
       <div><Label htmlFor="st-b">Business name</Label><Input id="st-b" name="businessName" defaultValue={businessName} /></div>
       <div className="flex items-center gap-3 sm:col-span-2">

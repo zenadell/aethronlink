@@ -40,7 +40,7 @@ export function SettingsForm({ link }: { link: { id: string; title: string; prim
     <form action={action} className="space-y-4">
       <input type="hidden" name="id" value={link.id} />
       <div><Label htmlFor="s-title">Business name</Label><Input id="s-title" name="title" defaultValue={link.title} required /></div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div><Label>Country</Label><CountrySelect value={c} onChange={setC} /></div>
         <div><Label htmlFor="s-p">Main number</Label><Input id="s-p" name="primaryPhone" inputMode="tel" defaultValue={link.primaryPhone} required /></div>
         <div><Label htmlFor="s-b" hint="optional">Backup number</Label><Input id="s-b" name="backupPhone" inputMode="tel" defaultValue={link.backupPhone ?? ""} /></div>
@@ -72,7 +72,7 @@ export function TrustForm({ link, url }: { link: TrustLink; url: string }) {
         <span className="relative h-6 w-11 shrink-0 rounded-full bg-black/[.08] transition peer-checked:bg-brand peer-checked:shadow-[0_0_16px_rgba(10,159,92,.6)] after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
       </label>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><Label htmlFor="t-bio" hint="280 max">About your business</Label><textarea id="t-bio" name="bio" rows={3} maxLength={280} defaultValue={link.bio} placeholder="Handmade leather bags. Every piece made to order in our Lagos studio." className={ta} /></div>
         <div><Label htmlFor="t-city">City</Label><Input id="t-city" name="city" defaultValue={link.city} placeholder="Lekki, Lagos" /></div>
         <div><Label htmlFor="t-dt">Delivery time</Label><Input id="t-dt" name="deliveryTime" defaultValue={link.deliveryTime} placeholder="1–2 days in Lagos, 3–5 days elsewhere" /></div>

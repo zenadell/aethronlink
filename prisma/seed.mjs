@@ -1,12 +1,12 @@
 // DEMO DATA ONLY: creates a clearly-labelled demo account for local development.
-// Login: demo@aethronlink.test / demo-password-123
+// Login: demo.seller@example.com / demo-password-123
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { customAlphabet } from "nanoid";
 
 const db = new PrismaClient();
 const code = customAlphabet("23456789ABCDEFGHJKMNPQRSTUVWXYZ", 4);
-const email = "demo@aethronlink.test";
+const email = "demo.seller@example.com";
 
 await db.user.deleteMany({ where: { email } });
 const user = await db.user.create({

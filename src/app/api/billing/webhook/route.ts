@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { markBoostPaid } from "@/lib/boost";
 import { activatePayment, parseMeta } from "@/lib/billing";
-import { intervalForPlan, validSignature } from "@/lib/paystack";
-import type { Interval } from "@/lib/plans";
+import { planForCode, validSignature } from "@/lib/paystack";
+import { isInterval, isTier } from "@/lib/plans";
 import { sendReminder } from "@/lib/reminders";
 
 export const dynamic = "force-dynamic";
@@ -38,11 +38,13 @@ export async function POST(req: NextRequest) {
         if (meta.kind === "boost" && meta.boostId && data.reference) { await markBoostPaid(meta.boostId, data.reference); break; }
         // First payments and every automatic renewal arrive here.
         const user = await findUser(meta, data.customer);
-        const interval = (meta.interval as Interval) || intervalForPlan(planCodeStr);
+        const fromPlan = planForCode(planCodeStr);
+        const interval = isInterval(meta.interval) ? meta.interval : fromPlan?.interval;
+        const tier = isTier(meta.tier) ? meta.tier : fromPlan?.tier ?? (user?.tier as "starter" | "pro" | "business" | undefined) ?? "pro";
         if (!user || !interval || !data.reference) break;
         await activatePayment({
           userId: user.id, reference: data.reference, amount: data.amount ?? 0, currency: data.currency ?? "NGN",
-          interval, recurring: meta.mode === "renew" || !!planCodeStr, customerCode: data.customer?.customer_code,
+          interval, tier, recurring: meta.mode === "renew" || !!planCodeStr, customerCode: data.customer?.customer_code,
         });
         break;
       }

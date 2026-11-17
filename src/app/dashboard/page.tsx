@@ -80,7 +80,7 @@ export default async function Overview() {
       </div>
 
       {/* Hero row */}
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_340px]">
         <div className="rise rise-2 glass-card relative overflow-hidden rounded-[28px] p-5 sm:p-7">
           <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#c9f0dc] opacity-70 blur-[80px]" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
@@ -101,7 +101,7 @@ export default async function Overview() {
           <div className="relative mt-6"><AreaChart data={chartData} symbol={sym} /></div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-1">
           <Card className="rise rise-3 p-5">
             <div className="flex items-center gap-5">
             <Ring value={conv} label={`${conv.toFixed(conv < 10 ? 1 : 0)}%`} />
@@ -145,7 +145,7 @@ export default async function Overview() {
       ])} />
 
       {/* Channels + live feed */}
-      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_380px]">
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between p-5 pb-4 sm:px-6">
             <div>
@@ -210,7 +210,7 @@ export default async function Overview() {
       </div>
 
       {/* Heatmap + sources */}
-      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_380px]">
         <Card className="p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>

@@ -25,7 +25,7 @@ export function CoachCard({ coach, currency, opts, sym }: { coach: Coach; curren
         <span className="rounded-full bg-white/80 px-3 py-1 text-[12px] text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]">{coach.by === "ai" ? "Picked by AI from your numbers" : "From your numbers"}</span>
       </div>
 
-      <div className="relative mt-6 grid gap-3 lg:grid-cols-3">
+      <div className="grid-cols-1 relative mt-6 grid gap-3 lg:grid-cols-3">
         {coach.moves.map((m, i) => (
           <div key={m.id} className="flex flex-col rounded-[22px] bg-white/85 p-4 shadow-[0_0_0_1px_rgba(0,0,0,.05),0_8px_24px_-16px_rgba(0,0,0,.25)] sm:p-5">
             <div className="flex items-center justify-between gap-2">
