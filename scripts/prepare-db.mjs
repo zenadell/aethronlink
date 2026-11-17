@@ -1,22 +1,31 @@
 // Runs before `next build`.
-// Local dev uses SQLite (prisma/schema.prisma). When DATABASE_URL points at Postgres
-// (Neon on Vercel), switch the provider, regenerate the client, and on Vercel push the schema.
+// Local dev uses SQLite (prisma/schema.prisma). On Vercel with Neon (or any Postgres DATABASE_URL),
+// switch the provider to PostgreSQL, regenerate the client and push the schema.
+//
+// Neon's Vercel integration provides:
+//   POSTGRES_PRISMA_URL     pooled, Prisma-ready (pgbouncer=true) → used at runtime
+//   DATABASE_URL_UNPOOLED   direct connection                      → used for schema changes
+// Manual setups can use DATABASE_URL (+ optional DIRECT_URL) instead.
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const url = process.env.DATABASE_URL ?? "";
+const env = process.env;
 const run = (cmd) => execSync(cmd, { stdio: "inherit" });
+const isPg = (v) => /^postgres(ql)?:\/\//.test(v ?? "");
 
-if (/^postgres(ql)?:\/\//.test(url)) {
+const urlVar = isPg(env.POSTGRES_PRISMA_URL) ? "POSTGRES_PRISMA_URL" : isPg(env.DATABASE_URL) ? "DATABASE_URL" : null;
+const directVar = isPg(env.DATABASE_URL_UNPOOLED) ? "DATABASE_URL_UNPOOLED" : isPg(env.DIRECT_URL) ? "DIRECT_URL" : null;
+
+if (urlVar) {
   const file = "prisma/schema.prisma";
-  let s = readFileSync(file, "utf8").replace(/provider\s*=\s*"sqlite"/, 'provider = "postgresql"');
-  // Neon: pooled URL at runtime, direct URL for schema changes.
-  if (process.env.DIRECT_URL && !s.includes("directUrl")) s = s.replace(/url\s*=\s*env\("DATABASE_URL"\)/, 'url       = env("DATABASE_URL")\n  directUrl = env("DIRECT_URL")');
+  let s = readFileSync(file, "utf8")
+    .replace(/provider\s*=\s*"sqlite"/, 'provider = "postgresql"')
+    .replace(/url\s*=\s*env\("DATABASE_URL"\)/, `url       = env("${urlVar}")${directVar ? `\n  directUrl = env("${directVar}")` : ""}`);
   writeFileSync(file, s);
-  console.log("[prepare-db] Using PostgreSQL");
+  console.log(`[prepare-db] PostgreSQL via ${urlVar}${directVar ? ` (schema changes via ${directVar})` : ""}`);
   run("npx prisma generate");
-  if (process.env.VERCEL || process.env.DB_PUSH === "1") run("npx prisma db push --skip-generate");
+  if (env.VERCEL || env.DB_PUSH === "1") run("npx prisma db push --skip-generate");
 } else {
-  console.log("[prepare-db] Using SQLite (local)");
+  console.log("[prepare-db] SQLite (local)");
   run("npx prisma generate");
 }
