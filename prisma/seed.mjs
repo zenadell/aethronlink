@@ -1,5 +1,6 @@
 // DEMO DATA ONLY: creates a clearly-labelled demo account for local development.
 // Login: demo.seller@example.com / demo-password-123
+// Fresh account (confirmed email, no link yet): new.seller@example.com / demo-password-123
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { customAlphabet } from "nanoid";
@@ -73,4 +74,9 @@ for (let d = 59; d >= 0; d--) {
   }
 }
 console.log("Seeded demo account:", email);
+
+// A brand-new seller: email confirmed, nothing set up yet (to check first-run screens).
+await db.user.deleteMany({ where: { email: "new.seller@example.com" } });
+await db.user.create({ data: { name: "Tolu New", email: "new.seller@example.com", emailVerifiedAt: new Date(), passwordHash: await bcrypt.hash("demo-password-123", 11) } });
+console.log("Seeded fresh account: new.seller@example.com");
 await db.$disconnect();

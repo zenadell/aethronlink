@@ -11,7 +11,7 @@ import { fmtMoney } from "@/lib/money";
 import { access } from "@/lib/plans";
 import { BillingBanner } from "@/components/billing-banner";
 import { Flash } from "@/components/flash";
-import { ResendVerify } from "@/components/settings-forms";
+import { FirstRunGate } from "@/components/first-run";
 import { Suspense } from "react";
 import { impersonating } from "@/lib/admin/guard";
 import { stopViewing } from "../admin/actions";
@@ -111,13 +111,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </header>
         <main className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
           <Suspense><Flash /></Suspense>
-          {!user.emailVerifiedAt && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 px-4 py-3 text-[13.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)] backdrop-blur">
-              <span>📩 Confirm your email: we sent a link to <b className="text-ink">{user.email}</b>.</span>
-              <ResendVerify compact />
-            </div>
-          )}
-          <BillingBanner user={user} />{children}
+          <BillingBanner user={user} />
+          <FirstRunGate hasLink={links.length > 0}>{children}</FirstRunGate>
         </main>
       </div>
       <TabBar />

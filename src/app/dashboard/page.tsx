@@ -10,6 +10,8 @@ import { CountUp } from "@/components/motion";
 import { IconArrow } from "@/components/icons";
 import { CardKicker } from "@/components/dash/tint-icon";
 import { CoachCard } from "@/components/dash/coach-card";
+import { FirstRun } from "@/components/first-run";
+import { access } from "@/lib/plans";
 import { getCoach } from "@/lib/coach";
 
 export const metadata = { title: "Overview · Knotfy" };
@@ -39,21 +41,7 @@ export default async function Overview() {
   const cur = user.currency;
   const sym = fmtMoney(0, cur).replace(/[\d.,\s]/g, "");
 
-  if (links.length === 0) {
-    return (
-      <div className="relative mx-auto max-w-xl py-20 text-center">
-        <div className="relative mx-auto mb-8 grid h-20 w-20 place-items-center">
-          <span className="ping-soft absolute inset-0 rounded-3xl border border-brand/50" />
-          <div className="grid h-full w-full place-items-center rounded-3xl bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-white shadow-[0_20px_40px_-16px_rgba(10,159,92,.6)]">
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-          </div>
-        </div>
-        <h1 className="font-display text-[40px] font-semibold leading-tight"><span className="text-gradient">Claim your first link</span></h1>
-        <p className="mt-4 text-ink-2">One minute. You&apos;ll get a link and QR code that open your WhatsApp and tell you where every buyer came from.</p>
-        <LinkButton href="/dashboard/links/new" variant="signal" size="lg" className="mt-9">Create my link <IconArrow /></LinkButton>
-      </div>
-    );
-  }
+  if (links.length === 0) return <FirstRun name={user.name.split(" ")[0]} />;
 
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
   const perChat = totals.handoffs ? totals.revenue / totals.handoffs : 0;
@@ -73,9 +61,16 @@ export default async function Overview() {
           <p className="text-[14px] text-muted">{greeting()}, {user.name.split(" ")[0]}</p>
           <h1 className="font-display mt-1.5 text-[34px] font-semibold leading-none sm:text-[42px]"><span className="text-gradient">Here&apos;s your money.</span></h1>
         </div>
-        <div className="rise rise-2 flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
-          <span className="relative flex h-1.5 w-1.5"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-1.5 w-1.5 rounded-full bg-brand" /></span>
-          Live · last 30 days
+        <div className="rise rise-2 flex flex-wrap items-center gap-2">
+          {(() => { const a = access(user); return a.state === "trial" ? (
+            <Link href="/dashboard/billing" className="flex items-center gap-1.5 rounded-full bg-[#effaf4] px-3.5 py-1.5 text-[12.5px] font-medium text-[#05663a] shadow-[inset_0_0_0_1px_rgba(0,178,94,.2)] transition hover:bg-[#e3f6ec]">
+              Free trial · {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left <span aria-hidden>→</span>
+            </Link>
+          ) : null; })()}
+          <div className="flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
+            <span className="relative flex h-1.5 w-1.5"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-1.5 w-1.5 rounded-full bg-brand" /></span>
+            Live · last 30 days
+          </div>
         </div>
       </div>
 

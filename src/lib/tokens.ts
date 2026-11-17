@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 
 /** Short-lived signed tokens for email links (verify, reset password, unsubscribe). */
-type Purpose = "verify" | "reset" | "unsub";
+type Purpose = "verify" | "reset" | "unsub" | "pending";
 const key = () => new TextEncoder().encode(`${process.env.AUTH_SECRET ?? "dev-insecure-secret"}:email`);
 
 /** A fingerprint of the current password hash, so a reset link stops working once it's used. */

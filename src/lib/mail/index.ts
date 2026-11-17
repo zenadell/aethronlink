@@ -7,13 +7,15 @@ import { renderEmail, type EmailContent } from "./template";
 
 export type MailUser = { id: string; email: string; name: string; emailTips: boolean };
 export const appUrl = () => process.env.NEXT_PUBLIC_APP_URL ?? "";
+/** The founder who signs welcome and onboarding emails. */
+export const founder = () => ({ name: process.env.FOUNDER_NAME || "Ezinna", title: process.env.FOUNDER_TITLE || "Founder, Knotfy" });
 
 /**
  * Sends one email at most once per (user, kind, key). The log row is claimed first, so two
  * requests racing can't both send. If the provider fails, the claim is released for a retry.
  * `tips: true` marks optional emails that respect the user's unsubscribe choice.
  */
-export async function deliver(user: MailUser, kind: string, key: string, subject: string, content: EmailContent, opts: { tips?: boolean } = {}) {
+export async function deliver(user: MailUser, kind: string, key: string, subject: string, content: EmailContent, opts: { tips?: boolean; fromName?: string } = {}) {
   if (opts.tips && !user.emailTips) return { skipped: "unsubscribed" as const };
   let logId: string;
   try {
@@ -28,7 +30,7 @@ export async function deliver(user: MailUser, kind: string, key: string, subject
     content = { ...content, unsubscribeUrl: unsub };
     headers = { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
   }
-  const res = await sendEmail({ to: user.email, subject, html: renderEmail(content), headers });
+  const res = await sendEmail({ to: user.email, subject, html: renderEmail(content), headers, fromName: opts.fromName });
   if (!res.ok) await db.emailLog.delete({ where: { id: logId } }).catch(() => {});
   return { sent: res.ok };
 }

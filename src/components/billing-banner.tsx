@@ -20,23 +20,25 @@ export function BillingBanner({ user }: { user: U }) {
   } else if (a.state === "pro" && !user.autoRenew && a.daysLeft <= 3) {
     tone = "warn"; cta = "Renew";
     text = <><b>Pro ends {a.daysLeft <= 1 ? "tomorrow" : `in ${a.daysLeft} days`}</b>{a.endsAt ? ` (${fmt(a.endsAt)})` : ""}. No automatic charge is set up.</>;
-  } else if (a.state === "trial") {
-    tone = a.daysLeft <= 2 ? "warn" : "brand"; cta = "Choose a plan";
-    text = <><b>Free trial: {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left.</b> Everything is on. Pay any time; you won&apos;t lose your remaining trial days.</>;
-  } else if (a.state === "new") {
-    tone = "brand"; cta = "Create my link";
-    text = <><b>Your 7-day free trial starts with your first link.</b> No card needed.</>;
-    return <Bar tone={tone} text={text} cta={cta} href="/dashboard/links/new" />;
+  } else if (a.state === "trial" && a.daysLeft <= 2) {
+    // Calm trial days are shown on the overview; the banner only appears when it's ending.
+    tone = "warn"; cta = "Choose a plan";
+    text = <><b>Your free trial ends {a.daysLeft <= 1 ? "tomorrow" : `in ${a.daysLeft} days`}.</b> Pick a plan to keep your links on. Your remaining days aren&apos;t lost.</>;
   } else return null;
   return <Bar tone={tone} text={text} cta={cta} href="/dashboard/billing" />;
 }
 
 function Bar({ tone, text, cta, href }: { tone: "danger" | "warn" | "neutral" | "brand"; text: React.ReactNode; cta: string; href: string }) {
-  const cls = { danger: "border-danger/25 bg-danger-soft text-danger", warn: "border-warn/25 bg-warn-soft text-warn", neutral: "border-line bg-surface text-ink-2", brand: "border-brand/15 bg-brand-soft text-brand-ink" }[tone];
+  const t = {
+    danger: { box: "bg-[#fff1f0] text-[#9f1d14] shadow-[inset_0_0_0_1px_rgba(217,45,32,.18)]", dot: "bg-[#e5484d]", btn: "bg-[#d92d20] text-white hover:bg-[#b42318]" },
+    warn: { box: "bg-[#fff8eb] text-[#7a4b00] shadow-[inset_0_0_0_1px_rgba(214,140,0,.22)]", dot: "bg-[#f5a524]", btn: "bg-ink text-white hover:bg-black" },
+    neutral: { box: "bg-white text-ink-2 shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]", dot: "bg-muted", btn: "bg-ink text-white hover:bg-black" },
+    brand: { box: "bg-[#effaf4] text-[#05663a] shadow-[inset_0_0_0_1px_rgba(0,178,94,.2)]", dot: "bg-[#00c46a]", btn: "bg-[#00c46a] text-[#06140c] hover:bg-[#00b862]" },
+  }[tone];
   return (
-    <div className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${cls}`} role="status">
-      <p>{text}</p>
-      <Link href={href} className="shrink-0 font-semibold underline underline-offset-4">{cta} →</Link>
+    <div className={`mb-6 flex flex-col gap-3 rounded-[20px] px-4 py-3.5 text-[14px] leading-snug sm:flex-row sm:items-center sm:justify-between ${t.box}`} role="status">
+      <p className="flex items-start gap-2.5"><span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${t.dot}`} /><span>{text}</span></p>
+      <Link href={href} className={`inline-flex h-9 shrink-0 items-center justify-center self-start whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold transition sm:self-auto ${t.btn}`}>{cta}</Link>
     </div>
   );
 }

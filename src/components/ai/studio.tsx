@@ -45,7 +45,7 @@ export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: 
           <h1 className="font-display mt-1.5 text-[34px] font-semibold leading-none sm:text-[42px]">Posts that sell. Replies that close.</h1>
           <p className="mt-3 max-w-xl text-[14.5px] text-ink-2">Every caption carries the right tracked link, so you&apos;ll see exactly which one made money.</p>
         </div>
-        {p.quota.on && <div className="rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]"><span className="tabular text-ink">{left}</span> of {p.quota.limit} AI actions left this month</div>}
+        {p.quota.on && p.quota.limit > 0 && <div className="rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]"><span className="tabular text-ink">{left}</span> of {p.quota.limit} AI actions left this month</div>}
       </div>
 
       <div className="lg inline-flex rounded-full p-1">
@@ -96,7 +96,7 @@ function PostTab({ channels, initialChannel, bestTime, bestChannel, onUsed }: { 
             {channels.slice(0, 8).map((c) => (
               <button type="button" key={c.value} onClick={() => setChannel(c.value)}
                 className={`flex items-center gap-2.5 rounded-2xl p-2.5 text-left text-[13px] transition ${channel === c.value ? "bg-white font-medium text-ink shadow-[0_0_0_1.5px_var(--brand),0_4px_14px_-6px_rgba(10,159,92,.4)]" : "bg-white/60 text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)] hover:bg-white"}`}>
-                <ChannelIcon k={c.key} size={28} /><span className="truncate">{c.label}</span>
+                <ChannelIcon k={c.key} size={28} /><span className="line-clamp-2 min-w-0 leading-tight">{c.label}</span>
               </button>
             ))}
           </div>

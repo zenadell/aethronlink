@@ -27,7 +27,7 @@ if (urlVar) {
   if (env.VERCEL || env.DB_PUSH === "1") {
     // Neon's free tier sleeps when idle; the first connection can fail while it wakes. Retry a few times.
     for (let i = 1; ; i++) {
-      try { run("npx prisma db push --skip-generate"); break; }
+      try { run("npx prisma db push --skip-generate"); run("node scripts/data-fixes.mjs"); break; }
       catch (e) {
         if (i >= 4) throw e;
         console.log(`[prepare-db] db push failed (attempt ${i}), retrying in ${i * 5}s…`);

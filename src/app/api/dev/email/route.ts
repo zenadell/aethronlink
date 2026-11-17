@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderEmail, type EmailContent } from "@/lib/mail/template";
 import { BRAND_HOST } from "@/lib/brand";
+import { welcomeContent } from "@/lib/mail/messages";
 
 /** Local-only gallery of email designs: /api/dev/email?kind=welcome. Disabled in production. */
 const SAMPLES: Record<string, EmailContent> = {
@@ -33,6 +34,7 @@ const SAMPLES: Record<string, EmailContent> = {
 
 export function GET(req: NextRequest) {
   if (process.env.NODE_ENV === "production") return new NextResponse("Not found", { status: 404 });
-  const c = SAMPLES[req.nextUrl.searchParams.get("kind") ?? "welcome"] ?? SAMPLES.welcome;
+  const kind = req.nextUrl.searchParams.get("kind") ?? "welcome";
+  const c = kind === "welcome" ? welcomeContent("Amaka Obi") : SAMPLES[kind] ?? SAMPLES.receipt;
   return new NextResponse(renderEmail({ ...c, unsubscribeUrl: req.nextUrl.searchParams.get("tips") ? "#" : undefined }), { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }

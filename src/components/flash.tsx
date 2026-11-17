@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const MSG: Record<string, [string, "ok" | "warn"]> = {
-  "verified=1": ["Email confirmed. Thanks!", "ok"],
+  "verified=1": ["Email confirmed. You're all set.", "ok"],
   "verified=expired": ["That confirmation link expired. Send a new one from Settings.", "warn"],
   "reset=1": ["Password changed. You're signed in.", "ok"],
 };

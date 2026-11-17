@@ -13,7 +13,7 @@ function Toggle({ what, on, title, body, locked }: { what: string; on: boolean; 
   return (
     <form action={setEmailPref} className="flex items-center justify-between gap-4 py-4">
       <input type="hidden" name="what" value={what} /><input type="hidden" name="on" value={on ? "0" : "1"} />
-      <div><p className="text-[14.5px] font-medium text-ink">{title}</p><p className="mt-0.5 text-[13px] text-muted">{locked ?? body}</p></div>
+      <div className="min-w-0"><p className="text-[14.5px] font-medium text-ink">{title}</p><p className="mt-0.5 text-[13px] leading-snug text-muted">{locked ?? body}</p></div>
       <button aria-label={`${on ? "Turn off" : "Turn on"} ${title}`} className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-brand" : "bg-black/15"}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
       </button>
@@ -36,17 +36,17 @@ export default async function SettingsPage() {
       <Card className="p-5 sm:p-6">
         <h2 className="text-[17px] font-semibold">Sign-in</h2>
         <div className="mt-3 divide-y divide-line">
-          <div className="flex items-center justify-between gap-4 py-3.5">
+          <div className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div><p className="text-[14.5px] font-medium">Email</p><p className="text-[13px] text-muted">{user.email}</p></div>
-            {user.emailVerifiedAt ? <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-medium text-brand-ink">Confirmed</span> : <ResendVerify />}
+            {user.emailVerifiedAt ? <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-medium text-brand-ink">✓ Confirmed</span> : <ResendVerify />}
           </div>
-          <div className="flex items-center justify-between gap-4 py-3.5">
+          <div className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div><p className="text-[14.5px] font-medium">Google</p><p className="text-[13px] text-muted">{user.googleId ? "Connected. You can sign in with Google." : "Sign in with Google using this same email to connect it."}</p></div>
-            {user.googleId ? <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-medium text-brand-ink">Connected</span> : googleEnabled() ? <div className="w-44"><GoogleButton label="Connect" className="!h-9 !text-[13px]" /></div> : null}
+            {user.googleId ? <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-medium text-brand-ink">Connected</span> : googleEnabled() ? <div className="w-full sm:w-44"><GoogleButton label="Connect Google" className="!h-10 !text-[13.5px]" /></div> : null}
           </div>
-          <div className="flex items-center justify-between gap-4 py-3.5">
+          <div className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div><p className="text-[14.5px] font-medium">Password</p><p className="text-[13px] text-muted">{user.passwordHash ? "Set. Change it with a reset link sent to your email." : "Not set. You sign in with Google."}</p></div>
-            <Link href="/forgot" className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)]">{user.passwordHash ? "Change" : "Add a password"}</Link>
+            <Link href="/forgot" className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 text-[13px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.2)]">{user.passwordHash ? "Change" : "Add a password"}</Link>
           </div>
         </div>
       </Card>

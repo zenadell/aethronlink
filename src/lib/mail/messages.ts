@@ -1,40 +1,127 @@
 import "server-only";
 import { db } from "../db";
 import { fmtMoney } from "../money";
+import { access } from "../plans";
 import { signToken, pwFingerprint } from "../tokens";
-import { appUrl, deliver, type MailUser } from "./index";
-import { esc } from "./template";
+import { appUrl, deliver, founder, type MailUser } from "./index";
+import { esc, type EmailContent } from "./template";
 
 const first = (name: string) => esc(name.split(" ")[0] || "there");
 const host = () => appUrl().replace(/^https?:\/\//, "");
 
 /* ── Account ── */
 
-export async function sendVerifyEmail(u: MailUser) {
-  const t = await signToken("verify", u.id, { email: u.email }, "3d");
-  return deliver(u, "verify_email", String(Date.now()), "Confirm your email for Knotfy", {
-    preheader: "One tap to confirm it's you.",
-    heading: "Confirm your email",
-    blocks: [{ type: "p", html: `Hi ${first(u.name)}, tap the button to confirm this is your email. It keeps your account safe and lets you reset your password if you ever forget it.` }],
+export async function sendVerifyEmail(u: MailUser, claim = "") {
+  const t = await signToken("verify", u.id, { email: u.email, ...(claim ? { claim } : {}) }, "3d");
+  return deliver(u, "verify_email", String(Date.now()), "Confirm your email to open your Knotfy account", {
+    preheader: "One tap and your account is ready.",
+    heading: "One tap to open your account",
+    blocks: [
+      { type: "p", html: `Hi ${first(u.name)}, welcome to Knotfy. Tap the button below to confirm this is your email, and your account opens straight away.` },
+      { type: "note", html: "Confirming keeps your account safe and makes sure receipts, password resets and your Monday money report reach you." },
+    ],
     cta: { label: "Confirm my email", url: `${appUrl()}/api/auth/verify?t=${t}` },
-    footnote: "This link works for 3 days. Didn't sign up? You can ignore this email.",
+    footnote: "This link works for 3 days. Didn't sign up for Knotfy? You can safely ignore this email.",
   });
 }
 
+/** Sent once the email is confirmed: a personal note from the founder, like the best SaaS welcomes. */
 export async function sendWelcome(u: MailUser) {
-  return deliver(u, "welcome", "once", "Welcome to Knotfy 👋", {
-    preheader: "Three steps to your first tracked sale.",
-    heading: `Welcome, ${u.name.split(" ")[0] || "there"}`,
+  const f = founder();
+  return deliver(u, "welcome", "once", `Welcome to Knotfy, ${u.name.split(" ")[0] || "there"}`, welcomeContent(u.name), { fromName: `${f.name} from Knotfy` });
+}
+
+export function welcomeContent(name: string): EmailContent {
+  const f = founder();
+  const u = { name };
+  return {
+    preheader: `A quick hello from ${f.name}, and what Knotfy does for your business.`,
+    heading: "",
     blocks: [
-      { type: "p", html: "You're set up. Here's how sellers get their first tracked sale in a day:" },
-      { type: "steps", items: [
-        { title: "Claim your link", body: `Your own <b>${esc(host())}/yourname</b> that opens your WhatsApp.` },
-        { title: "Use a different link in each place", body: "One in your Instagram bio, one on your Status, one on your flyer. Each chat arrives tagged." },
-        { title: "Log the sale", body: "Paste the payment alert or a screenshot. AI fills it in, and you see which post earned it." },
+      { type: "p", html: `Hi ${first(u.name)},` },
+      { type: "p", html: `My name is ${esc(f.name)}, and I'm the founder of Knotfy. Thank you for signing up. I'm really glad you're here.` },
+      { type: "p", html: "I started Knotfy for one simple reason. People who sell on WhatsApp post everywhere: Instagram, TikTok, their Status, flyers. Chats come in, money comes in, but nobody can tell which post actually brought the sale. So you keep guessing what to post next." },
+      { type: "p", html: "Knotfy fixes that. Here's what you now have:" },
+      { type: "list", items: [
+        { title: "Your own link.", body: `<b>${esc(host())}/yourname</b> opens your WhatsApp straight away, even from inside Instagram and TikTok.` },
+        { title: "A link for every place you post.", body: "Every chat arrives with a small ref code, so you know if it came from your bio, your Status or an ad." },
+        { title: "Your Knotfy Agent.", body: "It logs sales from a payment screenshot, writes posts and replies in your voice, and finds old customers worth messaging." },
+        { title: "A Monday money report.", body: "Which channel made you money last week, and what to post more of." },
+        { title: "Ban protection.", body: "If WhatsApp ever bans your number, one tap moves every link and printed QR code to your backup line." },
+      ] },
+      { type: "p", html: "Your <b>7-day free trial of Pro</b> starts when you create your first link. No card needed." },
+      { type: "p", html: "Over the next few days I'll send you a few short emails with what works best for sellers getting their first tracked sale. And if you ever need anything, just reply to this email. It comes straight to me." },
+    ],
+    cta: { label: "Claim my link", url: `${appUrl()}/dashboard/links/new` },
+    signoff: f,
+  };
+}
+
+/* ── Onboarding series: three short tips from the founder (days 1, 3 and 5). Optional; respect unsubscribe. ── */
+const TIPS = [
+  {
+    kind: "tip_1", day: 1, subject: "The one habit that shows which post made you money",
+    preheader: "A different link in every place you post.",
+    blocks: (name: string, slug: string) => [
+      { type: "p" as const, html: `Hi ${name},` },
+      { type: "p" as const, html: "The sellers who get the most out of Knotfy do one simple thing: they never share the same link everywhere." },
+      { type: "steps" as const, items: [
+        { title: "Instagram bio", body: `Put <b>${esc(host())}/${esc(slug)}/ig</b> in your bio.` },
+        { title: "WhatsApp Status", body: `Post a product photo with <b>${esc(host())}/${esc(slug)}/status</b> in the caption.` },
+        { title: "Add a preview photo", body: "So your link shows your product instead of plain text when it's shared." },
+      ] },
+      { type: "p" as const, html: "That's it. Every chat now tells you where it came from, and the money adds up by channel on your dashboard." },
+    ],
+    cta: { label: "Open my links", path: "/dashboard/links" },
+  },
+  {
+    kind: "tip_2", day: 3, subject: "Let your agent do the busywork",
+    preheader: "Log a sale from a screenshot in five seconds.",
+    blocks: (name: string) => [
+      { type: "p" as const, html: `Hi ${name},` },
+      { type: "p" as const, html: "Quick one today. Your Knotfy Agent is there to save you time, so here are three things to hand over:" },
+      { type: "list" as const, items: [
+        { title: "Logging sales.", body: "When a buyer pays, drop the bank alert or screenshot into <b>Log a sale</b>. It reads the amount, the buyer and the ref for you." },
+        { title: "Writing posts.", body: "Tell it what you're selling and it writes the caption, with the right tracked link already inside." },
+        { title: "Answering buyers.", body: "Paste a tricky message (“last price?”, “is it original?”) and get a friendly reply that closes." },
       ] },
     ],
-    cta: { label: "Open my dashboard", url: `${appUrl()}/dashboard` },
-  });
+    cta: { label: "Open my agent", path: "/dashboard/studio" },
+  },
+  {
+    kind: "tip_3", day: 5, subject: "If WhatsApp bans your number tomorrow",
+    preheader: "Two minutes now saves every link you've shared.",
+    blocks: (name: string, _slug: string, trial: boolean) => [
+      { type: "p" as const, html: `Hi ${name},` },
+      { type: "p" as const, html: "Bans happen to good sellers too, and when they do, every link in every bio and flyer points to a dead number." },
+      { type: "p" as const, html: "Add a <b>backup number</b> on your link today. If anything ever happens, one tap moves every link, bio and printed QR code to the backup. Buyers never notice." },
+      ...(trial ? [{ type: "note" as const, html: "Your free trial ends soon. Plans start at ₦3,000 a month, and one extra sale usually covers it." }] : []),
+    ],
+    cta: { label: "Add a backup number", path: "/dashboard/links" },
+  },
+];
+
+async function runOnboardingTips(now: number) {
+  const H = 36e5;
+  let sent = 0;
+  for (const tip of TIPS) {
+    const users = await db.user.findMany({
+      where: { emailTips: true, emailVerifiedAt: { lte: new Date(now - tip.day * 24 * H), gte: new Date(now - (tip.day + 3) * 24 * H) } },
+      select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, links: { select: { slug: true }, take: 1 } }, take: 500,
+    });
+    for (const u of users) {
+      if (tip.kind === "tip_1" && !u.links.length) continue; // they get the "claim your link" nudge instead
+      const f = founder();
+      const r = await deliver(u, tip.kind, "once", tip.subject, {
+        preheader: tip.preheader, heading: "",
+        blocks: tip.blocks(first(u.name), u.links[0]?.slug ?? "yourname", access(u).state === "trial"),
+        cta: { label: tip.cta.label, url: `${appUrl()}${tip.cta.path}` },
+        signoff: f,
+      }, { tips: true, fromName: `${f.name} from Knotfy` });
+      if ("sent" in r && r.sent) sent++;
+    }
+  }
+  return sent;
 }
 
 export async function sendPasswordReset(u: MailUser & { passwordHash: string | null }) {
@@ -164,10 +251,11 @@ export async function sendLinksPaused(u: MailUser & { trialEndsAt: Date | null }
 
 export async function runLifecycle() {
   const now = Date.now(), H = 36e5;
-  const out = { noLink: 0, noChats: 0, noSales: 0 };
+  const out = { noLink: 0, noChats: 0, noSales: 0, tips: 0 };
+  out.tips = await runOnboardingTips(now);
   const sel = { id: true, email: true, name: true, emailTips: true } as const;
 
-  const noLink = await db.user.findMany({ where: { emailTips: true, createdAt: { lte: new Date(now - 24 * H), gte: new Date(now - 7 * 24 * H) }, links: { none: {} } }, select: sel, take: 500 });
+  const noLink = await db.user.findMany({ where: { emailTips: true, emailVerifiedAt: { not: null }, createdAt: { lte: new Date(now - 24 * H), gte: new Date(now - 7 * 24 * H) }, links: { none: {} } }, select: sel, take: 500 });
   for (const u of noLink) {
     const r = await deliver(u, "nudge_no_link", "once", "Your WhatsApp link is one minute away", {
       preheader: "Claim it before someone else takes your name.",

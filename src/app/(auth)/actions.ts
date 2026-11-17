@@ -3,11 +3,11 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { clearPending, createSession, destroySession, pendingUser, setPending } from "@/lib/auth";
 import { pwFingerprint, readToken } from "@/lib/tokens";
 import { sentRecently } from "@/lib/mail";
 import { signupAttribution } from "@/lib/attribution";
-import { sendPasswordChanged, sendPasswordReset, sendVerifyEmail, sendWelcome } from "@/lib/mail/messages";
+import { sendPasswordChanged, sendPasswordReset, sendVerifyEmail } from "@/lib/mail/messages";
 
 export type AuthState = { error?: string; ok?: string; email?: string; name?: string } | undefined;
 
@@ -25,10 +25,11 @@ export async function signup(_: AuthState, fd: FormData): Promise<AuthState> {
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { error: existing.googleId && !existing.passwordHash ? "This email signs in with Google. Use “Continue with Google”." : "An account with that email exists. Sign in instead.", email, name };
   const user = await db.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 11), ...(await signupAttribution()) } });
-  await createSession(user.id);
-  await Promise.all([sendVerifyEmail(user), sendWelcome(user)]).catch(() => {});
   const claim = String(fd.get("claim") ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
-  redirect(`/dashboard/links/new?welcome=1${claim ? `&slug=${claim}` : ""}`);
+  // No session yet: the account opens when they tap the link in their email.
+  await setPending(user.id);
+  await sendVerifyEmail(user, claim).catch(() => {});
+  redirect("/verify");
 }
 
 export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
@@ -38,6 +39,11 @@ export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
   if (user && !user.passwordHash) return { error: "This account uses Google. Tap “Continue with Google”, or reset your password to add one.", email };
   if (!user || !(await bcrypt.compare(password, user.passwordHash!))) return { error: "Email or password is incorrect", email };
   if (user.suspendedAt) return { error: "This account is suspended. Reply to any Knotfy email to talk to us.", email };
+  if (!user.emailVerifiedAt) {
+    await setPending(user.id);
+    if (!(await sentRecently(user.id, "verify_email", 10 * 60))) await sendVerifyEmail(user).catch(() => {});
+    redirect("/verify");
+  }
   await createSession(user.id);
   redirect("/dashboard");
 }
@@ -70,9 +76,28 @@ export async function resetPassword(_: AuthState, fd: FormData): Promise<AuthSta
 }
 
 export async function resendVerification(): Promise<AuthState> {
-  const user = await requireUser();
+  const user = await pendingUser();
+  if (!user) return { error: "Your session ended. Sign in again and we'll send a fresh link." };
   if (user.emailVerifiedAt) return { ok: "Your email is already confirmed." };
-  if (await sentRecently(user.id, "verify_email", 60)) return { error: "We just sent one. Give it a minute, and check spam." };
+  if (await sentRecently(user.id, "verify_email", 60)) return { error: "We just sent one. Give it a minute, and check spam or Promotions." };
   await sendVerifyEmail(user);
-  return { ok: `Sent to ${user.email}.` };
+  return { ok: `Sent a new link to ${user.email}.` };
+}
+
+/** "I've confirmed it": continue on this device once the email is confirmed (e.g. they tapped the link on their phone). */
+export async function continueAfterVerify(): Promise<AuthState> {
+  const user = await pendingUser();
+  if (!user) redirect("/login");
+  const fresh = await db.user.findUnique({ where: { id: user.id } });
+  if (!fresh?.emailVerifiedAt) return { error: "Not confirmed yet. Tap the button in the email we sent, then try again." };
+  await createSession(fresh.id);
+  await clearPending();
+  redirect((await db.link.count({ where: { userId: fresh.id } })) ? "/dashboard" : "/dashboard/links/new?welcome=1");
+}
+
+/** Wrong email: forget the pending sign-up on this device and start again. */
+export async function restartSignup() {
+  await clearPending();
+  await destroySession();
+  redirect("/signup");
 }

@@ -3,7 +3,7 @@ import { jwtVerify } from "jose";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { finishGoogle } from "@/lib/google";
-import { sendWelcome } from "@/lib/mail/messages";
+import { sendWelcome, sendVerifyEmail } from "@/lib/mail/messages";
 import { signupAttribution } from "@/lib/attribution";
 
 const key = () => new TextEncoder().encode(`${process.env.AUTH_SECRET ?? "dev-insecure-secret"}:oauth`);
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   if (user.suspendedAt) return fail(req, "suspended");
   await createSession(user.id);
-  if (isNew) await sendWelcome(user).catch(() => {});
+  if (isNew) await (user.emailVerifiedAt ? sendWelcome(user) : sendVerifyEmail(user, saved.claim ?? "")).catch(() => {});
   const to = isNew ? `/dashboard/links/new?welcome=1${saved.claim ? `&slug=${saved.claim}` : ""}` : "/dashboard";
   const res = NextResponse.redirect(new URL(to, req.url));
   res.cookies.delete({ name: "al_oauth", path: "/api/auth/google" });

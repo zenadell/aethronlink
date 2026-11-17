@@ -42,8 +42,36 @@ export async function requireUser() {
   if (!id) redirect("/login");
   const user = await db.user.findUnique({ where: { id } });
   if (!user) redirect("/login");
-  if (user.suspendedAt && !(await cookies()).get("al_admin")) redirect("/login?error=suspended");
+  const viewing = !!(await cookies()).get("al_admin");
+  if (user.suspendedAt && !viewing) redirect("/login?error=suspended");
+  // The account opens only after the email is confirmed (admins viewing as a user skip this).
+  if (!user.emailVerifiedAt && !viewing) redirect("/verify");
   return user;
+}
+
+/* ── Waiting for email confirmation: a short-lived cookie that remembers who just signed up or in. ── */
+const PENDING = "al_pending";
+const pendingKey = () => new TextEncoder().encode(`${process.env.AUTH_SECRET ?? "dev-insecure-secret"}:pending`);
+
+export async function setPending(userId: string) {
+  const token = await new SignJWT({ sub: userId }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("2d").sign(pendingKey());
+  (await cookies()).set(PENDING, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 48 });
+}
+
+export async function clearPending() {
+  (await cookies()).delete(PENDING);
+}
+
+/** Who is waiting on the "check your email" screen: the pending cookie, or a signed-in but unconfirmed user. */
+export async function pendingUser() {
+  const jar = await cookies();
+  let id: string | null = null;
+  const t = jar.get(PENDING)?.value;
+  if (t) {
+    try { const { payload } = await jwtVerify(t, pendingKey()); id = typeof payload.sub === "string" ? payload.sub : null; } catch {}
+  }
+  id ??= await getUserId();
+  return id ? db.user.findUnique({ where: { id } }) : null;
 }
 
 /** Admin "view as user": keep the admin's own session aside and sign in as the target. */
