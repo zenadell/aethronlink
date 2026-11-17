@@ -37,7 +37,7 @@ export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
   const user = await db.user.findUnique({ where: { email } });
   if (user && !user.passwordHash) return { error: "This account uses Google. Tap “Continue with Google”, or reset your password to add one.", email };
   if (!user || !(await bcrypt.compare(password, user.passwordHash!))) return { error: "Email or password is incorrect", email };
-  if (user.suspendedAt) return { error: "This account is suspended. Reply to any AethronLink email to talk to us.", email };
+  if (user.suspendedAt) return { error: "This account is suspended. Reply to any Knotfy email to talk to us.", email };
   await createSession(user.id);
   redirect("/dashboard");
 }

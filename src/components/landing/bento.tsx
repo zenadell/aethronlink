@@ -40,7 +40,7 @@ export function AppOpenDemo() {
     <div className="grid grid-cols-2 gap-3">
       {[
         { label: "Plain wa.me", ok: false },
-        { label: "AethronLink", ok: true },
+        { label: "Knotfy", ok: true },
       ].map((c) => (
         <div key={c.label} className={`relative overflow-hidden rounded-2xl border p-3 ${c.ok ? "border-transparent bg-white shadow-[0_10px_30px_-14px_rgba(10,159,92,.4)]" : "border-transparent bg-white/70"}`}>
           <p className="text-[12px] font-medium text-muted">{c.label}</p>

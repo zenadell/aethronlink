@@ -13,6 +13,7 @@ import { TRIAL_DAYS, access, limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
 import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
 import { formatPhone } from "@/lib/phone";
+import { BRAND_HOST } from "@/lib/brand";
 
 export type FormState = { error?: string; ok?: string; upgrade?: boolean; fields?: Record<string, string> } | undefined;
 
@@ -51,7 +52,7 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     if (!backup) return { error: "The backup number doesn't look valid", fields: raw };
     if (backup === primary) return { error: "Backup number must be different from your main number", fields: raw };
   }
-  if (await db.link.findUnique({ where: { slug } })) return { error: `aethronlink.com/${slug} is already taken`, fields: raw };
+  if (await db.link.findUnique({ where: { slug } })) return { error: `${BRAND_HOST}/${slug} is already taken`, fields: raw };
 
   // First link starts the 7-day trial, once per WhatsApp number (a new email doesn't get a new trial).
   let trialBlocked = false;

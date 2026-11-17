@@ -15,7 +15,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
     <div className="min-h-dvh bg-[#f5f5f7]">
       <header className="sticky top-0 z-30 border-b border-black/[.05] bg-white/70 backdrop-blur-2xl">
         <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-5">
-          <Link href="/" aria-label="AethronLink home"><Logo /></Link>
+          <Link href="/" aria-label="Knotfy home"><Logo /></Link>
           <Link href="/signup?src=explore" className="rounded-full bg-ink px-4 py-2 text-[13.5px] font-medium text-white">List your business</Link>
         </div>
       </header>
@@ -26,7 +26,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
           <span className="right-[-6%] top-[-10%] h-[380px] w-[480px] bg-[#d6e6ff]" />
         </div>
         <div className="relative mx-auto max-w-[1180px] px-5">
-          <p className="text-[15px] font-semibold text-brand">AethronLink Explore</p>
+          <p className="text-[15px] font-semibold text-brand">Knotfy Explore</p>
           <h1 className="mt-2 max-w-3xl text-[38px] font-semibold leading-[1.04] tracking-[-0.045em] text-ink sm:text-[56px]">{heading}</h1>
           <p className="mt-3 max-w-xl text-[17px] text-muted">Real businesses with their delivery, payment and refund terms up front. Chat straight on WhatsApp.</p>
           <form action={base} className="mt-7 flex max-w-xl items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-[0_0_0_1px_rgba(0,0,0,.08),0_14px_40px_-18px_rgba(0,0,0,.25)]">
@@ -75,7 +75,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
                   <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-ink-2">{l.previewText || l.bio || "Chat to see what's available."}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5 text-[11.5px]">
                     {l.chats30 >= 5 && <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-ink">Active · {l.chats30} chats this month</span>}
-                    {l.months >= 1 && <span className="rounded-full bg-black/[.05] px-2 py-0.5 text-ink-2">On AethronLink {l.months} mo</span>}
+                    {l.months >= 1 && <span className="rounded-full bg-black/[.05] px-2 py-0.5 text-ink-2">On Knotfy {l.months} mo</span>}
                   </div>
                   <div className="mt-auto flex gap-2 pt-5">
                     <Link href={`/p/${l.slug}?via=explore`} className="flex h-11 flex-1 items-center justify-center rounded-full bg-black/[.05] text-[14px] font-medium text-ink transition hover:bg-black/[.08]">View</Link>
@@ -86,7 +86,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
             ))}
           </ul>
         )}
-        <p className="mt-10 text-center text-[12.5px] text-faint">Listings are reviewed by AethronLink. Always confirm details with the seller before paying. Not affiliated with WhatsApp or Meta.</p>
+        <p className="mt-10 text-center text-[12.5px] text-faint">Listings are reviewed by Knotfy. Always confirm details with the seller before paying. Not affiliated with WhatsApp or Meta.</p>
       </main>
     </div>
   );

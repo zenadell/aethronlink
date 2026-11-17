@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTrustPage } from "@/lib/trust";
 import { ReportForm } from "@/components/report-form";
 
-export const metadata = { title: "Report a seller · AethronLink", robots: { index: false } };
+export const metadata = { title: "Report a seller · Knotfy", robots: { index: false } };
 
 export default async function ReportPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

@@ -23,6 +23,6 @@ export async function GET() {
     sales.map((s) => [s.createdAt.toISOString(), s.link.title, s.channel?.name ?? "Direct link", s.handoff?.ref ?? "", (s.amount / 100).toFixed(2), s.currency, s.note ?? ""].map(cell).join(",")),
   );
   return new NextResponse(rows.join("\n"), {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="aethronlink-sales-${new Date().toISOString().slice(0, 10)}.csv"` },
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="knotfy-sales-${new Date().toISOString().slice(0, 10)}.csv"` },
   });
 }

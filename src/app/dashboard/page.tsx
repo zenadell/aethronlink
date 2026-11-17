@@ -12,7 +12,7 @@ import { CardKicker } from "@/components/dash/tint-icon";
 import { CoachCard } from "@/components/dash/coach-card";
 import { getCoach } from "@/lib/coach";
 
-export const metadata = { title: "Overview · AethronLink" };
+export const metadata = { title: "Overview · Knotfy" };
 
 function greeting() {
   const h = new Date().getHours();

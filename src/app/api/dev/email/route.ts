@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderEmail, type EmailContent } from "@/lib/mail/template";
+import { BRAND_HOST } from "@/lib/brand";
 
 /** Local-only gallery of email designs: /api/dev/email?kind=welcome. Disabled in production. */
 const SAMPLES: Record<string, EmailContent> = {
@@ -8,7 +9,7 @@ const SAMPLES: Record<string, EmailContent> = {
     blocks: [
       { type: "p", html: "You're set up. Here's how sellers get their first tracked sale in a day:" },
       { type: "steps", items: [
-        { title: "Claim your link", body: "Your own <b>aethronlink.com/yourname</b> that opens your WhatsApp." },
+        { title: "Claim your link", body: `Your own <b>${BRAND_HOST}/yourname</b> that opens your WhatsApp.` },
         { title: "Use a different link in each place", body: "One in your Instagram bio, one on your Status, one on your flyer. Each chat arrives tagged." },
         { title: "Log the sale", body: "Paste the payment alert or a screenshot. AI fills it in, and you see which post earned it." },
       ] },

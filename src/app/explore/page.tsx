@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExploreView } from "@/components/explore/explore-view";
 
 export const metadata: Metadata = {
-  title: "Explore trusted WhatsApp sellers · AethronLink",
+  title: "Explore trusted WhatsApp sellers · Knotfy",
   description: "Find real businesses that sell on WhatsApp, with delivery, payment and refund terms up front. Fashion, food, beauty, gadgets, shortlets and more.",
 };
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui";
 
 /** Simple, readable layout for legal pages. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
@@ -6,7 +7,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
     <div className="min-h-dvh bg-[#f5f5f7]">
       <header className="border-b border-black/[.06] bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
-          <Link href="/" className="text-[17px] font-bold tracking-[-0.03em]">knotfy</Link>
+          <Link href="/" aria-label="Knotfy home"><Logo size={26} /></Link>
           <nav className="flex gap-4 text-[13.5px] text-muted"><Link href="/privacy" className="hover:text-ink">Privacy</Link><Link href="/terms" className="hover:text-ink">Terms</Link></nav>
         </div>
       </header>

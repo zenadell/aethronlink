@@ -15,4 +15,4 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryKey = (typeof CATEGORIES)[number]["key"];
 export const categoryName = (k: string) => CATEGORIES.find((c) => c.key === k)?.name ?? "Other";
-export const EXPLORE_CHANNEL = { key: "explore", name: "AethronLink Explore", prefix: "EX" };
+export const EXPLORE_CHANNEL = { key: "explore", name: "Knotfy Explore", prefix: "EX" };

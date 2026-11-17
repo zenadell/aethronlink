@@ -12,7 +12,7 @@ const host = () => appUrl().replace(/^https?:\/\//, "");
 
 export async function sendVerifyEmail(u: MailUser) {
   const t = await signToken("verify", u.id, { email: u.email }, "3d");
-  return deliver(u, "verify_email", String(Date.now()), "Confirm your email for AethronLink", {
+  return deliver(u, "verify_email", String(Date.now()), "Confirm your email for Knotfy", {
     preheader: "One tap to confirm it's you.",
     heading: "Confirm your email",
     blocks: [{ type: "p", html: `Hi ${first(u.name)}, tap the button to confirm this is your email. It keeps your account safe and lets you reset your password if you ever forget it.` }],
@@ -22,7 +22,7 @@ export async function sendVerifyEmail(u: MailUser) {
 }
 
 export async function sendWelcome(u: MailUser) {
-  return deliver(u, "welcome", "once", "Welcome to AethronLink 👋", {
+  return deliver(u, "welcome", "once", "Welcome to Knotfy 👋", {
     preheader: "Three steps to your first tracked sale.",
     heading: `Welcome, ${u.name.split(" ")[0] || "there"}`,
     blocks: [
@@ -39,7 +39,7 @@ export async function sendWelcome(u: MailUser) {
 
 export async function sendPasswordReset(u: MailUser & { passwordHash: string | null }) {
   const t = await signToken("reset", u.id, { fp: pwFingerprint(u.passwordHash) }, "1h");
-  return deliver(u, "password_reset", String(Date.now()), "Reset your AethronLink password", {
+  return deliver(u, "password_reset", String(Date.now()), "Reset your Knotfy password", {
     preheader: "This link works for one hour.",
     heading: "Reset your password",
     blocks: [{ type: "p", html: `Hi ${first(u.name)}, someone (hopefully you) asked to reset your password. Tap below to choose a new one.` }],
@@ -49,7 +49,7 @@ export async function sendPasswordReset(u: MailUser & { passwordHash: string | n
 }
 
 export async function sendPasswordChanged(u: MailUser) {
-  return deliver(u, "password_changed", String(Date.now()), "Your AethronLink password was changed", {
+  return deliver(u, "password_changed", String(Date.now()), "Your Knotfy password was changed", {
     preheader: "If this was you, nothing else to do.",
     heading: "Your password was changed",
     blocks: [
@@ -117,7 +117,7 @@ export async function sendBanSwitch(u: MailUser, p: { on: boolean; phone: string
 }
 
 export async function sendReceipt(u: MailUser, p: { reference: string; amount: number; interval: string; until: Date | null; recurring: boolean }) {
-  return deliver(u, "receipt", p.reference, "Payment received: AethronLink Pro", {
+  return deliver(u, "receipt", p.reference, "Payment received: Knotfy Pro", {
     preheader: `Thanks! Your Pro plan is active${p.until ? ` until ${p.until.toDateString()}` : ""}.`,
     heading: "Thanks for your payment",
     blocks: [

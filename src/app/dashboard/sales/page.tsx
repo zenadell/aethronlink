@@ -6,7 +6,7 @@ import { deleteSale } from "../actions";
 import { limitsFor } from "@/lib/plans";
 import { btn } from "@/components/ui";
 
-export const metadata = { title: "Sales · AethronLink" };
+export const metadata = { title: "Sales · Knotfy" };
 
 export default async function SalesPage() {
   const user = await requireUser();

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChannelIcon } from "../channel-icon";
+import { BRAND_HOST } from "@/lib/brand";
 
 const STEPS = [
   { k: "capture", title: "Screenshot in. Sale logged.", body: "Drop a bank alert or a chat screenshot. AI reads the amount, the buyer and the ref, and credits the right post.", tint: "#0a9f5c" },
@@ -42,7 +43,7 @@ function Post() {
       <div className="rounded-[22px] bg-white p-5 shadow-[0_0_0_1px_rgba(0,0,0,.06),0_20px_40px_-20px_rgba(0,0,0,.25)]">
         <div className="mb-3 flex items-center gap-2"><ChannelIcon k="ig" size={26} /><span className="text-[13px] font-medium text-ink">Instagram</span><span className="ml-auto rounded-full bg-[#f1edff] px-2.5 py-0.5 text-[11.5px] font-medium text-[#5a3fe0]">Story angle</span></div>
         <p className="min-h-[118px] whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink">{full.slice(0, n)}{n < full.length && <span className="caret" />}</p>
-        <p className={`mt-1 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[12.5px] font-medium text-brand-ink transition-opacity duration-500 ${n >= full.length ? "opacity-100" : "opacity-0"}`}>aethronlink.com/amaka/ig</p>
+        <p className={`mt-1 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[12.5px] font-medium text-brand-ink transition-opacity duration-500 ${n >= full.length ? "opacity-100" : "opacity-0"}`}>{BRAND_HOST}/amaka/ig</p>
       </div>
       <p className="text-center text-[12px] text-muted">The tracked link is built in, so this post&apos;s sales are counted automatically.</p>
     </div>

@@ -8,7 +8,7 @@ type P = { params: Promise<{ category: string }>; searchParams: Promise<{ city?:
 export async function generateMetadata({ params, searchParams }: P): Promise<Metadata> {
   const { category } = await params, { city } = await searchParams;
   const name = categoryName(category);
-  return { title: `${name}${city ? ` in ${city}` : ""} on WhatsApp · AethronLink Explore`, description: `Trusted ${name.toLowerCase()} sellers${city ? ` in ${city}` : ""} you can chat with on WhatsApp. Delivery, payment and refund terms up front.` };
+  return { title: `${name}${city ? ` in ${city}` : ""} on WhatsApp · Knotfy Explore`, description: `Trusted ${name.toLowerCase()} sellers${city ? ` in ${city}` : ""} you can chat with on WhatsApp. Delivery, payment and refund terms up front.` };
 }
 
 export default async function Page({ params, searchParams }: P) {

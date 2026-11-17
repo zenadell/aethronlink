@@ -12,7 +12,7 @@ export async function sendEmail({ to, subject, html, headers }: { to: string; su
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "AethronLink <hello@aethronlink.com>", to, subject, html, ...(headers ? { headers } : {}) }),
+      body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "Knotfy <hello@jomiez.com>", to, subject, html, ...(headers ? { headers } : {}) }),
     });
     if (!res.ok) console.warn(`[email] Resend ${res.status} for "${subject}"`);
     return { ok: res.ok, status: res.status };

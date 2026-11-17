@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { Logo } from "@/components/ui";
 import { AdminNav } from "@/components/admin/nav";
 
-export const metadata = { title: "Admin · AethronLink", robots: { index: false } };
+export const metadata = { title: "Admin · Knotfy", robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();

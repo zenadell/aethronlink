@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 
-export const SOURCES = ["instagram", "tiktok", "whatsapp", "facebook", "x", "google", "aethronlink", "direct", "other"] as const;
+export const SOURCES = ["instagram", "tiktok", "whatsapp", "facebook", "x", "google", "knotfy", "direct", "other"] as const;
 export type Source = (typeof SOURCES)[number];
 
 const ALIAS: Record<string, Source> = {
@@ -11,7 +11,7 @@ const ALIAS: Record<string, Source> = {
   fb: "facebook", facebook: "facebook",
   x: "x", twitter: "x",
   google: "google", seo: "google",
-  trustpage: "aethronlink", paused: "aethronlink", explore: "aethronlink", referral: "aethronlink",
+  trustpage: "knotfy", paused: "knotfy", explore: "knotfy", referral: "knotfy",
 };
 
 export function classify(ft: { s?: string; a?: string; r?: string }): Source {

@@ -6,7 +6,7 @@ import { Badge, Card, LinkButton } from "@/components/ui";
 import { CopyButton } from "@/components/copy";
 import { IconPlus } from "@/components/icons";
 
-export const metadata = { title: "Links · AethronLink" };
+export const metadata = { title: "Links · Knotfy" };
 
 export default async function LinksPage() {
   const user = await requireUser();

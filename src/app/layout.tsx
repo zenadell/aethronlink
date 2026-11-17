@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", axes: ["opsz
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "AethronLink: know which post made you money",
+  title: "Knotfy: know which post made you money",
   description:
     "WhatsApp links that open the app, tag every chat with where it came from, and keep working even if your number gets banned.",
 };

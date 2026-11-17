@@ -1,5 +1,6 @@
 import { ChannelIcon, channelColor } from "../channel-icon";
 import { Mark } from "../ui";
+import { BRAND_HOST } from "@/lib/brand";
 
 const CH = [["ig", "Instagram bio", 670, 192, 14], ["status", "WhatsApp Status", 427, 125, 21], ["page", "Trust page", 422, 69, 26], ["qr", "Flyer / QR code", 390, 32, 41], ["tt", "TikTok", 79, 283, 2]] as const;
 const PTS = [22, 30, 26, 41, 35, 52, 44, 58, 49, 63, 57, 71, 62, 79, 70, 84, 76, 92];
@@ -14,11 +15,11 @@ export function DashPreview() {
     <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06),0_60px_120px_-40px_rgba(0,0,0,.35)]">
       <div className="flex items-center gap-2 border-b border-black/[.06] bg-[#fbfbfd] px-4 py-3">
         {["#ff5f57", "#febc2e", "#28c840"].map((c) => <span key={c} className="h-3 w-3 rounded-full" style={{ background: c }} />)}
-        <span className="mx-auto rounded-md bg-black/[.04] px-16 py-1 text-[11.5px] text-muted">aethronlink.com/dashboard</span>
+        <span className="mx-auto rounded-md bg-black/[.04] px-16 py-1 text-[11.5px] text-muted">{BRAND_HOST}/dashboard</span>
       </div>
       <div className="grid grid-cols-[180px_1fr] bg-[#f5f5f7] max-md:grid-cols-1">
         <aside className="hidden flex-col gap-1 border-r border-black/[.05] bg-white/70 p-4 md:flex">
-          <div className="mb-4 flex items-center gap-2"><Mark size={22} /><span className="text-[13px] font-semibold">AethronLink</span></div>
+          <div className="mb-4 flex items-center gap-2"><Mark size={22} /><span className="text-[13px] font-semibold">Knotfy</span></div>
           {["Overview", "Links", "Report", "Sales"].map((x, i) => <span key={x} className={`rounded-lg px-2.5 py-1.5 text-[12.5px] ${i === 0 ? "bg-black/[.05] font-medium text-ink" : "text-muted"}`}>{x}</span>)}
           <div className="mt-auto rounded-xl bg-brand-soft p-2.5 text-[11.5px] font-medium text-brand-ink">Ban shield on</div>
         </aside>

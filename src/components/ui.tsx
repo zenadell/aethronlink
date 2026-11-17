@@ -56,23 +56,32 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "bran
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${t}`}>{children}</span>;
 }
 
-export function Mark({ size = 28 }: { size?: number }) {
+/** Knotfy mark: a lowercase k whose arm loops into a knot. */
+export const MARK_PATHS = {
+  stem: "M21 14v36",
+  knot: "M21 38c8-1 12-6 12-11a6 6 0 1 1 12 0c0 7-7 11-12 14l12 9",
+};
+
+export function Mark({ size = 28, tone = "green" }: { size?: number; tone?: "green" | "ink" | "white" }) {
+  const bg = tone === "green" ? "url(#knotfy-g)" : tone === "ink" ? "#0b0f0d" : "#ffffff";
+  const fg = tone === "white" ? "#0b0f0d" : "#ffffff";
   return (
-    <span aria-hidden className="inline-grid shrink-0 place-items-center bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_1px_2px_rgba(10,159,92,.4)]" style={{ width: size, height: size, borderRadius: size * 0.3 }}>
-      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 20 20">
-        <path d="M3.5 16.5 L10 3.5 L16.5 16.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="10" cy="12.6" r="2" fill="#fff" />
-      </svg>
-    </span>
+    <svg aria-hidden width={size} height={size} viewBox="0 0 64 64" className="shrink-0" style={{ filter: tone === "green" ? "drop-shadow(0 1px 1.5px rgba(0,150,80,.35))" : undefined }}>
+      <defs>
+        <linearGradient id="knotfy-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22d681" /><stop offset="1" stopColor="#00b25e" /></linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="18" fill={bg} />
+      <path d={MARK_PATHS.stem} stroke={fg} strokeWidth="7" strokeLinecap="round" />
+      <path d={MARK_PATHS.knot} fill="none" stroke={fg} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
-export function Logo({ dark: _dark = false }: { dark?: boolean }) {
-  void _dark;
+export function Logo({ dark = false, size = 28 }: { dark?: boolean; size?: number }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <Mark />
-      <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">AethronLink</span>
+    <span className="inline-flex items-center gap-2">
+      <Mark size={size} />
+      <span className={`font-extrabold tracking-[-0.055em] ${dark ? "text-white" : "text-ink"}`} style={{ fontSize: size * 0.78, lineHeight: 1 }}>knotfy</span>
     </span>
   );
 }

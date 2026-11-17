@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ChannelIcon, channelColor } from "../channel-icon";
 import { Mark } from "../ui";
+import { BRAND_HOST } from "@/lib/brand";
 
 const SOURCES = [
   { k: "ig", name: "Instagram bio", y: 70, base: 412 },
@@ -46,7 +47,7 @@ export function HeroStage() {
           {/* window chrome */}
           <div className="relative flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex gap-1.5">{["#ff5f57", "#febc2e", "#28c840"].map((c) => <span key={c} className="h-3 w-3 rounded-full" style={{ background: c }} />)}</div>
-            <p className="rounded-full bg-black/[.04] px-4 py-1 text-[12px] text-muted">aethronlink.com/amakabags</p>
+            <p className="rounded-full bg-black/[.04] px-4 py-1 text-[12px] text-muted">{BRAND_HOST}/amakabags</p>
             <p className="flex items-center gap-1.5 text-[12px] font-medium text-brand"><span className="relative flex h-1.5 w-1.5"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-1.5 w-1.5 rounded-full bg-brand" /></span>LIVE</p>
           </div>
 

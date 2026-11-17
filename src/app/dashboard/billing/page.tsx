@@ -8,7 +8,7 @@ import { PlanPicker } from "@/components/plan-picker";
 import { cancelRenewal, updateCard } from "./actions";
 import { AI_LIMITS, aiQuota } from "@/lib/ai";
 
-export const metadata = { title: "Plan & billing · AethronLink" };
+export const metadata = { title: "Plan & billing · Knotfy" };
 
 const ERRORS: Record<string, string> = {
   config: "Payments aren't set up on this server yet. Add the Paystack keys (see README).",
@@ -24,7 +24,7 @@ const FEATURES: string[] = [
   "Picture previews on WhatsApp and Instagram",
   `${AI_LIMITS.seller} AI actions a month (screenshot sales, posts, replies, win-backs)`,
   "Customer book, growth coach, Monday money report",
-  "Listed in AethronLink Explore + Google-friendly page",
+  "Listed in Knotfy Explore + Google-friendly page",
   "Boost campaigns (paid separately, from ₦5,000)",
   "Trust page with your brand only, CSV export",
 ];

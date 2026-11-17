@@ -1,6 +1,6 @@
 import { NewLinkForm } from "@/components/link-form";
 
-export const metadata = { title: "New link · AethronLink" };
+export const metadata = { title: "New link · Knotfy" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ welcome?: string; slug?: string }> }) {
   const { welcome, slug } = await searchParams;

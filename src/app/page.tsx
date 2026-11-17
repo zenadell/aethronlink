@@ -11,7 +11,7 @@ import { AppOpenDemo, BanSwitchDemo, RefDemo, ReportDemo, TrustDemo } from "@/co
 import { QrDemo } from "@/components/landing/qr-demo";
 import { AiShowcase } from "@/components/landing/ai-showcase";
 
-const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "aethronlink.com").replace(/^https?:\/\//, "");
+const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app").replace(/^https?:\/\//, "");
 
 function Claim({ id }: { id?: string }) {
   return (
@@ -30,12 +30,12 @@ const SECTORS = ["Fashion", "Cakes & pastries", "Hair & wigs", "Skincare", "Gadg
 
 const PLANS = [
   { name: "Free trial", price: "₦0", per: "for 7 days", desc: "Everything in Pro. No card needed.", cta: "Start free trial", features: ["Every Pro feature for 7 days", "One trial per WhatsApp number", "Keep everything when you upgrade", "Unused trial days are never lost"] },
-  { name: "Pro", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week · ₦45,000 a year (2 months free)", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["Up to 25 links, unlimited channels", "Picture previews on WhatsApp", "600 AI actions a month: screenshot sales, posts, replies, win-backs", "Listed in AethronLink Explore + on Google", "Customer book, growth coach, Monday report", "Ban switch + backup number"] },
+  { name: "Pro", price: "₦4,500", per: "/month", alt: "or ₦1,500 a week · ₦45,000 a year (2 months free)", desc: "For people who sell every day.", cta: "Start free, upgrade anytime", featured: true, features: ["Up to 25 links, unlimited channels", "Picture previews on WhatsApp", "600 AI actions a month: screenshot sales, posts, replies, win-backs", "Listed in Knotfy Explore + on Google", "Customer book, growth coach, Monday report", "Ban switch + backup number"] },
   { name: "Boost", price: "from ₦5,000", per: "per campaign", desc: "We advertise you on Instagram and Facebook.", cta: "Start free trial", features: ["AI writes your ad from your photo", "Target your city or state", "Every chat from the ad is tracked", "See exactly what your money brought"] },
 ];
 
 const FAQ = [
-  ["Is this an official WhatsApp product?", "No. AethronLink is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
+  ["Is this an official WhatsApp product?", "No. Knotfy is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
   ["Will the ref code look weird to buyers?", "It's a small tag like “(ref IG-K7Q2)” at the end of their message. Buyers send it without thinking. You can turn it off per link if you prefer."],
   ["What does the AI do with my chats and screenshots?", "Only what you paste or upload is sent to our AI provider to be read, and it isn't used to train AI models. We keep the result (amount, buyer, item), not the screenshot. Every AI answer is shown to you to check before anything is saved or sent."],
@@ -63,7 +63,7 @@ export default async function Home() {
       <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
         <div className="lg mx-auto flex h-14 max-w-[1080px] items-center justify-between rounded-full pl-4 pr-2">
           <span className="lg-refract absolute inset-0 -z-10 rounded-[inherit]" />
-          <Link href="/" aria-label="AethronLink home"><Logo /></Link>
+          <Link href="/" aria-label="Knotfy home"><Logo /></Link>
           <nav className="hidden items-center gap-1 text-[14px] text-ink-2 md:flex">
             {[["#product", "Product"], ["#ai", "AI"], ["#features", "Features"], ["#pricing", "Pricing"]].map(([h, l]) => (
               <a key={h} href={h} className="rounded-full px-3.5 py-2 transition hover:bg-black/[.04] hover:text-ink">{l}</a>
@@ -156,7 +156,7 @@ export default async function Home() {
       {/* ── AI ── */}
       <section id="ai" className="relative overflow-hidden bg-gradient-to-b from-white via-[#f7f5ff] to-[#f5f5f7] py-32">
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
-          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">AethronLink AI</span></p>
+          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Knotfy AI</span></p>
           <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">The assistant that works your WhatsApp.</h2>
           <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">It logs your sales from a screenshot, writes the posts, answers the buyers and tells you where the money is. You just sell.</p>
         </Reveal>
@@ -201,7 +201,7 @@ export default async function Home() {
           {[
             { v: 93, s: "%", l: "of Nigerian internet users are on WhatsApp", src: "DataReportal, 2025" },
             { v: 56, s: "%", l: "of small businesses sell only through social media", src: "GSMA survey" },
-            { v: 2, s: " min", l: "to claim your link and start tracking", src: "AethronLink" },
+            { v: 2, s: " min", l: "to claim your link and start tracking", src: "Knotfy" },
           ].map((x, i) => (
             <Reveal key={x.l} delay={i * 100}>
               <p className="text-[72px] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[88px]"><CountUp value={x.v} suffix={x.s} /></p>
@@ -277,7 +277,7 @@ export default async function Home() {
       <footer className="mx-auto max-w-[1080px] px-5 py-12 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-black/[.07] pt-8 text-[13px] text-muted">
           <Logo />
-          <p>© {new Date().getFullYear()} AethronLink. Not affiliated with WhatsApp or Meta. · <Link href="/privacy" className="hover:text-ink">Privacy</Link> · <Link href="/terms" className="hover:text-ink">Terms</Link></p>
+          <p>© {new Date().getFullYear()} Knotfy. Not affiliated with WhatsApp or Meta. · <Link href="/privacy" className="hover:text-ink">Privacy</Link> · <Link href="/terms" className="hover:text-ink">Terms</Link></p>
           <div className="flex gap-6"><a href="#pricing" className="hover:text-ink">Pricing</a><a href="#faq" className="hover:text-ink">FAQ</a><Link href="/login" className="hover:text-ink">Sign in</Link></div>
         </div>
       </footer>

@@ -7,7 +7,7 @@ import { Card } from "@/components/ui";
 import { CardKicker } from "@/components/dash/tint-icon";
 import { WinBackButton } from "@/components/ai/win-back";
 
-export const metadata = { title: "Customers · AethronLink" };
+export const metadata = { title: "Customers · Knotfy" };
 const QUIET = 30;
 const VIEWS = [["all", "Everyone"], ["repeat", "Repeat buyers"], ["quiet", "Gone quiet"], ["top", "Top spenders"]] as const;
 

@@ -13,7 +13,7 @@ import { PreviewEditor } from "@/components/preview-editor";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const l = await db.link.findUnique({ where: { id: (await params).id }, select: { title: true } });
-  return { title: `${l?.title ?? "Link"} · AethronLink` };
+  return { title: `${l?.title ?? "Link"} · Knotfy` };
 }
 
 export default async function LinkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {

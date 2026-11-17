@@ -26,7 +26,7 @@ h1{font-size:20px;margin:0 0 4px;letter-spacing:-.02em}p{margin:0;color:#6a746e}
 
 function notFound(slug: string) {
   return new NextResponse(
-    shell("Link not found", `<div class="c"><div class="av">?</div><h1>This link isn't active</h1><p><b>/${esc(slug)}</b> is paused or doesn't exist yet.</p><a class="b" href="/">Create your own WhatsApp link</a><div class="f">AethronLink</div></div>`),
+    shell("Link not found", `<div class="c"><div class="av">?</div><h1>This link isn't active</h1><p><b>/${esc(slug)}</b> is paused or doesn't exist yet.</p><a class="b" href="/">Create your own WhatsApp link</a><div class="f">Knotfy</div></div>`),
     { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
   );
 }
@@ -146,7 +146,7 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
 <a class="b" id="go" href="${esc(native)}">Continue to WhatsApp</a>
 <a class="s" href="${esc(web)}">Having trouble? Use the web link</a>
 <div class="h" id="h">${ua.os === "ios" ? "Still here? Tap <b>•••</b> at the top and choose <b>Open in browser</b>." : "Still here? Tap <b>⋮</b> and choose <b>Open in browser</b>."}</div>
-<div class="f">Powered by <a href="/">AethronLink</a></div></div>
+<div class="f">Powered by <a href="/">Knotfy</a></div></div>
 <script>location.href=${JSON.stringify(native)};setTimeout(function(){document.getElementById('h').style.display='block'},1600)</script>`;
   return new NextResponse(shell(link.title, body), { headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } });
 }

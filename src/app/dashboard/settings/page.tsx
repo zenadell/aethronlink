@@ -7,7 +7,7 @@ import { setEmailPref } from "../actions";
 import { ProfileForm, ResendVerify } from "@/components/settings-forms";
 import { GoogleButton } from "@/components/google-button";
 
-export const metadata = { title: "Settings · AethronLink" };
+export const metadata = { title: "Settings · Knotfy" };
 
 function Toggle({ what, on, title, body, locked }: { what: string; on: boolean; title: string; body: string; locked?: string }) {
   return (

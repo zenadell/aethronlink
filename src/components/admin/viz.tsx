@@ -56,7 +56,7 @@ const SRC: Record<string, { label: string; icon: string; color: string }> = {
   instagram: { label: "Instagram", icon: "ig", color: "#e1306c" }, tiktok: { label: "TikTok", icon: "tt", color: "#00a3c4" },
   whatsapp: { label: "WhatsApp", icon: "status", color: "#0a9f5c" }, facebook: { label: "Facebook", icon: "fb", color: "#1877f2" },
   x: { label: "X (Twitter)", icon: "x", color: "#1d1d1f" }, google: { label: "Google search", icon: "web", color: "#7b61ff" },
-  aethronlink: { label: "AethronLink pages", icon: "page", color: "#067a46" }, direct: { label: "Direct / typed in", icon: "", color: "#8e8e93" },
+  knotfy: { label: "Knotfy pages", icon: "page", color: "#067a46" }, direct: { label: "Direct / typed in", icon: "", color: "#8e8e93" },
   other: { label: "Other sites", icon: "web", color: "#c48a00" }, unknown: { label: "Unknown (before tracking)", icon: "", color: "#c7c7cc" },
 };
 export const sourceLabel = (k: string | null) => SRC[k ?? "unknown"]?.label ?? k ?? "Unknown";

@@ -8,7 +8,7 @@ import { setWeeklyReport } from "../actions";
 import { limitsFor } from "@/lib/plans";
 import Link from "next/link";
 
-export const metadata = { title: "Weekly report · AethronLink" };
+export const metadata = { title: "Weekly report · Knotfy" };
 
 function Delta({ d, light = false }: { d: number | null; light?: boolean }) {
   if (d === null) return <span className="text-muted">new</span>;

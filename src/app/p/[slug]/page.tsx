@@ -78,10 +78,10 @@ export default async function TrustPage({ params, searchParams }: P) {
         </section>
 
         <section className="mt-4 panel rounded-[24px] px-5 py-2">
-          <h2 className="pt-3 text-[12.5px] font-medium text-muted">What AethronLink can confirm</h2>
+          <h2 className="pt-3 text-[12.5px] font-medium text-muted">What Knotfy can confirm</h2>
           <ul className="divide-y divide-line">
             <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>
-              Selling with AethronLink for <b className="text-ink">{duration(link.user.createdAt)}</b>
+              Selling with Knotfy for <b className="text-ink">{duration(link.user.createdAt)}</b>
             </Fact>
             <Fact icon={I("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")}>
               Same WhatsApp number for <b className="text-ink">{duration(link.phoneSince)}</b>

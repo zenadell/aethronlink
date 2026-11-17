@@ -5,7 +5,7 @@ import { StateBadge } from "@/components/admin/state-badge";
 
 export const dynamic = "force-dynamic";
 const STATES = [["", "All"], ["trial", "Trial"], ["pro", "Pro"], ["grace", "Grace"], ["expired", "Paused"], ["new", "No link"], ["suspended", "Suspended"]] as const;
-const SOURCES = ["", "instagram", "tiktok", "whatsapp", "facebook", "google", "aethronlink", "direct", "other"];
+const SOURCES = ["", "instagram", "tiktok", "whatsapp", "facebook", "google", "knotfy", "direct", "other"];
 const ago = (d: Date | null) => { if (!d) return "–"; const s = (Date.now() - d.getTime()) / 864e5; return s < 1 ? "today" : s < 2 ? "yesterday" : s < 30 ? `${Math.floor(s)}d ago` : d.toLocaleDateString("en", { day: "numeric", month: "short", year: "2-digit" }); };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; state?: string; source?: string }> }) {

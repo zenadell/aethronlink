@@ -109,11 +109,11 @@ export async function reviewListing(fd: FormData) {
   const note = String(fd.get("note") ?? "").slice(0, 300);
   const link = await db.link.update({ where: { id }, data: { listing: approve ? "approved" : "rejected", listingNote: approve ? "" : note || "Please complete your trust page details and try again." }, include: { user: true } });
   if (approve) await db.channel.upsert({ where: { linkId_key: { linkId: id, key: EXPLORE_CHANNEL.key } }, update: {}, create: { linkId: id, ...EXPLORE_CHANNEL } });
-  await deliver(link.user, approve ? "listing_approved" : "listing_rejected", `${id}:${Date.now()}`, approve ? `${link.title} is live on AethronLink Explore` : "Your Explore listing needs a change", {
+  await deliver(link.user, approve ? "listing_approved" : "listing_rejected", `${id}:${Date.now()}`, approve ? `${link.title} is live on Knotfy Explore` : "Your Explore listing needs a change", {
     preheader: approve ? "Buyers can now find you by category and city." : "A quick fix and you can ask again.",
     heading: approve ? "You're on Explore 🎉" : "Not approved yet",
     blocks: approve
-      ? [{ type: "p", html: `<b>${link.title}</b> now appears in AethronLink Explore and has a page Google can show. Chats from it show up in your dashboard as <b>AethronLink Explore</b>.` }]
+      ? [{ type: "p", html: `<b>${link.title}</b> now appears in Knotfy Explore and has a page Google can show. Chats from it show up in your dashboard as <b>Knotfy Explore</b>.` }]
       : [{ type: "p", html: "We couldn't approve your listing yet:" }, { type: "note", html: link.listingNote }],
     cta: approve ? { label: "See my listing", url: `${app()}/p/${link.slug}` } : { label: "Update and ask again", url: `${app()}/dashboard/promote` },
   }).catch(() => {});
@@ -176,8 +176,8 @@ export async function draftBroadcast(fd: FormData) {
   await requireAdmin();
   const brief = String(fd.get("brief") ?? "").slice(0, 600);
   const seg = String(fd.get("segment") ?? "all") as Segment;
-  const out = await askJSON(Draft, "You write short, warm, specific product emails for AethronLink, a tool for Nigerian WhatsApp sellers (tracked links, AI studio, Explore directory, Boost ads). Plain words, no hype, no fake urgency. Never invent features, prices or numbers that the brief doesn't give.", `Audience: ${SEGMENTS[seg] ?? "Everyone"}\nBrief: ${brief}`, { effort: "low", maxTokens: 1500, name: "email" });
-  return out ?? { subject: brief.slice(0, 60) || "News from AethronLink", heading: "News from AethronLink", body: brief, cta: "Open my dashboard" };
+  const out = await askJSON(Draft, "You write short, warm, specific product emails for Knotfy, a tool for Nigerian WhatsApp sellers (tracked links, AI studio, Explore directory, Boost ads). Plain words, no hype, no fake urgency. Never invent features, prices or numbers that the brief doesn't give.", `Audience: ${SEGMENTS[seg] ?? "Everyone"}\nBrief: ${brief}`, { effort: "low", maxTokens: 1500, name: "email" });
+  return out ?? { subject: brief.slice(0, 60) || "News from Knotfy", heading: "News from Knotfy", body: brief, cta: "Open my dashboard" };
 }
 
 export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminState> {

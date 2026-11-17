@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const url = `${process.env.NEXT_PUBLIC_APP_URL}/${link.slug}${ch ? `/${ch}` : ""}`;
   const fmt = sp.get("fmt") === "png" ? "png" : "svg";
   const opts = { errorCorrectionLevel: "M" as const, margin: 2, color: { dark: "#0b110eff", light: "#ffffffff" } };
-  const name = `aethronlink-${link.slug}${ch ? "-" + ch : ""}`;
+  const name = `knotfy-${link.slug}${ch ? "-" + ch : ""}`;
   const dl: Record<string, string> = sp.get("dl") ? { "Content-Disposition": `attachment; filename="${name}.${fmt}"` } : {};
   if (fmt === "png") {
     const buf = await QRCode.toBuffer(url, { ...opts, width: 1200 });

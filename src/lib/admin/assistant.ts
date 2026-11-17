@@ -11,7 +11,7 @@ import { overview } from "./stats";
  */
 const DAY = 864e5;
 const n = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en");
-const SRC: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", whatsapp: "WhatsApp", facebook: "Facebook", x: "X (Twitter)", google: "Google search", aethronlink: "AethronLink pages", direct: "Direct / typed in", other: "Other sites", unknown: "Unknown (before tracking)" };
+const SRC: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", whatsapp: "WhatsApp", facebook: "Facebook", x: "X (Twitter)", google: "Google search", knotfy: "Knotfy pages", direct: "Direct / typed in", other: "Other sites", unknown: "Unknown (before tracking)" };
 
 export type Block = { title: string; rows: [string, string][]; link?: (string | null)[] };
 
@@ -111,14 +111,14 @@ export async function askAssistant(question: string, history: { q: string; a: st
   const today = new Date().toISOString().slice(0, 10);
   let calls = route(q);
   if (aiOn()) {
-    const plan = await askJSON(Plan, `You help the admin team of AethronLink (a SaaS for Nigerian WhatsApp sellers) answer questions about their business. Today is ${today}. Choose lookups from this list:\n${Object.entries(TOOLS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}`,
+    const plan = await askJSON(Plan, `You help the admin team of Knotfy (a SaaS for Nigerian WhatsApp sellers) answer questions about their business. Today is ${today}. Choose lookups from this list:\n${Object.entries(TOOLS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}`,
       `${history.slice(-3).map((h) => `Earlier Q: ${h.q}\nEarlier A: ${h.a}`).join("\n")}\nQuestion: ${q}`, { effort: "low", maxTokens: 800, name: "plan" });
     if (plan?.calls.length) calls = plan.calls.slice(0, 3).map((c) => ({ ...c, days: Math.min(365, Math.max(1, c.days || 30)) }));
   }
   const blocks = await Promise.all(calls.map((c) => run(c.tool, c.days, c.query)));
   let answer = "", actions: string[] = [], by: "ai" | "rules" = "rules";
   if (aiOn()) {
-    const a = await askJSON(Answer, `You are a sharp, honest business analyst for AethronLink's admin team. Answer only from the data given. If the data can't answer it, say what's missing. Use ₦ amounts as given. Today is ${today}.`,
+    const a = await askJSON(Answer, `You are a sharp, honest business analyst for Knotfy's admin team. Answer only from the data given. If the data can't answer it, say what's missing. Use ₦ amounts as given. Today is ${today}.`,
       `Question: ${q}\n\nData:\n${blocks.map((b) => `## ${b.title}\n${b.rows.map((r) => `${r[0]}: ${r[1]}`).join("\n") || "(no rows)"}`).join("\n\n")}`, { effort: "low", maxTokens: 1200, name: "answer" });
     if (a) { answer = a.answer; actions = a.actions.slice(0, 3); by = "ai"; }
   }

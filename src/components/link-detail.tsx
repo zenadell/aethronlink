@@ -82,7 +82,7 @@ export function TrustForm({ link, url }: { link: TrustLink; url: string }) {
         <div><Label htmlFor="t-ig" hint="optional">Instagram</Label><Input id="t-ig" name="instagram" defaultValue={link.instagram} placeholder="@amakabags" /></div>
         <div><Label htmlFor="t-tt" hint="optional">TikTok</Label><Input id="t-tt" name="tiktok" defaultValue={link.tiktok} placeholder="@amakabags" /></div>
       </div>
-      <p className="text-xs text-muted">We also show facts you can&apos;t edit: how long you&apos;ve been on AethronLink, how long you&apos;ve kept the same number, and how many sales you&apos;ve logged. Those are what make buyers trust the page.</p>
+      <p className="text-xs text-muted">We also show facts you can&apos;t edit: how long you&apos;ve been on Knotfy, how long you&apos;ve kept the same number, and how many sales you&apos;ve logged. Those are what make buyers trust the page.</p>
       {state?.ok && <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-ink">{state.ok}</p>}
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending}>{pending ? "Saving…" : on ? "Save & publish" : "Save"}</Button>

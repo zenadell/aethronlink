@@ -10,7 +10,7 @@ import { CardKicker } from "@/components/dash/tint-icon";
 import { ListingForm } from "@/components/promote/listing-form";
 import { BoostBuilder } from "@/components/promote/boost-builder";
 
-export const metadata = { title: "Promote · AethronLink" };
+export const metadata = { title: "Promote · Knotfy" };
 
 const STATUS: Record<string, [string, string]> = {
   pending_payment: ["Not paid", "bg-black/[.05] text-muted"],
@@ -51,7 +51,7 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
       <Card className="p-5 sm:p-7">
         <CardKicker icon="pin" tint="teal" color="#0b9a90">Get Found · included in Pro</CardKicker>
         <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em]">Be listed where buyers look</h2>
-        <p className="mt-1 max-w-2xl text-[14px] text-muted">Your trust page appears in <Link href="/explore" className="font-medium text-ink underline-offset-2 hover:underline">AethronLink Explore</Link> by category and city, and becomes a page Google can show when people search for your business. Chats from Explore show up in your dashboard as <b className="text-ink">AethronLink Explore</b>.</p>
+        <p className="mt-1 max-w-2xl text-[14px] text-muted">Your trust page appears in <Link href="/explore" className="font-medium text-ink underline-offset-2 hover:underline">Knotfy Explore</Link> by category and city, and becomes a page Google can show when people search for your business. Chats from Explore show up in your dashboard as <b className="text-ink">Knotfy Explore</b>.</p>
         <div className="mt-5 divide-y divide-line">
           {links.map((l, i) => {
             const [label, cls] = LISTING[l.listing] ?? LISTING.none;

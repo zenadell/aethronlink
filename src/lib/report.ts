@@ -92,7 +92,7 @@ const arrow = (d: number | null) => (d === null ? "new" : d >= 0 ? `↑${d}%` : 
 export function reportText(r: Report) {
   const c = r.user.currency;
   const lines = [
-    `*AethronLink weekly report* (${range(r)})`,
+    `*Knotfy weekly report* (${range(r)})`,
     ``,
     `💰 Revenue: *${fmtMoney(r.totals.revenue, c)}* (${arrow(r.delta.revenue)} vs last week)`,
     `🧾 Sales: ${r.totals.sales} · 💬 Chats: ${r.totals.chats}`,
@@ -115,7 +115,7 @@ export function reportEmailHtml(r: Report, appUrl: string) {
   const ins = r.insights.map((i) => `<div style="margin-top:12px;padding:14px 16px;border-radius:12px;background:${i.tone === "good" ? "#e3efe9" : i.tone === "warn" ? "#fbefdf" : "#efeee8"}"><div style="font-weight:600;font-size:14px;color:#0b110e">${esc(i.title)}</div><div style="margin-top:4px;font-size:14px;line-height:1.5;color:#2e3833">${esc(i.body)}</div></div>`).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f6f5f1;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:32px 16px">
-  <div style="font-size:13px;color:#6a746e">AethronLink · ${range(r)}</div>
+  <div style="font-size:13px;color:#6a746e">Knotfy · ${range(r)}</div>
   <div style="margin-top:16px;background:#0b110e;border-radius:20px;padding:28px">
     <div style="font-size:13px;color:rgba(255,255,255,.6)">Revenue this week</div>
     <div style="font-size:40px;font-weight:700;letter-spacing:-1px;color:#d4f25a;margin-top:6px">${fmtMoney(r.totals.revenue, c)}</div>
