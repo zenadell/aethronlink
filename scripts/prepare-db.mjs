@@ -24,7 +24,17 @@ if (urlVar) {
   writeFileSync(file, s);
   console.log(`[prepare-db] PostgreSQL via ${urlVar}${directVar ? ` (schema changes via ${directVar})` : ""}`);
   run("npx prisma generate");
-  if (env.VERCEL || env.DB_PUSH === "1") run("npx prisma db push --skip-generate");
+  if (env.VERCEL || env.DB_PUSH === "1") {
+    // Neon's free tier sleeps when idle; the first connection can fail while it wakes. Retry a few times.
+    for (let i = 1; ; i++) {
+      try { run("npx prisma db push --skip-generate"); break; }
+      catch (e) {
+        if (i >= 4) throw e;
+        console.log(`[prepare-db] db push failed (attempt ${i}), retrying in ${i * 5}s…`);
+        execSync(`sleep ${i * 5}`);
+      }
+    }
+  }
 } else {
   console.log("[prepare-db] SQLite (local)");
   run("npx prisma generate");
