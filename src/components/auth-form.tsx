@@ -83,7 +83,7 @@ export function AuthForm({ mode, action, claim, googleOn, notice, info }: { mode
         {(state?.error || notice) && <Alert tone="error">{state?.error ?? notice}</Alert>}
         <Submit pending={pending}>{pending ? "One moment…" : signup ? "Create account" : "Sign in"}</Submit>
       </form>
-      {signup && <p className="text-center text-[12px] leading-relaxed text-faint">By creating an account you agree to use AethronLink for genuine business only. We never sell your data.</p>}
+      {signup && <p className="text-center text-[12px] leading-relaxed text-faint">By creating an account you agree to our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>. We never sell your data.</p>}
       <p className="text-center text-[14px] text-muted">
         {signup ? <>Already have an account? <Link className="font-semibold text-ink hover:underline" href="/login">Sign in</Link></>
           : <>New to AethronLink? <Link className="font-semibold text-ink hover:underline" href="/signup">Create a free account</Link></>}

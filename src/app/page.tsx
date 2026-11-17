@@ -277,7 +277,7 @@ export default async function Home() {
       <footer className="mx-auto max-w-[1080px] px-5 py-12 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-black/[.07] pt-8 text-[13px] text-muted">
           <Logo />
-          <p>© {new Date().getFullYear()} AethronLink. Not affiliated with WhatsApp or Meta.</p>
+          <p>© {new Date().getFullYear()} AethronLink. Not affiliated with WhatsApp or Meta. · <Link href="/privacy" className="hover:text-ink">Privacy</Link> · <Link href="/terms" className="hover:text-ink">Terms</Link></p>
           <div className="flex gap-6"><a href="#pricing" className="hover:text-ink">Pricing</a><a href="#faq" className="hover:text-ink">FAQ</a><Link href="/login" className="hover:text-ink">Sign in</Link></div>
         </div>
       </footer>
