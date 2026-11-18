@@ -1,10 +1,9 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { access, GRACE_DAYS, isTier, RESERVE_DAYS, TIER_INFO, tierName, type Tier } from "@/lib/plans";
+import { access, DAYS, GRACE_DAYS, isInterval, isTier, limitsFor, price, RESERVE_DAYS, TIER_INFO, TIERS, TRIAL_DAYS, tierName, type Tier } from "@/lib/plans";
 import { fmtMoney } from "@/lib/money";
 import { mockBilling } from "@/lib/paystack";
-import { Badge, Card, btn } from "@/components/ui";
-import { PlanPicker } from "@/components/plan-picker";
+import { PlanCards } from "@/components/plan-cards";
 import { cancelRenewal, updateCard } from "./actions";
 import { aiQuota } from "@/lib/ai";
 
@@ -26,6 +25,17 @@ const ALWAYS: string[] = [
 
 const fmtDate = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
 
+function Meter({ label, used, limit, note }: { label: string; used: number; limit: number; note?: string }) {
+  const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-[13px]"><span className="text-muted">{label}</span><span className="tabular text-ink"><b className="font-semibold">{used.toLocaleString()}</b> <span className="text-muted">of {limit.toLocaleString()}</span></span></div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[.06]"><div className={`h-full rounded-full ${pct >= 90 ? "bg-[#f5a524]" : "bg-[#00c46a]"}`} style={{ width: `${used ? Math.max(3, pct) : 0}%` }} /></div>
+      {note && <p className="mt-1 text-[11.5px] text-muted">{note}</p>}
+    </div>
+  );
+}
+
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ paid?: string; error?: string; cancelled?: string; trial?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
@@ -33,88 +43,103 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const seller = acc.state === "pro" || (acc.state === "grace" && acc.paid);
   const tier: Tier = isTier(user.tier) ? user.tier : "pro";
   const planName = seller ? tierName(tier) : "Pro";
-  const [payments, quota] = await Promise.all([db.payment.findMany({ where: { userId: user.id }, orderBy: { paidAt: "desc" }, take: 24 }), aiQuota(user)]);
-  const status = {
-    pro: [planName, "brand", "Active"], trial: ["Free trial", "brand", `${acc.daysLeft} day${acc.daysLeft === 1 ? "" : "s"} left`],
-    grace: [planName, "warn", "Ending"], expired: ["Paused", "warn", "Links paused"], new: ["Not started", "neutral", ""], suspended: ["Suspended", "danger", ""],
-  }[acc.state] as [string, "brand" | "warn" | "neutral" | "danger", string];
+  const [payments, quota, linkCount] = await Promise.all([
+    db.payment.findMany({ where: { userId: user.id }, orderBy: { paidAt: "desc" }, take: 24 }),
+    aiQuota(user),
+    db.link.count({ where: { userId: user.id } }),
+  ]);
+  const lim = limitsFor(user);
+  const intervalWord = user.planInterval === "annually" ? "year" : "month";
+  const head = {
+    pro: { name: planName, badge: "Active", tone: "bg-[#e3f9ee] text-[#05663a]" },
+    trial: { name: "Free trial", badge: `${acc.daysLeft} day${acc.daysLeft === 1 ? "" : "s"} left`, tone: "bg-[#e3f9ee] text-[#05663a]" },
+    grace: { name: planName, badge: "Ending", tone: "bg-[#fff4d6] text-[#8a5a00]" },
+    expired: { name: "No active plan", badge: "Links paused", tone: "bg-[#fff1f0] text-[#b42318]" },
+    new: { name: "No plan yet", badge: "", tone: "" },
+    suspended: { name: "Suspended", badge: "", tone: "bg-[#fff1f0] text-[#b42318]" },
+  }[acc.state];
+  const sub = acc.state === "pro" && user.planExpiresAt
+    ? `${price(tier, isInterval(user.planInterval) ? user.planInterval : "monthly").label} per ${intervalWord} · ${user.autoRenew ? `renews ${fmtDate(user.planExpiresAt)}` : `paid through ${fmtDate(user.planExpiresAt)}, no automatic charge`}`
+    : acc.state === "trial" && acc.endsAt ? `All Pro features until ${fmtDate(acc.endsAt)}. Pay any time; your paid time starts when the trial ends.`
+    : acc.state === "grace" ? `Your plan ended. Links stay on for up to ${GRACE_DAYS} days. Renew so buyers never hit a paused link.`
+    : acc.state === "expired" ? `Buyers can't reach you through your links right now. Your names, QR codes and data are kept for ${RESERVE_DAYS} days. Renew and everything comes back instantly.`
+    : acc.state === "suspended" ? "This account is suspended. Reply to any of our emails to talk to us."
+    : "Create your first link to start your 7-day free trial of Pro.";
+  // How much of the current period is used (trial: 7 days; paid: the billing period).
+  const total = acc.state === "trial" ? TRIAL_DAYS : DAYS[isInterval(user.planInterval) ? user.planInterval : "monthly"];
+  const periodPct = (acc.state === "trial" || acc.state === "pro") && acc.endsAt ? Math.min(100, Math.max(4, Math.round(((total - acc.daysLeft) / total) * 100))) : null;
+  const plans = TIERS.map((t) => ({ tier: t, name: TIER_INFO[t].name, tagline: TIER_INFO[t].tagline, highlights: TIER_INFO[t].highlights, monthly: price(t, "monthly"), yearly: price(t, "annually") }));
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-gradient text-[32px] font-semibold leading-tight sm:text-[40px]">Plan & billing</h1>
+      <div><p className="text-[13.5px] text-muted">Your plan and payments</p><h1 className="mt-1 text-ink">Plan & billing</h1></div>
 
-      {sp.paid && <div className="rise rounded-2xl bg-brand-soft px-5 py-4 text-brand-ink"><b>Payment received. You&apos;re on {planName}.</b> Your links are live and everything is unlocked.</div>}
-      {sp.trial === "used" && <div role="alert" className="rounded-2xl bg-warn-soft px-5 py-4 text-sm text-warn"><b>That WhatsApp number already used its free trial.</b> Your link is saved. Choose a plan below to switch it on.</div>}
-      {sp.cancelled && <div className="rounded-2xl border border-line bg-surface px-5 py-4 text-sm">Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</div>}
-      {sp.error && ERRORS[sp.error] && <div role="alert" className="rounded-2xl bg-danger-soft px-5 py-4 text-sm text-danger">{ERRORS[sp.error]}</div>}
-      {mockBilling() && <div className="rounded-2xl border border-dashed border-warn/50 bg-warn-soft px-5 py-3 text-sm text-warn"><b>Test mode.</b> No Paystack keys are configured, so checkout uses a local test page and no money moves.</div>}
+      {sp.paid && <div className="rise rounded-[18px] bg-[#e9f9ef] px-5 py-4 text-[14px] text-[#05663a]"><b>Payment received. You&apos;re on {planName}.</b> Your links are live and everything is unlocked. A receipt is on its way to your email.</div>}
+      {sp.trial === "used" && <div role="alert" className="rounded-[18px] bg-[#fff8eb] px-5 py-4 text-[14px] text-[#7a4b00]"><b>That WhatsApp number already used its free trial.</b> Your link is saved. Choose a plan below to switch it on.</div>}
+      {sp.cancelled && <div className="rounded-[18px] bg-white px-5 py-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</div>}
+      {sp.error && ERRORS[sp.error] && <div role="alert" className="rounded-[18px] bg-danger-soft px-5 py-4 text-[14px] text-danger">{ERRORS[sp.error]}</div>}
+      {mockBilling() && <div className="rounded-[18px] border border-dashed border-warn/50 bg-warn-soft px-5 py-3 text-[13.5px] text-warn"><b>Test mode.</b> No Paystack keys are configured, so checkout uses a local test page and no money moves.</div>}
 
-      <Card className="p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-[13px] text-muted">Current plan</p>
-            <p className="font-display mt-1 flex items-center gap-2 text-2xl font-semibold">{status[0]} {status[2] && <Badge tone={status[1]}>{status[2]}</Badge>}</p>
-            <p className="mt-1 max-w-xl text-sm text-muted">
-              {acc.state === "pro" && user.planExpiresAt ? (user.autoRenew ? `Renews automatically on ${fmtDate(user.planExpiresAt)}.` : `Paid through ${fmtDate(user.planExpiresAt)}. No automatic charge.`)
-                : acc.state === "trial" && acc.endsAt ? `Everything in Pro is on until ${fmtDate(acc.endsAt)}. Pay any time; your paid time starts when the trial ends.`
-                : acc.state === "grace" ? `Your plan ended. Links stay on for up to ${GRACE_DAYS} days. Renew now so buyers never hit a paused link.`
-                : acc.state === "expired" ? `Your links are paused, so buyers can't reach you through them. Your names, QR codes and data are kept for ${RESERVE_DAYS} days. Renew and everything comes back instantly.`
-                : acc.state === "suspended" ? "This account is suspended. Reply to any of our emails to talk to us."
-                : "Create your first link to start your 7-day free trial."}
-            </p>
-          </div>
-          {seller && (user.autoRenew || user.renewalFailedAt) && (
-            <div className="flex flex-wrap gap-2">
-              {user.paystackSubCode && !mockBilling() && <form action={updateCard}><button className={btn("secondary")}>Update card</button></form>}
-              <form action={cancelRenewal}><button className={btn("ghost")}>Turn off auto-renew</button></form>
+      {/* Current plan */}
+      <section className="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="p-5 sm:p-6">
+            <p className="text-[12.5px] font-medium text-muted">Current plan</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+              <p className="text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink">{head.name}</p>
+              {head.badge && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${head.tone}`}>{head.badge}</span>}
             </div>
-          )}
-        </div>
-      </Card>
-
-      {(() => {
-        const pct = Math.min(100, Math.round((quota.used / quota.limit) * 100));
-        return (
-          <Card className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-[14px] font-semibold text-[#5a3fe0]">AI actions this month</p>
-                <p className="font-display mt-1 text-[26px] font-semibold tabular">{quota.used} <span className="text-[16px] font-normal text-muted">of {quota.limit}</span></p>
+            <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted">{sub}</p>
+            {periodPct !== null && (
+              <div className="mt-4 max-w-md">
+                <div className="h-1.5 overflow-hidden rounded-full bg-black/[.06]"><div className="h-full rounded-full bg-ink" style={{ width: `${periodPct}%` }} /></div>
+                <p className="mt-1.5 text-[12px] text-muted">{acc.daysLeft} day{acc.daysLeft === 1 ? "" : "s"} {acc.state === "trial" ? "left in your trial" : user.autoRenew ? "until it renews" : "until it ends"}</p>
               </div>
-              <p className="max-w-sm text-[13px] text-muted">{quota.on ? (seller ? "Resets on the 1st. Basic versions keep working if you run out." : "Starter gives you 30 a month, Pro 600, Business 1,500.") : "AI isn't switched on for this server yet. Basic versions of each tool are working."}</p>
+            )}
+            <div className="mt-5 flex flex-wrap gap-2">
+              <a href="#plans" className="flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition hover:bg-black">{seller ? "Change plan" : acc.state === "trial" ? "Choose a plan" : "See plans"}</a>
+              {seller && (user.autoRenew || user.renewalFailedAt) && user.paystackSubCode && !mockBilling() && <form action={updateCard}><button className="flex h-9 items-center rounded-full bg-white px-4 text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.1)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.2)]">Update card</button></form>}
+              {seller && (user.autoRenew || user.renewalFailedAt) && <form action={cancelRenewal}><button className="flex h-9 items-center rounded-full px-3 text-[13px] text-muted transition hover:bg-black/[.04] hover:text-ink">Turn off auto-renew</button></form>}
             </div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/[.06]"><div className="h-full rounded-full bg-gradient-to-r from-[#16c07a] via-[#7b61ff] to-[#0a84ff]" style={{ width: `${quota.used ? Math.max(2, pct) : 0}%` }} /></div>
-          </Card>
-        );
-      })()}
-
-      <Card className="p-5 sm:p-6">
-        <h2 className="font-display text-lg font-semibold">{seller ? "Change plan or add time" : "Choose your plan"}</h2>
-        <p className="mb-5 mt-1 text-sm text-muted">{seller ? "Paying ahead? Time is added to the end of your current period." : "One extra sale a month covers it."}</p>
-        <PlanPicker current={seller ? tier : null} paid={seller} />
-        <div className="mt-6 border-t border-line pt-5">
-          <p className="text-[13px] font-semibold text-ink">Every plan includes</p>
-          <ul className="grid-cols-1 mt-3 grid gap-2 sm:grid-cols-3">
-            {ALWAYS.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-[13px] text-ink-2"><span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>{f}</li>
-            ))}
-          </ul>
+          </div>
+          <div className="space-y-4 border-t border-black/[.06] bg-[#fafaf8] p-5 sm:p-6 lg:border-l lg:border-t-0">
+            <p className="text-[12.5px] font-medium text-muted">Usage</p>
+            <Meter label="AI actions this month" used={quota.used} limit={quota.limit} note={quota.on ? "Resets on the 1st. Basic tools keep working if you run out." : "AI is switched off on this server."} />
+            <Meter label="Links" used={linkCount} limit={Math.max(lim.links, linkCount)} />
+          </div>
         </div>
-      </Card>
+      </section>
 
-      {payments.length > 0 && (
-        <Card className="overflow-hidden">
-          <h2 className="font-display p-5 pb-3 text-lg font-semibold">Payment history</h2>
-          <ul className="divide-y divide-line border-t border-line">
+      <PlanCards plans={plans} current={seller ? tier : null} trying={acc.state === "trial"} />
+
+      <section className="rounded-[22px] bg-white p-5 shadow-[0_0_0_1px_rgba(17,24,20,.07)] sm:p-6">
+        <p className="text-[13px] font-semibold text-ink">Every plan includes</p>
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {ALWAYS.map((f) => (
+            <li key={f} className="flex items-start gap-2 text-[13px] text-ink-2"><svg className="mt-0.5 shrink-0 text-[#00a456]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{f}</li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[12.5px] text-muted">Pay by card, bank transfer or USSD. Payments are processed securely by Paystack; Knotfy never sees your card number.</p>
+      </section>
+
+      <section className="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07)]">
+        <h2 className="px-5 pb-3 pt-5 text-[15.5px] font-semibold text-ink sm:px-6">Payment history</h2>
+        {payments.length === 0 ? (
+          <p className="border-t border-black/[.06] px-5 py-8 text-center text-[13.5px] text-muted sm:px-6">No payments yet. Your receipts will appear here.</p>
+        ) : (
+          <ul className="border-t border-black/[.06]">
             {payments.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
-                <div><p className="font-medium">{isTier(p.tier) ? TIER_INFO[p.tier].name : "Pro"} · {p.interval === "annually" ? "yearly" : p.interval}</p><p className="text-xs text-muted">{fmtDate(p.paidAt)} · {p.recurring ? "auto-renew" : "one-off"} · <span className="font-mono">{p.reference}</span></p></div>
-                <p className="font-semibold tabular">{fmtMoney(p.amount, p.currency)}</p>
+              <li key={p.id} className="flex items-center justify-between gap-4 border-b border-black/[.05] px-5 py-3.5 last:border-0 sm:px-6">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-ink">{isTier(p.tier) ? TIER_INFO[p.tier].name : "Pro"} · {p.interval === "annually" ? "Yearly" : p.interval === "weekly" ? "Weekly" : "Monthly"}</p>
+                  <p className="truncate text-[12px] text-muted">{fmtDate(p.paidAt)} · {p.recurring ? "Auto-renew" : "One-off"} · <span className="font-mono">{p.reference}</span></p>
+                </div>
+                <div className="text-right"><p className="text-[14.5px] font-semibold tabular text-ink">{fmtMoney(p.amount, p.currency)}</p><p className="text-[11.5px] text-[#05663a]">Paid</p></div>
               </li>
             ))}
           </ul>
-        </Card>
-      )}
+        )}
+      </section>
     </div>
   );
 }

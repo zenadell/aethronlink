@@ -30,10 +30,11 @@ async function ps<T>(path: string, init?: { method?: string; body?: unknown }): 
   return json.data as T;
 }
 
-export function initialize(p: { email: string; amount: number; reference: string; callbackUrl: string; plan?: string | null; metadata: Record<string, string> }) {
-  return ps<{ authorization_url: string; reference: string }>("/transaction/initialize", {
+export type Channel = "card" | "bank" | "ussd" | "bank_transfer";
+export function initialize(p: { email: string; amount: number; reference: string; callbackUrl: string; plan?: string | null; metadata: Record<string, string>; channels?: Channel[] }) {
+  return ps<{ authorization_url: string; access_code: string; reference: string }>("/transaction/initialize", {
     method: "POST",
-    body: { email: p.email, amount: p.amount, currency: "NGN", reference: p.reference, callback_url: p.callbackUrl, metadata: p.metadata, ...(p.plan ? { plan: p.plan } : {}), channels: ["card", "bank", "ussd", "bank_transfer"] },
+    body: { email: p.email, amount: p.amount, currency: "NGN", reference: p.reference, callback_url: p.callbackUrl, metadata: p.metadata, ...(p.plan ? { plan: p.plan } : {}), channels: p.channels ?? ["card", "bank", "ussd", "bank_transfer"] },
   });
 }
 
