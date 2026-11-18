@@ -31,12 +31,12 @@ export function Sparkline({ values, color = "#0a9f5c", className = "" }: { value
 }
 
 export function Delta({ now, prev, invert = false }: { now: number; prev: number; invert?: boolean }) {
-  if (!prev) return now ? <span className="rounded-full bg-black/[.06] px-1.5 py-0.5 font-mono text-[10.5px] text-muted">new</span> : null;
+  if (!prev) return now ? <span className="text-[12px] font-medium text-[#05663a]">New</span> : null;
   const d = Math.round(((now - prev) / prev) * 100);
   const good = invert ? d <= 0 : d >= 0;
   return (
-    <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-mono text-[10.5px] ${good ? "bg-brand-soft text-brand" : "bg-danger-soft text-danger"}`}>
-      {d >= 0 ? "▲" : "▼"} {Math.abs(d)}%
+    <span className={`inline-flex items-center gap-0.5 text-[12px] font-medium tabular ${good ? "text-[#05663a]" : "text-[#c4320a]"}`}>
+      {d >= 0 ? "↑" : "↓"} {Math.abs(d)}%
     </span>
   );
 }

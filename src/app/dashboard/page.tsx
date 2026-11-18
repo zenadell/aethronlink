@@ -2,13 +2,12 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getOverview, getRecentHandoffs } from "@/lib/stats";
 import { fmtMoney } from "@/lib/money";
-import { Card, LinkButton } from "@/components/ui";
+import { Card } from "@/components/ui";
+import { db } from "@/lib/db";
 import { AreaChart } from "@/components/dash/area-chart";
-import { Delta, Ring, Sparkline } from "@/components/dash/viz";
+import { Delta } from "@/components/dash/viz";
 import { ChannelIcon, channelColor } from "@/components/channel-icon";
 import { CountUp } from "@/components/motion";
-import { IconArrow } from "@/components/icons";
-import { CardKicker } from "@/components/dash/tint-icon";
 import { CoachCard } from "@/components/dash/coach-card";
 import { FirstRun } from "@/components/first-run";
 import { access } from "@/lib/plans";
@@ -35,16 +34,40 @@ const VIA: Record<string, { label: string; color: string }> = {
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const BLOCKS = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
 
+function Stat({ label, value, extra, className = "" }: { label: string; value: React.ReactNode; extra?: React.ReactNode; className?: string }) {
+  return (
+    <div className={`min-w-0 px-4 py-4 sm:px-5 sm:py-5 ${className}`}>
+      <p className="text-[12.5px] text-muted">{label}</p>
+      <p className="mt-1.5 truncate text-[24px] font-semibold leading-none tracking-[-0.03em] tabular text-ink sm:text-[28px]">{value}</p>
+      <div className="mt-2 flex h-5 items-center gap-1.5 text-[12px] text-muted">{extra}</div>
+    </div>
+  );
+}
+
+function SectionHead({ title, sub, action }: { title: string; sub?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+      <div className="min-w-0"><h2 className="text-[15.5px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>{sub && <p className="mt-0.5 text-[13px] text-muted">{sub}</p>}</div>
+      {action}
+    </div>
+  );
+}
+
 export default async function Overview() {
   const user = await requireUser();
-  const [{ links, series, channels, totals, prev, heat, sources }, recent, coach] = await Promise.all([getOverview(user.id), getRecentHandoffs(user.id, 9), getCoach(user)]);
+  const [{ links, series, channels, totals, prev, heat, sources }, recent, coach, allChats, allSales, withPhoto] = await Promise.all([
+    getOverview(user.id), getRecentHandoffs(user.id, 8), getCoach(user),
+    db.handoff.count({ where: { link: { userId: user.id }, isBot: false } }),
+    db.sale.count({ where: { link: { userId: user.id } } }),
+    db.link.count({ where: { userId: user.id, previewImage: { not: null } } }),
+  ]);
   const cur = user.currency;
   const sym = fmtMoney(0, cur).replace(/[\d.,\s]/g, "");
 
   if (links.length === 0) return <FirstRun name={user.name.split(" ")[0]} />;
 
+  const main = links[0];
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
-  const perChat = totals.handoffs ? totals.revenue / totals.handoffs : 0;
   const maxRev = Math.max(1, ...channels.map((c) => c.revenue));
   const heatMax = Math.max(1, ...heat.flat());
   let peak = { d: 0, b: 0, n: 0 };
@@ -52,86 +75,76 @@ export default async function Overview() {
   const srcTotal = sources.reduce((a, s) => a + s.n, 0) || 1;
   const inAppShare = Math.round((sources.filter((s) => !["browser", "desktop"].includes(s.k)).reduce((a, s) => a + s.n, 0) / srcTotal) * 100);
   const chartData = series.map((s) => ({ date: s.date.toISOString(), revenue: s.revenue, handoffs: s.handoffs }));
+  const hasActivity = totals.handoffs > 0 || totals.revenue > 0;
+  const a = access(user);
+
+  const steps = [
+    { done: true, title: "Create your link", href: `/dashboard/links/${main.id}` },
+    { done: withPhoto > 0, title: "Add a product photo to your link preview", href: `/dashboard/links/${main.id}#preview` },
+    { done: allChats > 0, title: "Share your link and get your first chat", href: `/dashboard/links/${main.id}#channels` },
+    { done: allSales > 0, title: "Log your first sale", href: "/dashboard/sales" },
+    { done: links.some((l) => l.backupPhone), title: "Add a backup number (ban protection)", href: `/dashboard/links/${main.id}#settings` },
+  ];
+  const doneCount = steps.filter((x) => x.done).length;
 
   return (
     <div className="space-y-5">
       {/* Heading */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="rise">
-          <p className="text-[14px] text-muted">{greeting()}, {user.name.split(" ")[0]}</p>
-          <h1 className="font-display mt-1.5 text-[34px] font-semibold leading-none sm:text-[42px]"><span className="text-gradient">Here&apos;s your money.</span></h1>
+          <p className="text-[13.5px] text-muted">{greeting()}, {user.name.split(" ")[0]}</p>
+          <h1 className="mt-1 text-ink">Here&apos;s your money</h1>
         </div>
         <div className="rise rise-2 flex flex-wrap items-center gap-2">
-          {(() => { const a = access(user); return a.state === "trial" ? (
-            <Link href="/dashboard/billing" className="flex items-center gap-1.5 rounded-full bg-[#effaf4] px-3.5 py-1.5 text-[12.5px] font-medium text-[#05663a] shadow-[inset_0_0_0_1px_rgba(0,178,94,.2)] transition hover:bg-[#e3f6ec]">
-              Free trial · {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left <span aria-hidden>→</span>
+          {a.state === "trial" && (
+            <Link href="/dashboard/billing" className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#00c46a]" /> Trial · {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left
             </Link>
-          ) : null; })()}
-          <div className="flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
-            <span className="relative flex h-1.5 w-1.5"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-1.5 w-1.5 rounded-full bg-brand" /></span>
-            Live · last 30 days
-          </div>
+          )}
+          <span className="flex h-8 items-center rounded-full bg-black/[.04] px-3 text-[12.5px] font-medium text-ink-2">Last 30 days</span>
         </div>
       </div>
 
-      {/* Hero row */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_340px]">
-        <div className="rise rise-2 glass-card relative overflow-hidden rounded-[28px] p-5 sm:p-7">
-          <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#c9f0dc] opacity-70 blur-[80px]" />
-          <div className="relative flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <CardKicker icon="money" tint="green" color="#0a9f5c">Revenue logged</CardKicker>
-              <p className="mt-2 text-[52px] font-semibold leading-none tracking-[-0.045em] text-ink sm:text-[68px]">
-                <CountUp value={totals.revenue / 100} prefix={sym} />
-              </p>
-              <div className="mt-3 flex items-center gap-2 text-[13px] text-muted"><Delta now={totals.revenue} prev={prev.revenue} /> vs previous 30 days</div>
-            </div>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-right">
-              <p className="text-[12.5px] font-medium text-muted">Sales</p>
-              <p className="text-[12.5px] font-medium text-muted">Avg order</p>
-              <p className="font-display text-2xl font-semibold tabular text-ink">{totals.sales}</p>
-              <p className="font-display text-2xl font-semibold tabular text-ink">{fmtMoney(totals.sales ? totals.revenue / totals.sales : 0, cur, true)}</p>
-            </div>
-          </div>
-          <div className="relative mt-6"><AreaChart data={chartData} symbol={sym} /></div>
+      {/* Stats + chart */}
+      <Card className="rise rise-2 overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-4">
+          <Stat label="Revenue logged" value={fmtMoney(totals.revenue, cur, totals.revenue >= 1e9)} extra={<><Delta now={totals.revenue} prev={prev.revenue} />{prev.revenue ? "vs last 30 days" : null}</>} />
+          <Stat className="border-l border-black/[.06]" label="Chats" value={<CountUp value={totals.handoffs} />} extra={<Delta now={totals.handoffs} prev={prev.handoffs} />} />
+          <Stat className="border-t border-black/[.06] sm:border-l sm:border-t-0" label="Sales" value={totals.sales} extra={totals.handoffs ? <span>{conv.toFixed(conv < 10 ? 1 : 0)}% of chats</span> : null} />
+          <Stat className="border-l border-t border-black/[.06] sm:border-t-0" label="Average order" value={totals.sales ? fmtMoney(totals.revenue / totals.sales, cur, true) : "—"} extra={totals.handoffs && totals.revenue ? <span>{fmtMoney(totals.revenue / totals.handoffs, cur, true)} per chat</span> : null} />
         </div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-1">
-          <Card className="rise rise-3 p-5">
-            <div className="flex items-center gap-5">
-            <Ring value={conv} label={`${conv.toFixed(conv < 10 ? 1 : 0)}%`} />
-            <div className="min-w-0">
-              <CardKicker icon="target" tint="orange" color="#e07a00">Conversion</CardKicker>
-              <p className="mt-2 text-[14px] leading-snug text-ink-2"><b className="text-ink">{totals.sales}</b> of <b className="text-ink">{totals.handoffs}</b> chats turned into a logged sale.</p>
-              <div className="mt-2"><Delta now={totals.handoffs ? totals.sales / totals.handoffs : 0} prev={prev.handoffs ? prev.sales / prev.handoffs : 0} /></div>
-            </div>
-            </div>
-            <div className="mt-5 space-y-2.5 border-t border-line pt-4">
-              {[["Chats", totals.handoffs, "#7b61ff"], ["Sales", totals.sales, "#0a9f5c"]].map(([l, n, c]) => (
-                <div key={l as string} className="grid grid-cols-[48px_1fr_44px] items-center gap-3 text-[12.5px]">
-                  <span className="text-muted">{l}</span>
-                  <div className="h-2 overflow-hidden rounded-full bg-black/[.05]"><div className="grow-x h-full rounded-full" style={{ width: `${Math.max(3, ((n as number) / Math.max(1, totals.handoffs)) * 100)}%`, background: c as string, }} /></div>
-                  <span className="text-right tabular text-ink">{n as number}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card className="rise rise-4 p-5">
-            <div className="flex items-start justify-between">
-              <div>
-                <CardKicker icon="chat" tint="violet" color="#6a4dff">WhatsApp handoffs</CardKicker>
-                <p className="font-display mt-2 text-[34px] font-semibold leading-none tabular text-ink"><CountUp value={totals.handoffs} /></p>
+        <div className="border-t border-black/[.06] px-3 pb-3 pt-4 sm:px-5 sm:pb-5">
+          {hasActivity ? <AreaChart data={chartData} symbol={sym} /> : (
+            <div className="relative grid h-[170px] place-items-center overflow-hidden rounded-[14px] bg-[#fafaf8]">
+              <svg aria-hidden viewBox="0 0 400 120" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-24 w-full opacity-60"><path d="M0 100 C60 96 90 80 140 84 S230 60 280 58 360 30 400 26" fill="none" stroke="rgba(0,0,0,.09)" strokeWidth="2" strokeDasharray="4 6" /></svg>
+              <div className="relative px-6 text-center">
+                <p className="text-[14px] font-medium text-ink">Your chart fills in as buyers arrive</p>
+                <p className="mt-1 text-[13px] text-muted">Share your link to get your first chat.</p>
               </div>
-              <Delta now={totals.handoffs} prev={prev.handoffs} />
             </div>
-            <Sparkline values={series.map((s) => s.handoffs)} color="#7b61ff" className="mt-3" />
-            <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[13px]">
-              <span className="text-muted">Each chat is worth</span>
-              <span className="font-semibold tabular text-brand">{fmtMoney(perChat, cur)}</span>
-            </div>
-          </Card>
+          )}
         </div>
-      </div>
+      </Card>
+
+      {/* Getting started */}
+      {doneCount < steps.length && (
+        <Card className="rise rise-3 overflow-hidden">
+          <SectionHead title="Get set up" sub={`${doneCount} of ${steps.length} done`} action={
+            <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-black/[.06]"><div className="h-full rounded-full bg-[#00c46a]" style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+          } />
+          <ul className="border-t border-black/[.06]">
+            {steps.map((st) => (
+              <li key={st.title} className="border-b border-black/[.05] last:border-0">
+                <Link href={st.href} className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-black/[.02] sm:px-6">
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ${st.done ? "bg-[#00c46a] text-[#06140c]" : "shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.18)]"}`}>{st.done ? "✓" : ""}</span>
+                  <span className={`flex-1 text-[14px] ${st.done ? "text-muted line-through decoration-black/20" : "text-ink"}`}>{st.title}</span>
+                  {!st.done && <span className="text-[13px] text-muted">→</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {/* AI coach */}
       <CoachCard coach={coach} currency={cur} sym={sym} opts={links.flatMap((l) => [
@@ -139,64 +152,48 @@ export default async function Overview() {
         ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
       ])} />
 
-      {/* Channels + live feed */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_380px]">
+      {/* Channels + live chats */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">
         <Card className="overflow-hidden">
-          <div className="flex items-center justify-between p-5 pb-4 sm:px-6">
-            <div>
-              <CardKicker icon="bolt" tint="green" color="#0a9f5c">Channels</CardKicker>
-              <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">Where your money comes from</h2>
-              <p className="mt-0.5 text-[13px] text-muted">Ranked by revenue logged</p>
-            </div>
-            <Link href={`/dashboard/links/${links[0].id}#channels`} className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink-2 transition hover:border-line-strong hover:text-ink">+ Channel</Link>
-          </div>
-          <ul className="divide-y divide-line border-t border-line">
-            {channels.map((c, i) => {
-              const col = channelColor(c.key);
-              return (
-                <li key={c.id ?? c.linkId} className="group relative grid grid-cols-[auto_1fr_auto] items-center gap-4 px-5 py-4 transition hover:bg-black/[.04] sm:grid-cols-[28px_auto_1fr_80px_80px_150px] sm:px-6">
-                  <span className="hidden text-[12.5px] tabular text-faint sm:block">{String(i + 1).padStart(2, "0")}</span>
-                  <ChannelIcon k={c.key} size={36} />
-                  <div className="min-w-0">
-                    <p className="truncate text-[14.5px] font-medium text-ink">{c.name}</p>
-                    <p className="truncate text-[12px] text-faint">/{c.slug}{c.key && `/${c.key}`}</p>
-                  </div>
-                  <div className="hidden text-right sm:block"><p className="tabular text-[14px] text-ink">{c.handoffs}</p><p className="text-[11px] text-faint">chats</p></div>
-                  <div className="hidden text-right sm:block"><p className="tabular text-[14px] text-ink">{c.handoffs ? Math.round((c.sales / c.handoffs) * 100) : 0}%</p><p className="text-[11px] text-faint">conv.</p></div>
-                  <div className="text-right">
-                    <p className="font-display text-[16px] font-semibold tabular text-ink">{fmtMoney(c.revenue, cur, true)}</p>
-                    <div className="mt-1.5 h-1.5 w-full min-w-[90px] overflow-hidden rounded-full bg-black/[.06]">
-                      <div className="grow-x h-full rounded-full" style={{ width: `${Math.max(2, (c.revenue / maxRev) * 100)}%`, background: col, animationDelay: `${i * 70}ms` }} />
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
+          <SectionHead title="Where your money comes from" sub="Each place you post, ranked by revenue" action={
+            <Link href={`/dashboard/links/${main.id}#channels`} className="whitespace-nowrap rounded-full bg-black/[.04] px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:bg-black/[.07] hover:text-ink">+ Add place</Link>
+          } />
+          <ul className="border-t border-black/[.06]">
+            {channels.map((c, i) => (
+              <li key={c.id ?? c.linkId} className="flex items-center gap-3.5 border-b border-black/[.05] px-5 py-3.5 last:border-0 sm:px-6">
+                <ChannelIcon k={c.key} size={34} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-medium text-ink">{c.name}</p>
+                  <p className="truncate text-[12px] text-muted">{c.handoffs} chat{c.handoffs === 1 ? "" : "s"}{c.handoffs ? ` · ${Math.round((c.sales / c.handoffs) * 100)}% bought` : ""}</p>
+                </div>
+                <div className="w-[96px] text-right">
+                  <p className="text-[14.5px] font-semibold tabular text-ink">{fmtMoney(c.revenue, cur, true)}</p>
+                  <div className="ml-auto mt-1.5 h-1 w-full overflow-hidden rounded-full bg-black/[.06]"><div className="grow-x h-full rounded-full" style={{ width: `${c.revenue ? Math.max(4, (c.revenue / maxRev) * 100) : 0}%`, background: channelColor(c.key), animationDelay: `${i * 60}ms` }} /></div>
+                </div>
+              </li>
+            ))}
           </ul>
-          <p className="border-t border-line px-6 py-3.5 text-[12px] text-faint">Handoffs are people sent to your WhatsApp. Revenue only counts sales you&apos;ve logged.</p>
         </Card>
 
         <Card className="flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between p-5 pb-4">
-            <h2 className="font-display flex items-center gap-2.5 text-[19px] font-semibold text-ink">
-              <span className="relative flex h-2 w-2"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-2 w-2 rounded-full bg-brand" /></span>Live chats
-            </h2>
-            <Link href="/dashboard/sales" className="text-[12.5px] text-muted hover:text-ink">Sales →</Link>
-          </div>
+          <SectionHead title="Latest chats" sub="People your links sent to WhatsApp" action={<Link href="/dashboard/sales" className="text-[12.5px] font-medium text-muted hover:text-ink">Sales →</Link>} />
           {recent.length === 0 ? (
-            <p className="px-5 py-12 text-center text-sm text-muted">No visits yet. Share your link and the first chat appears here.</p>
+            <div className="border-t border-black/[.06] px-6 py-10 text-center">
+              <p className="text-[14px] font-medium text-ink">No chats yet</p>
+              <p className="mx-auto mt-1 max-w-[240px] text-[13px] text-muted">When a buyer taps your link, they show up here instantly.</p>
+            </div>
           ) : (
-            <ul className="flex-1 space-y-1 px-3 pb-3">
+            <ul className="flex-1 border-t border-black/[.06] px-2 py-2">
               {recent.map((h, i) => (
-                <li key={h.id} className={`flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-black/[.04] ${i === 0 ? "slide-in" : ""}`}>
-                  <ChannelIcon k={h.channel?.key ?? ""} size={32} />
+                <li key={h.id} className={`flex items-center gap-3 rounded-[12px] px-3 py-2.5 ${i === 0 ? "slide-in" : ""}`}>
+                  <ChannelIcon k={h.channel?.key ?? ""} size={30} />
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 text-[13.5px]"><code className="font-mono text-[12.5px] font-medium text-ink">{h.ref}</code><span className="truncate text-muted">{h.channel?.name ?? "Direct"}</span></p>
-                    <p className="text-[11.5px] text-faint">{ago(h.occurredAt)}{h.inApp ? ` · ${h.inApp} app` : h.device ? ` · ${h.device}` : ""}</p>
+                    <p className="truncate text-[13.5px] text-ink">{h.channel?.name ?? "Direct link"} <span className="font-mono text-[12px] text-muted">{h.ref}</span></p>
+                    <p className="text-[11.5px] text-muted">{ago(h.occurredAt)}{h.inApp ? ` · ${h.inApp} app` : h.device ? ` · ${h.device}` : ""}</p>
                   </div>
                   {h.sale
-                    ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11.5px] font-semibold tabular text-brand ring-1 ring-inset ring-brand/25">{fmtMoney(h.sale.amount, h.sale.currency, true)}</span>
-                    : <span className="rounded-full bg-black/[.05] px-2 py-0.5 text-[11.5px] text-muted">chat</span>}
+                    ? <span className="rounded-full bg-[#e9f9ef] px-2 py-0.5 text-[11.5px] font-semibold tabular text-[#05663a]">{fmtMoney(h.sale.amount, h.sale.currency, true)}</span>
+                    : <span className="text-[11.5px] text-muted">chat</span>}
                 </li>
               ))}
             </ul>
@@ -204,53 +201,42 @@ export default async function Overview() {
         </Card>
       </div>
 
-      {/* Heatmap + sources */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_380px]">
-        <Card className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <CardKicker icon="clock" tint="blue" color="#0a7aff">Timing</CardKicker>
-              <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">When buyers message you</h2>
-              <p className="mt-0.5 text-[13px] text-muted">{peak.n ? <>Busiest: <b className="text-ink-2">{DAYS[peak.d]} around {BLOCKS[peak.b]}</b>. Post an hour before.</> : "Patterns appear once chats come in."}</p>
+      {/* Timing + devices: only once there's enough to read */}
+      {totals.handoffs >= 10 && (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">
+          <Card className="overflow-hidden">
+            <SectionHead title="When buyers message you" sub={peak.n ? <>Busiest around <b className="font-medium text-ink-2">{DAYS[peak.d]} {BLOCKS[peak.b]}</b>. Post an hour before.</> : undefined} />
+            <div className="overflow-x-auto px-5 pb-5 sm:px-6">
+              <div className="grid min-w-[420px] grid-cols-[34px_repeat(8,1fr)] gap-1">
+                <span />
+                {BLOCKS.map((b) => <span key={b} className="text-center text-[10.5px] text-muted">{b}</span>)}
+                {heat.map((row, d) => (
+                  <div key={d} className="contents">
+                    <span className="self-center text-[11.5px] text-muted">{DAYS[d]}</span>
+                    {row.map((n, b) => <span key={b} title={`${DAYS[d]} ${BLOCKS[b]}: ${n} chats`} className="h-7 rounded-[6px]" style={{ background: n ? `rgba(0,178,94,${0.1 + (n / heatMax) * 0.8})` : "rgba(0,0,0,.035)" }} />)}
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 text-[11.5px] text-faint">less{[.08, .25, .45, .7, 1].map((o) => <span key={o} className="h-3 w-3 rounded-[3px]" style={{ background: `rgba(10,159,92,${o})` }} />)}more</div>
-          </div>
-          <div className="mt-6 overflow-x-auto">
-            <div className="grid min-w-[440px] grid-cols-[36px_repeat(8,1fr)] gap-1.5">
-              <span />
-              {BLOCKS.map((b) => <span key={b} className="text-center text-[11px] text-faint">{b}</span>)}
-              {heat.map((row, d) => (
-                <div key={d} className="contents">
-                  <span className="self-center text-[12px] text-muted">{DAYS[d]}</span>
-                  {row.map((n, b) => {
-                    const o = n / heatMax;
-                    return <span key={b} title={`${DAYS[d]} ${BLOCKS[b]}: ${n} chats`} className="h-8 rounded-[7px] transition hover:scale-110"
-                      style={{ background: n ? `rgba(10,159,92,${0.08 + o * 0.85})` : "rgba(0,0,0,.035)" }} />;
-                  })}
-                </div>
-              ))}
+          </Card>
+          <Card className="overflow-hidden">
+            <SectionHead title="Where they tapped" sub={<><b className="font-medium text-ink-2">{inAppShare}%</b> tapped from inside a social app</>} />
+            <div className="px-5 pb-5 sm:px-6">
+              <div className="flex h-2 overflow-hidden rounded-full bg-black/[.05]">
+                {sources.map((s) => <span key={s.k} className="h-full" style={{ width: `${(s.n / srcTotal) * 100}%`, background: (VIA[s.k] ?? VIA.browser).color }} />)}
+              </div>
+              <ul className="mt-4 space-y-2.5">
+                {sources.map((s) => (
+                  <li key={s.k} className="flex items-center justify-between text-[13px]">
+                    <span className="flex items-center gap-2 text-ink-2"><span className="h-2 w-2 rounded-full" style={{ background: (VIA[s.k] ?? VIA.browser).color }} />{(VIA[s.k] ?? { label: s.k }).label}</span>
+                    <span className="tabular text-muted">{s.n} · {Math.round((s.n / srcTotal) * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        </Card>
-
-        <Card className="p-5 sm:p-6">
-          <CardKicker icon="phone" tint="pink" color="#ff2d6f">Devices</CardKicker>
-          <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">Where they tapped</h2>
-          <p className="mt-0.5 text-[13px] text-muted"><b className="text-ink-2">{inAppShare}%</b> came from inside social apps, where plain links often fail.</p>
-          <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-black/[.05]">
-            {sources.map((s) => <span key={s.k} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(s.n / srcTotal) * 100}%`, background: (VIA[s.k] ?? VIA.browser).color, }} />)}
-          </div>
-          <ul className="mt-5 space-y-3">
-            {sources.map((s) => (
-              <li key={s.k} className="flex items-center justify-between text-[13.5px]">
-                <span className="flex items-center gap-2.5 text-ink-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: (VIA[s.k] ?? VIA.browser).color }} />{(VIA[s.k] ?? { label: s.k }).label}</span>
-                <span className="tabular text-muted"><b className="font-medium text-ink">{s.n}</b> · {Math.round((s.n / srcTotal) * 100)}%</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 rounded-xl border border-brand/20 bg-brand-soft px-3 py-2.5 text-[12.5px] text-brand-ink">Taps from inside apps get our app-opener instead of a plain link.</p>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

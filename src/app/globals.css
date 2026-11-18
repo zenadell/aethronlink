@@ -219,3 +219,20 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
   .agent-scene .as-bubble { opacity: 1; }
   .agent-scene .as-steam { opacity: .7; }
 }
+
+/* ── App (dashboard) look: calm white canvas, hairline cards, restrained type. ── */
+.app { background: #f7f7f5; }
+.app .wash { display: none; }
+.app .glass-card {
+  background: #fff;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-radius: 20px !important;
+  box-shadow: 0 0 0 1px rgba(17, 24, 20, .07), 0 1px 2px rgba(17, 24, 20, .04);
+}
+.app .glass-card > .pointer-events-none.absolute.rounded-full { display: none; } /* old colour blobs inside cards */
+.app main h1 { font-size: 26px !important; line-height: 1.15 !important; letter-spacing: -0.028em !important; font-weight: 600 !important; }
+@media (min-width: 640px) { .app main h1 { font-size: 30px !important; } }
+.app .font-display { letter-spacing: -0.025em; }
+.skel { background: linear-gradient(90deg, rgba(0,0,0,.045) 0%, rgba(0,0,0,.08) 40%, rgba(0,0,0,.045) 80%); background-size: 300% 100%; animation: skel 1.4s ease-in-out infinite; border-radius: 12px; }
+@keyframes skel { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }

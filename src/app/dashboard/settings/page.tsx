@@ -4,6 +4,7 @@ import { limitsFor } from "@/lib/plans";
 import { googleEnabled } from "@/lib/google";
 import { Card } from "@/components/ui";
 import { setEmailPref } from "../actions";
+import { logout } from "@/app/(auth)/actions";
 import { ProfileForm, ResendVerify } from "@/components/settings-forms";
 import { GoogleButton } from "@/components/google-button";
 
@@ -27,6 +28,20 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <h1 className="font-display text-[34px] font-semibold leading-none sm:text-[40px]">Settings</h1>
+
+      <nav aria-label="More" className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07)] lg:hidden">
+        {[
+          ["/dashboard/promote", "Promote", "Get listed on Explore and run Boost ads"],
+          ["/dashboard/customers", "Customers", "Everyone who has bought from you"],
+          ["/dashboard/report", "Weekly report", "What sold, and where it came from"],
+          ["/dashboard/billing", "Plan & billing", "Your plan, renewals and receipts"],
+        ].map(([href, t, d]) => (
+          <Link key={href} href={href} className="flex items-center gap-3 border-b border-black/[.05] px-4 py-3.5 last:border-0 active:bg-black/[.03]">
+            <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium text-ink">{t}</span><span className="block truncate text-[12.5px] text-muted">{d}</span></span>
+            <span className="text-muted">›</span>
+          </Link>
+        ))}
+      </nav>
 
       <Card className="p-5 sm:p-6">
         <h2 className="text-[17px] font-semibold">Profile</h2>
@@ -59,6 +74,15 @@ export default async function SettingsPage() {
           <Toggle what="tips" on={user.emailTips} title="Tips and reminders" body="Helpful nudges, like when your link hasn't had chats yet. A few a month at most." />
         </div>
       </Card>
+
+      <Card className="flex items-center justify-between gap-4 p-5 sm:p-6">
+        <div className="min-w-0"><p className="text-[14.5px] font-medium text-ink">Plan & billing</p><p className="text-[13px] text-muted">Change plan, renewals and receipts.</p></div>
+        <Link href="/dashboard/billing" className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 text-[13px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.2)]">Open</Link>
+      </Card>
+
+      <form action={logout} className="pt-1">
+        <button className="h-12 w-full rounded-[16px] bg-white text-[14.5px] font-medium text-[#c4320a] shadow-[0_0_0_1px_rgba(17,24,20,.07)] transition hover:bg-[#fff6f4]">Sign out</button>
+      </form>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use server";
 import { CATEGORIES } from "@/lib/categories";
+import { cleanHandle, MAX_SOCIALS, SOCIAL_KEYS, type Social } from "@/lib/socials";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -70,7 +71,8 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     data: {
       userId: user.id, slug, title: p.data.title, primaryPhone: primary, backupPhone: backup, message: p.data.message,
       category: CATEGORIES.some((c) => c.key === raw.category) ? raw.category : "",
-      channels: { create: CHANNEL_PRESETS.filter((c) => c.key === "ig" || c.key === "status").map(({ key, name, prefix }) => ({ key, name, prefix })) },
+      landing: "page", trustEnabled: true,
+      channels: { create: [...CHANNEL_PRESETS.filter((c) => c.key === "ig" || c.key === "status").map(({ key, name, prefix }) => ({ key, name, prefix })), { ...TRUST_CHANNEL }] },
     },
     include: { channels: true },
   });
@@ -226,7 +228,7 @@ const clip = (v: FormDataEntryValue | null, n: number) => String(v ?? "").trim()
 export async function updateTrust(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const link = await ownLink(user.id, String(fd.get("id")));
-  const enabled = fd.get("trustEnabled") === "on";
+  const enabled = true; // the profile page is always on; landing choice decides who sees it first
   const handle = (v: FormDataEntryValue | null) => clip(v, 40).replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
   await db.link.update({
     where: { id: link.id },
@@ -251,7 +253,63 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
   }
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/p/${link.slug}`);
-  return { ok: enabled ? "Published. Your trust page is live." : "Saved. Your trust page is hidden." };
+  return { ok: "Saved" };
+}
+
+/* ── Profile page: logo, product photos, socials ── */
+const JPEG = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/;
+const MAX_PHOTOS = 6;
+
+export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("linkId")));
+  const kind = fd.get("kind") === "logo" ? "logo" : "photo";
+  const m = String(fd.get("image") ?? "").match(JPEG);
+  if (!m) return { error: "That image couldn't be read. Try a JPG or PNG photo." };
+  const bytes = Buffer.from(m[1], "base64");
+  if (bytes.length > 700_000) return { error: "That photo is too large. Try a smaller one." };
+  if (kind === "logo") {
+    await db.linkPhoto.deleteMany({ where: { linkId: link.id, kind: "logo" } });
+  } else if ((await db.linkPhoto.count({ where: { linkId: link.id, kind: "photo" } })) >= MAX_PHOTOS) {
+    return { error: `You can show up to ${MAX_PHOTOS} photos. Remove one to add another.` };
+  }
+  // "Change cover" puts the new photo first (the first photo is the cover); otherwise it goes last.
+  const first = kind === "photo" && fd.get("first") === "1";
+  const edge = await db.linkPhoto.findFirst({ where: { linkId: link.id, kind }, orderBy: { position: first ? "asc" : "desc" }, select: { position: true } });
+  await db.linkPhoto.create({ data: { linkId: link.id, kind, data: new Uint8Array(bytes), position: first ? (edge?.position ?? 1) - 1 : (edge?.position ?? -1) + 1 } });
+  revalidatePath(`/dashboard/links/${link.id}`);
+  revalidatePath("/dashboard/profile");
+  revalidatePath(`/p/${link.slug}`);
+  return { ok: kind === "logo" ? "Logo updated." : first ? "Cover updated." : "Photo added." };
+}
+
+export async function deletePhoto(fd: FormData) {
+  const user = await requireUser();
+  const photo = await db.linkPhoto.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } }, select: { id: true, link: { select: { id: true, slug: true } } } });
+  if (!photo) return;
+  await db.linkPhoto.delete({ where: { id: photo.id } });
+  revalidatePath("/dashboard/profile");
+  revalidatePath(`/dashboard/links/${photo.link.id}`);
+  revalidatePath(`/p/${photo.link.slug}`);
+}
+
+export async function updateSocials(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("linkId")));
+  let raw: unknown = [];
+  try { raw = JSON.parse(String(fd.get("socials") ?? "[]")); } catch {}
+  const list: Social[] = [];
+  for (const x of Array.isArray(raw) ? raw : []) {
+    if (!x || !SOCIAL_KEYS.includes(x.p)) continue;
+    const h = cleanHandle(x.p, String(x.h ?? ""));
+    if (h && !list.some((y) => y.p === x.p && y.h === h)) list.push({ p: x.p, h });
+  }
+  const ig = list.find((x) => x.p === "instagram")?.h ?? "", tt = list.find((x) => x.p === "tiktok")?.h ?? "";
+  await db.link.update({ where: { id: link.id }, data: { socials: JSON.stringify(list.slice(0, MAX_SOCIALS)), instagram: ig, tiktok: tt } });
+  revalidatePath("/dashboard/profile");
+  revalidatePath(`/dashboard/links/${link.id}`);
+  revalidatePath(`/p/${link.slug}`);
+  return { ok: list.length ? "Socials saved." : "Socials cleared." };
 }
 
 export async function setWeeklyReport(fd: FormData) {

@@ -97,6 +97,8 @@ model Link {
   refundPolicy   String     @default("")
   instagram      String     @default("")
   tiktok         String     @default("")
+  socials        String     @default("[]") // JSON: [{ p: "instagram", h: "amakabags" }, ...]
+  photos         LinkPhoto[]
   reports        Report[]
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
@@ -105,6 +107,19 @@ model Link {
   sales          Sale[]
 
   @@index([userId])
+}
+
+/** Profile page images: one logo and up to six product photos (JPEG, resized in the browser). */
+model LinkPhoto {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  kind      String   // logo | photo
+  data      Bytes
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([linkId, kind])
 }
 
 model Channel {

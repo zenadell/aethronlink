@@ -1,0 +1,255 @@
+"use client";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { deletePhoto, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
+import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
+import { SocialIcon } from "./social-icon";
+
+/* ── Image upload: resized in the browser (logo 400px square, photos 1080px long side) ── */
+async function toJpeg(file: File, kind: "logo" | "photo") {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const c = document.createElement("canvas");
+    const ctx = c.getContext("2d")!;
+    if (kind === "logo") {
+      const S = 400, s = Math.min(im.naturalWidth, im.naturalHeight);
+      c.width = c.height = S;
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, S, S);
+      ctx.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, S, S);
+    } else {
+      const k = Math.min(1, 1080 / Math.max(im.naturalWidth, im.naturalHeight));
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      ctx.drawImage(im, 0, 0, c.width, c.height);
+    }
+    let q = 0.84, out = c.toDataURL("image/jpeg", q);
+    while (out.length > 800_000 && q > 0.5) { q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** A hidden file input + form; `render` gets an open() function and the pending state. */
+function Upload({ linkId, kind, first, render }: { linkId: string; kind: "logo" | "photo"; first?: boolean; render: (open: () => void, busy: boolean) => React.ReactNode }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(uploadPhoto, undefined);
+  const file = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null), img = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  return (
+    <form ref={form} action={action} className="contents">
+      <input type="hidden" name="linkId" value={linkId} /><input type="hidden" name="kind" value={kind} />
+      {first && <input type="hidden" name="first" value="1" />}
+      <input ref={img} type="hidden" name="image" />
+      <input ref={file} type="file" accept="image/*" className="hidden" onChange={async (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        setReading(true);
+        try { img.current!.value = await toJpeg(f, kind); form.current!.requestSubmit(); } finally { setReading(false); e.target.value = ""; }
+      }} />
+      {render(() => file.current?.click(), pending || reading)}
+      {state?.error && <span role="alert" className="sr-only">{state.error}</span>}
+    </form>
+  );
+}
+
+const Camera = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+const Spinner = () => <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+
+/* ── 1. The header exactly as buyers see it: cover + logo, edited in place ── */
+export function ProfileHeader({ linkId, title, subtitle, logo, cover, previewHref }: { linkId: string; title: string; subtitle: string; logo: string | null; cover: string | null; previewHref: string }) {
+  return (
+    <section className="overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]">
+      <div className="relative h-[150px] bg-[#f1f1ee] sm:h-[170px]">
+        {cover ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/photo/${cover}`} alt="" className="h-full w-full object-cover" />
+            <div className="absolute right-3 top-3">
+              <Upload linkId={linkId} kind="photo" first render={(open, busy) => (
+                <button type="button" onClick={open} disabled={busy} className="flex h-8 items-center gap-1.5 rounded-full bg-black/50 px-3 text-[12.5px] font-medium text-white backdrop-blur-md transition hover:bg-black/65">
+                  {busy ? <Spinner /> : <Camera />} Change cover
+                </button>
+              )} />
+            </div>
+          </>
+        ) : (
+          <div className="grid h-full place-items-center">
+            <Upload linkId={linkId} kind="photo" first render={(open, busy) => (
+              <button type="button" onClick={open} disabled={busy} className="flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08),0_1px_2px_rgba(0,0,0,.05)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)]">
+                {busy ? <Spinner /> : <Camera />} Add a cover photo
+              </button>
+            )} />
+          </div>
+        )}
+      </div>
+      <div className="px-5 pb-5">
+        <div className="flex items-end justify-between">
+          <Upload linkId={linkId} kind="logo" render={(open, busy) => (
+            <button type="button" onClick={open} disabled={busy} aria-label={logo ? "Change logo" : "Add logo"} className="relative -mt-10 h-[84px] w-[84px] shrink-0 rounded-full border-4 border-white bg-[#0f2a1e] shadow-[0_8px_20px_-10px_rgba(0,0,0,.5)]">
+              <span className="block h-full w-full overflow-hidden rounded-full">
+                {logo
+                  ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${logo}`} alt="" className="h-full w-full object-cover" />
+                  : <span className="grid h-full w-full place-items-center text-[30px] font-semibold text-white">{title.charAt(0).toUpperCase()}</span>}
+              </span>
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08),0_2px_6px_rgba(0,0,0,.15)]">{busy ? <Spinner /> : <Camera />}</span>
+            </button>
+          )} />
+          <a href={previewHref} target="_blank" className="mb-1 flex h-8 items-center gap-1 rounded-full bg-black/[.04] px-3 text-[12.5px] font-medium text-ink-2 transition hover:bg-black/[.07] xl:hidden">Preview ↗</a>
+        </div>
+        <p className="mt-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{title}</p>
+        <p className="text-[13px] text-muted">{subtitle}</p>
+        {logo && (
+          <form action={deletePhoto} className="mt-2"><input type="hidden" name="id" value={logo} /><button className="text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline">Remove logo</button></form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ── 2. Photos: a tidy strip, add tile the same size ── */
+export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[] }) {
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline justify-between px-1">
+        <h2 className="text-[13px] font-medium text-muted">Photos</h2>
+        <span className="text-[12px] text-faint">{photos.length} of 6 · first one is your cover</span>
+      </div>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        {photos.map((id, i) => (
+          <div key={id} className="relative h-[116px] w-[92px] shrink-0 overflow-hidden rounded-[14px] bg-black/[.04] shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/photo/${id}`} alt="" className="h-full w-full object-cover" />
+            {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">Cover</span>}
+            <form action={deletePhoto} className="absolute right-1.5 top-1.5"><input type="hidden" name="id" value={id} /><button aria-label="Remove photo" className="grid h-6 w-6 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition hover:bg-black/70"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button></form>
+          </div>
+        ))}
+        {photos.length < 6 && (
+          <Upload linkId={linkId} kind="photo" render={(open, busy) => (
+            <button type="button" onClick={open} disabled={busy} className="grid h-[116px] w-[92px] shrink-0 place-items-center rounded-[14px] bg-white text-muted shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] transition hover:text-ink hover:shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.25)]">
+              {busy ? <Spinner /> : <span className="text-center text-[12px] font-medium"><span className="mx-auto mb-1 grid h-7 w-7 place-items-center rounded-full bg-black/[.05] text-[16px] leading-none text-ink">+</span>Add photo</span>}
+            </button>
+          )} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ── 3. Socials: rows like the public page; add by tapping a platform ── */
+export function SocialsEditor({ linkId, initial }: { linkId: string; initial: Social[] }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(updateSocials, undefined);
+  const [list, setList] = useState<Social[]>(initial);
+  const [focus, setFocus] = useState<number | null>(null);
+  const saved = useRef(JSON.stringify(initial));
+  const clean = JSON.stringify(list.filter((x) => x.h.trim()));
+  const dirty = clean !== saved.current;
+  useEffect(() => { if (state?.ok) saved.current = clean; }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => { if (focus !== null) inputs.current[focus]?.focus(); }, [focus, list.length]);
+  const available = SOCIAL_KEYS.filter((k) => !list.some((x) => x.p === k));
+
+  return (
+    <section>
+      <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">Socials</h2>
+      <form action={action} className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]">
+        <input type="hidden" name="linkId" value={linkId} />
+        <input type="hidden" name="socials" value={clean} />
+        {list.length > 0 && (
+          <ul className="divide-y divide-black/[.05]">
+            {list.map((x, i) => (
+              <li key={`${x.p}-${i}`} className="flex items-center gap-3 py-2.5 pl-4 pr-2">
+                <SocialIcon p={x.p} size={34} />
+                <label className="min-w-0 flex-1">
+                  <span className="block text-[11.5px] font-medium text-muted">{PLATFORMS[x.p].name}</span>
+                  <input ref={(el) => { inputs.current[i] = el; }} value={x.h} onChange={(e) => setList((l) => l.map((y, j) => (j === i ? { ...y, h: e.target.value } : y)))}
+                    placeholder={PLATFORMS[x.p].placeholder} className="block w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
+                </label>
+                <button type="button" aria-label={`Remove ${PLATFORMS[x.p].name}`} onClick={() => setList((l) => l.filter((_, j) => j !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-faint transition hover:bg-black/[.05] hover:text-ink">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {list.length < MAX_SOCIALS && available.length > 0 && (
+          <div className={`px-4 py-3.5 ${list.length ? "border-t border-black/[.05]" : ""}`}>
+            <p className="text-[12.5px] text-muted">{list.length ? "Add another" : "Add where buyers can find you"}</p>
+            <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+              {available.map((k) => (
+                <button key={k} type="button" onClick={() => { setList((l) => [...l, { p: k, h: "" }]); setFocus(list.length); }}
+                  className="flex shrink-0 flex-col items-center gap-1 rounded-[14px] px-1.5 py-1 transition hover:bg-black/[.03]" title={PLATFORMS[k].name}>
+                  <SocialIcon p={k} size={40} />
+                  <span className="text-[10.5px] text-muted">{PLATFORMS[k].name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {(dirty || pending || state?.ok) && (
+          <div className="flex items-center justify-between gap-3 border-t border-black/[.05] bg-[#fafaf8] px-4 py-2.5">
+            <span className="text-[12.5px] text-muted">{dirty ? "Unsaved changes" : "Saved"}</span>
+            <button disabled={pending || !dirty} className="h-8 rounded-full bg-ink px-4 text-[13px] font-medium text-white transition hover:bg-black disabled:opacity-40">{pending ? "Saving…" : "Save"}</button>
+          </div>
+        )}
+      </form>
+    </section>
+  );
+}
+
+/* ── 4. About + promises: a grouped list, label above each value ── */
+type Details = { id: string; bio: string; city: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string };
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block px-4 py-3 focus-within:bg-[#fafaf8]">
+      <span className="block text-[11.5px] font-medium text-muted">{label}</span>
+      {children}
+    </label>
+  );
+}
+const field = "mt-0.5 block w-full resize-none bg-transparent text-[15px] leading-snug text-ink outline-none placeholder:text-faint";
+const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)] divide-y divide-black/[.05]";
+
+export function DetailsForm({ link }: { link: Details }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => { if (state?.ok) setDirty(false); }, [state]);
+  return (
+    <form action={action} onChange={() => setDirty(true)} className="space-y-6">
+      <input type="hidden" name="id" value={link.id} />
+      <input type="hidden" name="instagram" value={link.instagram} /><input type="hidden" name="tiktok" value={link.tiktok} />
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">About</h2>
+        <div className={group}>
+          <Row label="Short bio"><textarea name="bio" rows={3} maxLength={280} defaultValue={link.bio} placeholder="Handmade leather bags. Every piece made to order in our Lagos studio." className={field} /></Row>
+          <Row label="City"><input name="city" defaultValue={link.city} placeholder="Lekki, Lagos" className={field} /></Row>
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">Your promises to buyers</h2>
+        <div className={group}>
+          <Row label="Delivery time"><input name="deliveryTime" defaultValue={link.deliveryTime} placeholder="1–2 days in Lagos, 3–5 days elsewhere" className={field} /></Row>
+          <Row label="Delivers to"><input name="deliveryAreas" defaultValue={link.deliveryAreas} placeholder="Nationwide via GIG Logistics" className={field} /></Row>
+          <Row label="Payment"><input name="paymentMethods" defaultValue={link.paymentMethods} placeholder="Bank transfer, pay on delivery in Lagos" className={field} /></Row>
+          <Row label="Refunds & returns"><textarea name="refundPolicy" rows={2} maxLength={400} defaultValue={link.refundPolicy} placeholder="Wrong or damaged item? Full refund or exchange within 3 days." className={field} /></Row>
+        </div>
+        <p className="mt-2 px-1 text-[12px] leading-relaxed text-faint">Knotfy also shows facts you can&apos;t edit: time on Knotfy, how long you&apos;ve kept your number, and sales you&apos;ve logged.</p>
+      </section>
+      <div className={dirty || pending ? "sticky bottom-[76px] z-10 lg:bottom-4" : ""}>
+        <button disabled={pending || !dirty} className="h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.6)] transition hover:bg-black disabled:bg-transparent disabled:text-muted disabled:shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">
+          {pending ? "Saving…" : dirty ? "Save changes" : state?.ok ? "Saved ✓" : "All changes saved"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ── Live preview (laptop): the real public page in a phone frame, reloaded after each save ── */
+export function PreviewFrame({ src, version }: { src: string; version: string }) {
+  return (
+    <div className="mx-auto w-[300px]">
+      <div className="rounded-[44px] bg-[#0f1411] p-[10px] shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)]">
+        <div className="relative h-[600px] overflow-hidden rounded-[34px] bg-[#f7f7f5]">
+          <iframe key={version} src={src} title="Profile preview" className="absolute left-0 top-0 h-[769px] w-[361px] origin-top-left scale-[0.78] border-0" />
+        </div>
+      </div>
+      <p className="mt-3 text-center text-[12px] text-muted">Live preview · updates when you save</p>
+    </div>
+  );
+}

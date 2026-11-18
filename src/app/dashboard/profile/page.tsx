@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { readSocials } from "@/lib/socials";
+import { categoryName } from "@/lib/categories";
+import { CopyButton } from "@/components/copy";
+import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
+
+export const metadata = { title: "Profile · Knotfy" };
+
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
+  const user = await requireUser();
+  const links = await db.link.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { id: true, title: true, slug: true } });
+  if (!links.length) return null; // the first-run screen covers this
+  const want = (await searchParams).link;
+  const pick = links.find((l) => l.id === want) ?? links[0];
+  const [link, media] = await Promise.all([
+    db.link.findUniqueOrThrow({ where: { id: pick.id } }),
+    db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } }),
+  ]);
+  const logo = media.find((m) => m.kind === "logo")?.id ?? null;
+  const photos = media.filter((m) => m.kind === "photo").map((m) => m.id);
+  const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const host = app.replace(/^https?:\/\//, "");
+  const subtitle = [link.category ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ") || "Add your city below";
+  const version = `${link.updatedAt.getTime()}-${media.map((m) => m.id).join("")}`;
+
+  return (
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-12">
+      <div className="mx-auto max-w-[560px] space-y-6 xl:mx-0 xl:w-full">
+        <div>
+          <p className="text-[13.5px] text-muted">What buyers see first</p>
+          <h1 className="mt-1 text-ink">Your profile</h1>
+          <div className="mt-3 flex items-center gap-2">
+            <a href={`/p/${link.slug}`} target="_blank" className="min-w-0 truncate rounded-full bg-white px-3.5 py-1.5 text-[13px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)] transition hover:text-ink">{host}/<span className="font-medium text-ink">{link.slug}</span></a>
+            <CopyButton text={`${app}/${link.slug}`} />
+          </div>
+          {links.length > 1 && (
+            <div className="-mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+              {links.map((l) => (
+                <Link key={l.id} href={`/dashboard/profile?link=${l.id}`} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${l.id === link.id ? "bg-ink text-white" : "bg-black/[.04] text-ink-2 hover:bg-black/[.07]"}`}>{l.title}</Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
+        <PhotoStrip linkId={link.id} photos={photos} />
+        <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} />
+        <DetailsForm key={`d-${link.id}`} link={link} />
+      </div>
+
+      <aside className="hidden xl:block">
+        <div className="sticky top-24"><PreviewFrame src={`/p/${link.slug}`} version={version} /></div>
+      </aside>
+    </div>
+  );
+}

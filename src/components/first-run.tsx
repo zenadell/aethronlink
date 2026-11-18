@@ -13,6 +13,7 @@ const COPY: Record<string, Copy> = {
   "/dashboard/promote": { kicker: "Promote", title: "Get found once your link is live.", body: "List your business on Knotfy Explore and run Boost ads. Every chat they bring arrives tagged." },
   "/dashboard/sales": { kicker: "Sales", title: "Sales start with your link.", body: "Every chat from your link carries a ref code. When a buyer pays, log it in five seconds and see which post earned it." },
   "/dashboard/customers": { kicker: "Customer book", title: "Your customer book fills itself.", body: "Each sale you log adds the buyer here, so you keep your customers even if your WhatsApp number is banned." },
+  "/dashboard/profile": { kicker: "Profile", title: "Your profile starts with your link.", body: "Add your logo, product photos and socials so buyers can check you out before they chat." },
   "/dashboard/report": { kicker: "Monday money report", title: "Your first report is a week away.", body: "Every Monday you'll see what sold, where it came from, and what to post more of." },
 };
 

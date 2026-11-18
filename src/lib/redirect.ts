@@ -93,9 +93,9 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   // Link-preview crawlers (WhatsApp, Facebook, Slack...) get a rich preview card and are not counted.
   if (ua.isBot) return previewCard(req, link);
 
-  // "Page first": show the trust page, whose chat button comes back here with ?direct=1 (same channel, same ref prefix).
+  // "Page first": show the profile page, whose chat button comes back here with ?direct=1 (same channel, same ref prefix).
   const landing = channel ? channel.landing : link.landing;
-  if (landing === "page" && link.trustEnabled && req.nextUrl.searchParams.get("direct") !== "1") {
+  if (landing === "page" && req.nextUrl.searchParams.get("direct") !== "1") {
     const to = new URL(`/p/${link.slug}`, req.nextUrl.origin);
     if (channelKey) to.searchParams.set("via", channelKey.toLowerCase());
     return NextResponse.redirect(to, { status: 302, headers: NO_STORE });

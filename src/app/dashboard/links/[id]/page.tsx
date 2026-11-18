@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -6,7 +7,8 @@ import { fmtMoney } from "@/lib/money";
 import { CHANNEL_PRESETS } from "@/lib/channels";
 import { Badge, Card, btn } from "@/components/ui";
 import { CopyButton } from "@/components/copy";
-import { AddChannelForm, SettingsForm, TrustForm } from "@/components/link-detail";
+import { AddChannelForm, SettingsForm } from "@/components/link-detail";
+import { readSocials } from "@/lib/socials";
 import { IconShield } from "@/components/icons";
 import { deleteChannel, deleteLink, setBackup, setLanding, setStatus } from "../../actions";
 import { PreviewEditor } from "@/components/preview-editor";
@@ -24,11 +26,15 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
   if (!link) notFound();
 
   const since = new Date(Date.now() - 30 * 864e5);
-  const [hand, sales, withImage] = await Promise.all([
+  const [hand, sales, withImage, media] = await Promise.all([
     db.handoff.groupBy({ by: ["channelId"], where: { linkId: link.id, occurredAt: { gte: since }, isBot: false }, _count: true }),
     db.sale.groupBy({ by: ["channelId"], where: { linkId: link.id, createdAt: { gte: since } }, _sum: { amount: true }, _count: true }),
     db.link.count({ where: { id: link.id, previewImage: { not: null } } }),
+    db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } }),
   ]);
+  const logoId = media.find((m) => m.kind === "logo")?.id ?? null;
+  const photoCount = media.filter((m) => m.kind === "photo").length;
+  const socialCount = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok }).length;
   const stat = (cid: string | null) => ({
     h: hand.find((x) => x.channelId === cid)?._count ?? 0,
     r: sales.find((x) => x.channelId === cid)?._sum.amount ?? 0,
@@ -69,6 +75,19 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
         </div>
       </div>
 
+      <Link href={`/dashboard/profile?link=${link.id}`} id="profile" className="flex items-center gap-3.5 rounded-[20px] bg-white p-3.5 pr-4 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)] transition hover:shadow-[0_0_0_1px_rgba(17,24,20,.14)]">
+        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#0f2a1e]">
+          {logoId
+            ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${logoId}`} alt="" className="h-full w-full object-cover" />
+            : <span className="grid h-full w-full place-items-center text-[18px] font-semibold text-white">{link.title.charAt(0).toUpperCase()}</span>}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14.5px] font-medium text-ink">Profile page</span>
+          <span className="block truncate text-[12.5px] text-muted">{photoCount} photo{photoCount === 1 ? "" : "s"} · {socialCount} social{socialCount === 1 ? "" : "s"}{link.bio ? " · bio" : ""}</span>
+        </span>
+        <span className="rounded-full bg-black/[.04] px-3 py-1.5 text-[12.5px] font-medium text-ink-2">Edit</span>
+      </Link>
+
       <Card id="channels" className="overflow-hidden">
         <div className="p-5 pb-4">
           <h2 className="font-display text-lg font-semibold">Share links</h2>
@@ -92,11 +111,10 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
                     <input type="hidden" name="linkId" value={link.id} />
                     {c.id && <input type="hidden" name="channelId" value={c.id} />}
                     <span className="px-2 text-muted">Opens</span>
-                    {([["direct", "Chat"], ["page", "Page first"]] as const).map(([v, l]) => (
+                    {([["page", "Profile"], ["direct", "WhatsApp"]] as const).map(([v, l]) => (
                       <button key={v} name="landing" value={v} className={`rounded-full px-2.5 py-1 transition ${c.landing === v ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
                     ))}
                   </form>
-                  {c.landing === "page" && !link.trustEnabled && <p className="mt-1 text-[11.5px] text-warn">Turn on your trust page below, or this keeps opening the chat directly.</p>}
                 </div>
                 <div className="flex items-center gap-4 text-right">
                   <div><p className="text-sm font-medium tabular">{s.h}</p><p className="text-[11px] text-muted">chats</p></div>
@@ -144,17 +162,6 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
             </form>
           )}
         </div>
-      </Card>
-
-      <Card id="trust" className="p-5">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg font-semibold">Trust page</h2>
-            <p className="mt-1 max-w-lg text-sm text-muted">Buyers worry about paying first. One page that shows your delivery and refund terms plus facts we can confirm. Put it in your bio instead of a bare link.</p>
-          </div>
-          {link.trustEnabled && <Badge tone="brand">● Live</Badge>}
-        </div>
-        <TrustForm link={link} url={`${base}/p/${link.slug}`} />
       </Card>
 
       <Card id="settings" className="p-5">

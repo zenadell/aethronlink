@@ -5,6 +5,9 @@ import { getTrustPage, duration, maskPhone } from "@/lib/trust";
 import { formatPhone } from "@/lib/phone";
 import { Logo } from "@/components/ui";
 import { limitsFor } from "@/lib/plans";
+import { PLATFORMS, readSocials } from "@/lib/socials";
+import { SocialIcon } from "@/components/social-icon";
+import { categoryName } from "@/lib/categories";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string }> };
 
@@ -21,84 +24,125 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-3 py-3">
-      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icon}</span>
-      <span className="text-[14.5px] leading-snug text-ink-2">{children}</span>
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e9f9ef] text-[#05663a]">{icon}</span>
+      <span className="text-[14px] leading-snug text-ink-2">{children}</span>
     </li>
   );
 }
 
 const I = (d: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
-export default async function TrustPage({ params, searchParams }: P) {
+export default async function ProfilePage({ params, searchParams }: P) {
   const { slug } = await params;
   const via = ((await searchParams).via ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
   const t = await getTrustPage(slug);
   if (!t) notFound();
-  const { link, sales90 } = t;
+  const { link, sales90, chats30, logo, photos } = t;
   const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
+  const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok });
   const policies = [
     ["Delivery time", link.deliveryTime],
     ["Delivers to", link.deliveryAreas],
     ["Payment", link.paymentMethods],
     ["Refunds & returns", link.refundPolicy],
   ].filter(([, v]) => v.trim());
-  const ig = link.instagram.replace(/^@/, ""), tt = link.tiktok.replace(/^@/, "");
+  const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const cover = photos[0] ? `/api/photo/${photos[0]}` : t.hasImage ? `/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}` : null;
+  const category = link.category ? categoryName(link.category) : "";
+  const chatHref = via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page?direct=1`;
 
   const jsonLd = {
     "@context": "https://schema.org", "@type": "LocalBusiness", name: link.title, description: link.bio || undefined,
-    url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${link.slug}`,
-    image: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/preview/${link.id}`,
+    url: `${app}/p/${link.slug}`,
+    image: logo ? `${app}/api/photo/${logo}` : `${app}/api/preview/${link.id}`,
     address: link.city ? { "@type": "PostalAddress", addressLocality: link.city } : undefined,
-    sameAs: [ig && `https://instagram.com/${ig}`, tt && `https://tiktok.com/@${tt}`].filter(Boolean),
+    sameAs: socials.map((x) => PLATFORMS[x.p].url(x.h)),
   };
+  const stats = [
+    chats30 > 0 && { v: chats30.toLocaleString(), l: chats30 === 1 ? "buyer chatted this month" : "buyers chatted this month" },
+    sales90 >= 3 && { v: sales90.toLocaleString(), l: "sales in 90 days" },
+    { v: duration(link.user.createdAt), l: "on Knotfy" },
+  ].filter(Boolean) as { v: string; l: string }[];
+
   return (
-    <div className="min-h-dvh bg-canvas pb-32">
+    <div className="min-h-dvh bg-[#f7f7f5] pb-36">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      {t.hasImage ? (
-        <div className="relative h-52 overflow-hidden sm:h-64">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}`} alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-canvas" />
-        </div>
-      ) : <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#d8f3e5] via-[#e8f1fb] to-[#f1ecff] sm:h-52" />}
-      <main className="mx-auto -mt-16 max-w-lg px-4">
-        <section className="glass relative rounded-[28px] p-6 text-center">
-          <div className="mx-auto -mt-16 grid h-20 w-20 place-items-center rounded-[24px] border-4 border-white bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-3xl font-semibold text-white shadow-[0_12px_30px_-10px_rgba(10,159,92,.6)]">
-            {link.title.charAt(0).toUpperCase()}
+      <main className="mx-auto max-w-[480px] px-4 pt-4">
+        {/* Header card */}
+        <section className="overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.06),0_20px_50px_-30px_rgba(17,24,20,.35)]">
+          <div className="relative h-40 overflow-hidden bg-[#eeeeea] sm:h-48">
+            {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt="" className="h-full w-full object-cover" />}
+            {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
           </div>
-          <h1 className="font-display mt-4 text-[30px] font-semibold leading-tight text-ink">{link.title}</h1>
-          {link.city && <p className="mt-1 text-sm text-muted">{link.city}</p>}
-          {link.bio && <p className="mx-auto mt-4 max-w-sm whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{link.bio}</p>}
-          {(ig || tt) && (
-            <div className="mt-5 flex justify-center gap-2">
-              {ig && <a href={`https://instagram.com/${encodeURIComponent(ig)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full border border-line bg-black/[.04] px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-black/[.04]">IG @{ig}</a>}
-              {tt && <a href={`https://tiktok.com/@${encodeURIComponent(tt)}`} target="_blank" rel="noopener nofollow" className="whitespace-nowrap rounded-full border border-line bg-black/[.04] px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-black/[.04]">TikTok @{tt}</a>}
+          <div className="px-5 pb-6 text-center">
+            <div className="relative z-10 mx-auto -mt-11 h-[88px] w-[88px] overflow-hidden rounded-full border-4 border-white bg-[#0f2a1e] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)]">
+              {logo
+                ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${logo}`} alt={`${link.title} logo`} className="h-full w-full object-cover" />
+                : <span className="grid h-full w-full place-items-center text-[34px] font-semibold text-white">{link.title.charAt(0).toUpperCase()}</span>}
             </div>
-          )}
+            <h1 className="mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink">{link.title}</h1>
+            {(category || link.city) && <p className="mt-1 text-[13.5px] text-muted">{[category, link.city].filter(Boolean).join(" · ")}</p>}
+            {link.bio && <p className="mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{link.bio}</p>}
+            {stats.length > 0 && (
+              <div className={`mt-5 grid divide-x divide-black/[.06] rounded-[18px] bg-[#fafaf8] py-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,.04)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+                {stats.map((x) => (
+                  <div key={x.l} className="px-2">
+                    <p className="text-[17px] font-semibold tracking-[-0.02em] tabular text-ink">{x.v}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-tight text-muted">{x.l}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
-        <section className="mt-4 panel rounded-[24px] px-5 py-2">
-          <h2 className="pt-3 text-[12.5px] font-medium text-muted">What Knotfy can confirm</h2>
-          <ul className="divide-y divide-line">
-            <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>
-              Selling with Knotfy for <b className="text-ink">{duration(link.user.createdAt)}</b>
-            </Fact>
+        {/* Socials */}
+        {socials.length > 0 && (
+          <section className="mt-3 space-y-2">
+            {socials.map((x) => (
+              <a key={`${x.p}:${x.h}`} href={PLATFORMS[x.p].url(x.h)} target="_blank" rel="noopener nofollow" className="flex items-center gap-3.5 rounded-[18px] bg-white px-3.5 py-3 shadow-[0_0_0_1px_rgba(17,24,20,.06)] transition hover:shadow-[0_0_0_1px_rgba(17,24,20,.14)] active:scale-[.99]">
+                <SocialIcon p={x.p} size={38} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14.5px] font-medium text-ink">{PLATFORMS[x.p].name}</span>
+                  <span className="block truncate text-[13px] text-muted">{PLATFORMS[x.p].show(x.h)}</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden><path d="M7 17 17 7M9 7h8v8" /></svg>
+              </a>
+            ))}
+          </section>
+        )}
+
+        {/* Gallery */}
+        {photos.length > 0 && (
+          <section className="mt-5">
+            <h2 className="px-1 text-[13px] font-medium text-muted">From {link.title}</h2>
+            <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              {photos.map((id) => (
+                <div key={id} className="aspect-[4/5] w-[62%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-black/[.04] sm:w-[46%]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/photo/${id}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* What we can confirm */}
+        <section className="mt-5 rounded-[24px] bg-white px-5 py-2 shadow-[0_0_0_1px_rgba(17,24,20,.06)]">
+          <h2 className="pt-3 text-[13px] font-medium text-muted">What Knotfy can confirm</h2>
+          <ul className="divide-y divide-black/[.05]">
+            <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>Selling with Knotfy for <b className="font-medium text-ink">{duration(link.user.createdAt)}</b></Fact>
             <Fact icon={I("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")}>
-              Same WhatsApp number for <b className="text-ink">{duration(link.phoneSince)}</b>
-              <span className="mt-0.5 block font-mono text-[13px] text-muted">{maskPhone(phone)}</span>
+              Same WhatsApp number for <b className="font-medium text-ink">{duration(link.phoneSince)}</b>
+              <span className="mt-0.5 block font-mono text-[12.5px] text-muted">{maskPhone(phone)}</span>
             </Fact>
-            {sales90 >= 3 && (
-              <Fact icon={I("M5 12.5l4.5 4.5L19 7.5")}>
-                <b className="text-ink">{sales90.toLocaleString()} sales</b> recorded in the last 90 days
-                <span className="block text-[12.5px] text-muted">Logged by the seller</span>
-              </Fact>
-            )}
+            {sales90 >= 3 && <Fact icon={I("M5 12.5l4.5 4.5L19 7.5")}><b className="font-medium text-ink">{sales90.toLocaleString()} sales</b> recorded in the last 90 days<span className="block text-[12px] text-muted">Logged by the seller</span></Fact>}
           </ul>
         </section>
 
         {policies.length > 0 && (
-          <section className="mt-4 panel rounded-[24px] p-5">
-            <h2 className="text-[12.5px] font-medium text-muted">The seller&apos;s promises</h2>
+          <section className="mt-3 rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(17,24,20,.06)]">
+            <h2 className="text-[13px] font-medium text-muted">The seller&apos;s promises</h2>
             <dl className="mt-3 space-y-4">
               {policies.map(([k, v]) => (
                 <div key={k}>
@@ -110,20 +154,20 @@ export default async function TrustPage({ params, searchParams }: P) {
           </section>
         )}
 
-        <section className="mt-4 rounded-[24px] border border-line bg-black/[.02] p-5 text-[13.5px] leading-relaxed text-ink-2">
+        <section className="mt-3 rounded-[24px] bg-black/[.03] p-5 text-[13.5px] leading-relaxed text-ink-2">
           <p className="font-medium text-ink">Buying safely</p>
           <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>
           <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
         </section>
 
-        {limitsFor(link.user).trustBranding && <Link href="/?src=trustpage" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
-          <span className="scale-75"><Logo /></span><span>· Get your own free page</span>
+        {limitsFor(link.user).trustBranding && <Link href="/?src=profile" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
+          <span className="scale-75"><Logo /></span><span>· Get your own page</span>
         </Link>}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-canvas/80 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">
-        <a href={via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page`} className="mx-auto flex h-13 max-w-lg items-center justify-center gap-2 rounded-full bg-signal py-3.5 text-[15.5px] font-semibold text-white shadow-[0_10px_40px_-8px_rgba(10,159,92,.6)] transition active:scale-[.98]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
+      <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f7f7f5] via-[#f7f7f5]/95 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6">
+        <a href={chatHref} className="mx-auto flex h-[54px] max-w-[448px] items-center justify-center gap-2.5 rounded-full bg-[#00c46a] text-[16px] font-semibold text-[#06140c] shadow-[0_14px_34px_-12px_rgba(0,160,85,.85)] transition hover:bg-[#00b862] active:scale-[.98]">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
           Chat on WhatsApp
         </a>
       </div>
