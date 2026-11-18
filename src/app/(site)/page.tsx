@@ -1,4 +1,5 @@
-import { CTASection, DashboardSection, Explore, Hero, HowItWorks, Marquee, Statement } from "@/components/marketing/sections";
+import { AgentSection, CTASection, DashboardSection, FAQSection, FeaturesBento, Hero, HowItWorks, Marquee, PricingSection, Statement } from "@/components/marketing/sections";
+import { BeforeAfter, PainPoints, TrustStrip, UseCases } from "@/components/marketing/rich";
 import { StatsSection } from "@/components/marketing/stats";
 import { ReviewsSection } from "@/components/marketing/reviews";
 
@@ -10,11 +11,18 @@ export default function Home() {
       <Hero />
       <Marquee />
       <Statement />
-      <DashboardSection />
-      <HowItWorks />
       <StatsSection />
+      <PainPoints />
+      <DashboardSection />
+      <FeaturesBento />
+      <HowItWorks />
+      <AgentSection />
+      <UseCases />
+      <BeforeAfter />
       <ReviewsSection />
-      <Explore />
+      <PricingSection />
+      <TrustStrip />
+      <FAQSection />
       <CTASection />
     </>
   );

@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { CTASection, PageHero } from "@/components/marketing/sections";
 import { Reveal } from "@/components/motion";
+import { StatsSection } from "@/components/marketing/stats";
+import { HeroActions, Roadmap } from "@/components/marketing/rich";
+
+export const revalidate = 600;
 
 export const metadata = {
   title: "About · Knotfy",
@@ -17,7 +21,9 @@ const BELIEFS = [
 export default function AboutPage() {
   return (
     <>
-      <PageHero eyebrow="About Knotfy" title="We help people who sell on WhatsApp see what's working." />
+      <PageHero eyebrow="About Knotfy" title="We help people who sell on WhatsApp see what's working." sub="Knotfy turns the busiest shop in the world, your WhatsApp, into a business you can measure and grow.">
+        <HeroActions secondary={{ href: "/product", label: "See the product" }} />
+      </PageHero>
 
       <section className="mx-auto max-w-[720px] px-5 pb-20 sm:px-8">
         <Reveal className="space-y-5 text-[18px] leading-[1.65] text-ink-2">
@@ -27,6 +33,8 @@ export default function AboutPage() {
           <p>It starts with one link for your business that opens WhatsApp. Each place you post gets its own version, so every chat arrives labelled with where the buyer found you. Log a sale in seconds, and your dashboard shows what each platform is really worth. Around that, we added what sellers kept asking for: a profile page buyers trust, protection if your number is banned, and an AI agent that handles the busywork.</p>
         </Reveal>
       </section>
+
+      <StatsSection />
 
       <section className="bg-[#f5f5f7] py-24">
         <div className="mx-auto max-w-[1080px] px-4 sm:px-8">
@@ -41,6 +49,8 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+
+      <Roadmap />
 
       <section className="mx-auto max-w-[720px] px-5 py-24 sm:px-8">
         <Reveal>

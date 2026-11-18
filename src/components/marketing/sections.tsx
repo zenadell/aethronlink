@@ -35,7 +35,7 @@ const PLANS = TIERS.map((t) => ({
   cta: t === "pro" ? "Start 7-day free trial" : "Start free, pick later",
 }));
 
-const FAQ = [
+export const FAQ: [string, string][] = [
   ["Is this an official WhatsApp product?", "No. Knotfy is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
   ["Will the ref code look weird to buyers?", "It's a small tag like “(ref IG-K7Q2)” at the end of their message. Buyers send it without thinking. You can turn it off per link if you prefer."],
