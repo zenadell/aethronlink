@@ -22,7 +22,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const photos = media.filter((m) => m.kind === "photo").map((m) => m.id);
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const host = app.replace(/^https?:\/\//, "");
-  const subtitle = [link.category ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ") || "Add your city below";
+  const subtitle = [link.category && link.category !== "other" ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ") || "Add your city below";
   const version = `${link.updatedAt.getTime()}-${media.map((m) => m.id).join("")}`;
 
   return (

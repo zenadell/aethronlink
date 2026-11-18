@@ -1,17 +1,21 @@
 import { ImageResponse } from "next/og";
 import { db } from "@/lib/db";
+import { categoryName } from "@/lib/categories";
 
 export const runtime = "nodejs";
 
+const dataUrl = (b: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(b).toString("base64")}`;
+
 /**
  * The image WhatsApp, Instagram, X and Facebook show when a link is pasted.
- * The seller's own photo if they uploaded one; otherwise a clean branded card,
- * so a shared link is never a blank grey box.
+ * 1. The seller's own preview picture, if they set one.
+ * 2. Otherwise a card built from their profile: cover photo, logo (or Google photo), name, place, one line.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const id = (await params).id;
   const link = await db.link.findUnique({
-    where: { id: (await params).id },
-    select: { title: true, previewImage: true, previewText: true, bio: true, city: true, status: true },
+    where: { id },
+    select: { title: true, previewImage: true, previewText: true, bio: true, city: true, category: true, status: true, user: { select: { avatarUrl: true } } },
   });
   if (!link || link.status !== "active") return new Response("Not found", { status: 404 });
 
@@ -21,21 +25,45 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(new Uint8Array(link.previewImage), { headers: { "Content-Type": "image/jpeg", ...cache } });
   }
 
-  const initial = link.title.trim().charAt(0).toUpperCase() || "W";
-  const line = (link.previewText || link.bio || "Tap to chat on WhatsApp").slice(0, 110);
+  const [logo, cover] = await Promise.all([
+    db.linkPhoto.findFirst({ where: { linkId: id, kind: "logo" }, select: { data: true } }),
+    db.linkPhoto.findFirst({ where: { linkId: id, kind: "photo" }, orderBy: { position: "asc" }, select: { data: true } }),
+  ]);
+  const logoSrc = logo ? dataUrl(logo.data) : link.user.avatarUrl;
+  const coverSrc = cover ? dataUrl(cover.data) : null;
+  const initial = link.title.trim().charAt(0).toUpperCase() || "K";
+  const meta = [link.category && link.category !== "other" ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ");
+  const line = (link.previewText || link.bio || "Tap to chat on WhatsApp").slice(0, 120);
+
+  const Logo = ({ size }: { size: number }) => (
+    <div style={{ width: size, height: size, borderRadius: size, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: "#0f2a1e", border: "6px solid #ffffff", boxShadow: "0 12px 30px rgba(0,0,0,.18)" }}>
+      {logoSrc
+        ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={logoSrc} width={size} height={size} style={{ objectFit: "cover" }} alt="" />
+        : <div style={{ color: "#fff", fontSize: size * 0.45, fontWeight: 700 }}>{initial}</div>}
+    </div>
+  );
+
   return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "linear-gradient(135deg, #e7f8ef 0%, #f5f5f7 45%, #e9efff 100%)", fontFamily: "sans-serif" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
-          <div style={{ width: 120, height: 120, borderRadius: 36, background: "linear-gradient(180deg,#16c07a,#0a9f5c)", color: "#fff", fontSize: 64, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{initial}</div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 64, fontWeight: 700, color: "#1d1d1f", letterSpacing: -2, lineHeight: 1.05, maxWidth: 880 }}>{link.title.slice(0, 40)}</div>
-            {link.city ? <div style={{ fontSize: 30, color: "#6e6e73", marginTop: 8 }}>{link.city}</div> : null}
-          </div>
+    coverSrc ? (
+      // With a cover photo: photo on the right, identity on the left.
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#ffffff", fontFamily: "sans-serif" }}>
+        <div style={{ width: 640, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 64px" }}>
+          <Logo size={132} />
+          <div style={{ marginTop: 32, fontSize: 60, fontWeight: 700, color: "#111814", letterSpacing: -2, lineHeight: 1.05 }}>{link.title.slice(0, 32)}</div>
+          {meta ? <div style={{ marginTop: 10, fontSize: 28, color: "#6b716d" }}>{meta}</div> : null}
+          <div style={{ marginTop: 24, fontSize: 30, color: "#3a413c", lineHeight: 1.35 }}>{line}</div>
         </div>
-        <div style={{ fontSize: 38, color: "#424245", lineHeight: 1.3, maxWidth: 1000 }}>{line}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, background: "#0a9f5c", color: "#fff", borderRadius: 999, padding: "18px 34px", fontSize: 32, fontWeight: 600 }}>Chat on WhatsApp →</div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={coverSrc} width={560} height={630} style={{ objectFit: "cover" }} alt="" />
+      </div>
+    ) : (
+      // No photos yet: a calm, neutral card with the logo or Google photo.
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", padding: "0 96px", background: "#f6f6f3", fontFamily: "sans-serif" }}>
+        <Logo size={220} />
+        <div style={{ display: "flex", flexDirection: "column", marginLeft: 64, maxWidth: 720 }}>
+          <div style={{ fontSize: 72, fontWeight: 700, color: "#111814", letterSpacing: -2.5, lineHeight: 1.04 }}>{link.title.slice(0, 28)}</div>
+          {meta ? <div style={{ marginTop: 12, fontSize: 30, color: "#6b716d" }}>{meta}</div> : null}
+          <div style={{ marginTop: 28, fontSize: 32, color: "#3a413c", lineHeight: 1.35 }}>{line}</div>
         </div>
       </div>
     ),

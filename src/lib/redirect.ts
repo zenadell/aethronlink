@@ -5,6 +5,7 @@ import { parseUA } from "./ua";
 import { newRef, stampMessage } from "./ref";
 import { waIntent, waScheme, waWeb } from "./whatsapp";
 import { access } from "./plans";
+import { iconUrl, previewAssets } from "./preview";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const NO_STORE = { "Cache-Control": "no-store, max-age=0", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
@@ -34,12 +35,13 @@ function notFound(slug: string) {
 type PreviewLink = { id: string; slug: string; title: string; bio: string; previewTitle: string; previewText: string; previewAt: Date | null; updatedAt: Date };
 
 /** Open Graph card for link-preview crawlers. Image is the seller's photo, or a generated branded card. */
-function previewCard(req: NextRequest, link: PreviewLink) {
+async function previewCard(req: NextRequest, link: PreviewLink) {
   const origin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
   const title = link.previewTitle || link.title;
   const desc = link.previewText || link.bio || `Tap to chat with ${link.title} on WhatsApp`;
-  const v = (link.previewAt ?? link.updatedAt).getTime().toString(36);
-  const img = `${origin}/api/preview/${link.id}?v=${v}`;
+  const assets = await previewAssets(link.id);
+  const img = `${origin}/api/preview/${link.id}?v=${assets.v}`;
+  const icon = iconUrl(origin, assets);
   const url = `${origin}${req.nextUrl.pathname}`;
   const head = [
     `<meta property="og:type" content="website">`,
@@ -56,6 +58,8 @@ function previewCard(req: NextRequest, link: PreviewLink) {
     `<meta name="twitter:image" content="${esc(img)}">`,
     `<meta name="description" content="${esc(desc)}">`,
     `<meta name="robots" content="noindex">`,
+    // The small square icon chat apps show beside the preview: the seller's logo or photo, not Knotfy's.
+    ...(icon ? [`<link rel="icon" href="${esc(icon)}">`, `<link rel="apple-touch-icon" href="${esc(icon)}">`] : []),
   ].join("");
   return new NextResponse(shell(title, `<div class="c"><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>`, head), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" },
@@ -91,7 +95,7 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   const phone = link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone;
 
   // Link-preview crawlers (WhatsApp, Facebook, Slack...) get a rich preview card and are not counted.
-  if (ua.isBot) return previewCard(req, link);
+  if (ua.isBot) return await previewCard(req, link);
 
   // "Page first": show the profile page, whose chat button comes back here with ?direct=1 (same channel, same ref prefix).
   const landing = channel ? channel.landing : link.landing;

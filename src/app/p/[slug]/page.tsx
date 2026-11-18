@@ -8,17 +8,26 @@ import { limitsFor } from "@/lib/plans";
 import { PLATFORMS, readSocials } from "@/lib/socials";
 import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
+import { iconUrl, previewAssets } from "@/lib/preview";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const t = await getTrustPage((await params).slug);
   if (!t) return { title: "Not found" };
+  const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const desc = t.link.bio || `Chat with ${t.link.title} on WhatsApp. Delivery, payment and refund terms up front.`;
-  const v = (t.link.previewAt ?? t.link.updatedAt).getTime().toString(36);
-  const image = { url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/preview/${t.link.id}?v=${v}`, width: 1200, height: 630, alt: t.link.title };
+  const assets = await previewAssets(t.link.id);
+  const image = { url: `${app}/api/preview/${t.link.id}?v=${assets.v}`, width: 1200, height: 630, alt: t.link.title };
+  const icon = iconUrl(app, assets);
   const title = t.link.previewTitle || t.link.title;
-  return { title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc, robots: { index: t.link.listing === "approved", follow: true }, alternates: { canonical: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${t.link.slug}` }, openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website" }, twitter: { card: "summary_large_image", images: [image.url] } };
+  return {
+    title: `${t.link.title}${t.link.city ? ` · ${t.link.city}` : ""}`, description: desc,
+    robots: { index: t.link.listing === "approved", follow: true }, alternates: { canonical: `${app}/p/${t.link.slug}` },
+    openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website", siteName: t.link.title },
+    twitter: { card: "summary_large_image", images: [image.url] },
+    ...(icon ? { icons: { icon, apple: icon } } : {}),
+  };
 }
 
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
@@ -48,7 +57,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   ].filter(([, v]) => v.trim());
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const cover = photos[0] ? `/api/photo/${photos[0]}` : t.hasImage ? `/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}` : null;
-  const category = link.category ? categoryName(link.category) : "";
+  const category = link.category && link.category !== "other" ? categoryName(link.category) : "";
   const chatHref = via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page?direct=1`;
 
   const jsonLd = {
