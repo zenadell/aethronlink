@@ -47,17 +47,19 @@ export function HeroNotes({ items = ["7 days of Pro free", "Set up in 2 minutes"
 /* ───────────────────────── pain points ───────────────────────── */
 
 const PAINS = [
+  ["“Send me your number, I'll message you.”", "When buyers can't tap once to chat, most never message at all. And a long wa.me link looks like spam."],
   ["“I boosted a post for ₦20,000. Did it even work?”", "Without tracking, you can't tell an ad that paid for itself from one that burned your money."],
   ["“Please, where did you see us?”", "Buyers forget. You forget to ask. The answer never makes it to your notebook."],
   ["“My number was banned. Every flyer is useless now.”", "One ban, and every bio, post and printed QR code leads to a dead number."],
   ["“How do I know you're not a scam?”", "Buyers who can't check you out leave the chat without paying. Trust is the sale."],
+  ["“I don't have time to write posts and chase customers.”", "Selling, packing, delivering, replying. The marketing is what gets dropped, and so do the sales."],
 ];
 
 export function PainPoints() {
   return (
     <section className="mx-auto max-w-[1180px] px-4 py-28 sm:px-8 sm:py-36">
       <SectionHead eyebrow="Sound familiar?" title="Selling on WhatsApp is hard work. Guessing makes it harder." />
-      <div className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {PAINS.map(([q, a], i) => (
           <Reveal key={q} delay={i * 70} className="card-hover rounded-[28px] bg-[#f5f5f7] p-7 sm:p-9">
             <div className="w-fit max-w-full rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3 text-[17px] font-medium leading-snug text-ink shadow-[0_6px_20px_-12px_rgba(0,0,0,.25)] sm:text-[19px]">{q}</div>
@@ -66,7 +68,7 @@ export function PainPoints() {
         ))}
       </div>
       <Reveal className="mt-10 text-center">
-        <p className="text-[22px] font-semibold tracking-[-0.025em] text-ink sm:text-[26px]">Knotfy fixes all four. <span className="text-money">In about two minutes.</span></p>
+        <p className="text-[22px] font-semibold tracking-[-0.025em] text-ink sm:text-[26px]">Knotfy fixes all six. <span className="text-money">Set up in about two minutes.</span></p>
       </Reveal>
     </section>
   );
@@ -74,8 +76,8 @@ export function PainPoints() {
 
 /* ───────────────────────── before / after ───────────────────────── */
 
-const BEFORE = ["Same wa.me link everywhere, no idea which post works", "Sales scattered across 40 chats and a notebook", "Ad money spent on hope", "A ban wipes out every link and flyer", "Buyers ask “are you legit?” and leave"];
-const AFTER = ["A link for every place you post, every chat labelled", "Every sale logged in seconds, revenue sorted by channel", "Proof of which post and platform paid", "One tap moves everything to your backup number", "A profile page with photos, socials and facts buyers trust"];
+const BEFORE = ["No link, or a long wa.me link nobody taps", "Same link everywhere, no idea which post works", "Ads that bring likes, not buyers", "Sales scattered across 40 chats and a notebook", "Ad money spent on hope", "A ban wipes out every link and flyer", "Buyers ask “are you legit?” and leave"];
+const AFTER = ["A clean, branded link that opens your chat in one tap", "A link for every place you post, every chat labelled", "Ads we run for you, every chat they bring tracked", "Every sale logged in seconds, revenue sorted by channel", "Proof of which post and platform paid", "One tap moves everything to your backup number", "A profile page with photos, socials and facts buyers trust"];
 
 export function BeforeAfter() {
   return (
@@ -214,6 +216,7 @@ function ExploreMock() {
 }
 
 const FEATURES: { k: string; t: string; b: string; pts: string[]; v: React.ReactNode }[] = [
+  { k: "Your WhatsApp link", t: "A professional link buyers actually tap.", b: "Swap the long wa.me link for a clean one with your business name. It opens your chat in one tap and shows your logo and photo wherever you share it.", pts: ["knotfy.vercel.app/yourbusiness", "Picture previews on WhatsApp, Instagram and Facebook", "A ready message so buyers know what to say"], v: <LinkCompareMock /> },
   { k: "Tracked links", t: "One link for every place you post.", b: "Your main link opens your WhatsApp with a ready message. Add a version for each place you post, and see exactly how many chats each one brings.", pts: ["Short, clean names like /amaka/ig", "Facebook and TikTok links set up for you", "Unlimited channels on Pro"], v: <LinksMock /> },
   { k: "Chat tags", t: "Every chat tells you where it came from.", b: "A tiny ref code rides along with the buyer's first message. You see at a glance that this chat came from your Instagram bio, not your Status.", pts: ["Works with regular WhatsApp and WhatsApp Business", "Turn tags off per link if you prefer", "No API approval, nothing to install"], v: <RefDemo /> },
   { k: "Sales in seconds", t: "Screenshot in. Sale logged.", b: "Drop in a bank alert or payment screenshot. Knotfy reads the amount, the buyer and the ref, and files the sale under the post that earned it.", pts: ["Or paste the buyer's first message", "Revenue sorted by channel automatically", "You confirm before anything is saved"], v: <ScreenshotMock /> },
@@ -223,6 +226,7 @@ const FEATURES: { k: string; t: string; b: string; pts: string[]; v: React.React
   { k: "Customer book", t: "Know who buys, how often, and from where.", b: "Every buyer you log goes into your customer book with what they spent and where they found you, so you can bring the best ones back.", pts: ["Spot your top customers in one glance", "Your agent drafts the win-back message", "Export to CSV on Pro"], v: <CustomersMock /> },
   { k: "Monday report", t: "Your money, by channel, every week.", b: "Each Monday you get what sold, where it came from and what to post more of, straight to your email.", pts: ["Revenue and chats per platform", "Best day and time to post", "Clear next moves, not just charts"], v: <ReportDemo /> },
   { k: "QR codes", t: "Print once. It never goes stale.", b: "Put your QR code on flyers, packaging and receipts. Change your number any time and every printed code keeps working.", pts: ["A separate code per flyer or shop", "See which flyer brought the order", "High-resolution download"], v: <QrDemo /> },
+  { k: "Ads with Boost", t: "We run your ads. You answer the chats.", b: "Pick a photo and a budget from ₦5,000. AI writes the ad, we launch it on Instagram and Facebook, and its button opens your WhatsApp through a tracked link.", pts: ["3, 7 or 14 days, in the cities you choose", "No ads account needed", "See the chats, sales and money each ad brought"], v: <AdMock /> },
   { k: "Knotfy Explore", t: "Get found by new buyers.", b: "Pro sellers are listed in Knotfy Explore and on Google, so people searching for what you sell can find you and chat in one tap.", pts: ["Search by what you sell and where", "Featured placement on Business", "Every chat from Explore is tracked too"], v: <ExploreMock /> },
 ];
 
@@ -443,6 +447,7 @@ export function AgentControls() {
 type Row = [string, (t: (typeof TIERS)[number]) => Cell];
 const PLAN_ROWS: [string, Row[]][] = [
   ["Links & tracking", [
+    ["Professional WhatsApp link with your name", () => true],
     ["Business links", (t) => LIMITS[t].links.toLocaleString()],
     ["Channels per link", (t) => (LIMITS[t].channels >= 1000 ? "Unlimited" : `Up to ${LIMITS[t].channels}`)],
     ["Chat tags and click tracking", () => true],
@@ -461,6 +466,10 @@ const PLAN_ROWS: [string, Row[]][] = [
     ["Ban switch and backup number", () => true],
     ["Listed in Knotfy Explore and Google", (t) => LIMITS[t].explore],
     ["Featured placement in Explore", (t) => LIMITS[t].featured],
+  ]],
+  ["Ads", [
+    ["Run Instagram and Facebook ads with Boost", () => true],
+    ["Boost service fee", (t) => `${Math.round(LIMITS[t].boostFee * 100)}%`],
   ]],
   ["AI agent", [
     ["AI actions a month", (t) => LIMITS[t].ai.toLocaleString()],
@@ -544,9 +553,11 @@ export const BILLING_FAQ: [string, string][] = [
 /* ───────────────────────── about extras ───────────────────────── */
 
 const ROADMAP: [string, string, string][] = [
-  ["Live", "Tracked links, chat tags and sales logging", "The core of Knotfy: know which post made you money."],
+  ["Live", "Professional WhatsApp links", "A branded link with your name, logo and photo that opens your chat in one tap."],
+  ["Live", "Tracking and sales logging", "Every chat labelled with the post that brought it, and revenue by platform."],
   ["Live", "AI agent", "Sales from screenshots, captions, replies, follow-ups and the Monday report."],
-  ["Live", "Profile pages and Explore", "A page buyers trust, and a place for new buyers to find you."],
+  ["Live", "Business pages and Explore", "A page buyers trust, and a place for new buyers to find you."],
+  ["Live", "Ads with Boost", "Instagram and Facebook ads written by AI, run by us, tracked to the sale."],
   ["Next", "Verified seller badge", "A badge for sellers whose identity and business we've checked."],
   ["Next", "Payment links", "Send a Knotfy pay link in the chat, and the sale logs itself when the buyer pays."],
   ["Later", "Agent replies on WhatsApp", "Your agent answering common questions for you, with your approval."],
@@ -556,14 +567,143 @@ export function Roadmap() {
   return (
     <section className="mx-auto max-w-[1080px] px-4 py-28 sm:px-8">
       <SectionHead eyebrow="What we're building" title="Live today, and coming next." className="!px-0" />
-      <div className="mt-14 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-14 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ROADMAP.map(([s, t, b], i) => (
-          <Reveal key={t} delay={(i % 3) * 60} className="rounded-[24px] bg-[#f5f5f7] p-6">
+          <Reveal key={t} delay={(i % 4) * 60} className="rounded-[24px] bg-[#f5f5f7] p-6">
             <span className={`inline-flex rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${s === "Live" ? "bg-[#e3f9ee] text-[#05663a]" : s === "Next" ? "bg-[#efe9ff] text-[#5a2dc8]" : "bg-black/[.06] text-ink-2"}`}>{s}</span>
             <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-ink">{t}</h3>
             <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted">{b}</p>
           </Reveal>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── the link itself ───────────────────────── */
+
+/** A plain wa.me link next to a Knotfy link, as a buyer sees them in a post. */
+export function LinkCompareMock() {
+  return (
+    <div className="space-y-3">
+      <div className="rounded-[20px] bg-white p-4 opacity-80 shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[.06em] text-faint">Before</p>
+        <p className="mt-2 break-all font-mono text-[13px] leading-snug text-[#3b6fd6] underline decoration-[#3b6fd6]/40">https://wa.me/2348031234567?text=Hi%20I%20saw%20your%20post%20on%20Instagram</p>
+        <p className="mt-2 text-[12.5px] text-muted">Long, random, looks like spam. No picture, no name.</p>
+      </div>
+      <div className="rounded-[20px] bg-white p-4 shadow-[0_0_0_2px_rgba(10,159,92,.35),0_16px_40px_-20px_rgba(10,159,92,.5)]">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[.06em] text-brand">With Knotfy</p>
+        <div className="mt-2 overflow-hidden rounded-[14px] bg-[#f5f5f7]">
+          <div className="h-20 bg-gradient-to-br from-[#2b1a10] via-[#6b4426] to-[#c99a6b]" />
+          <div className="flex items-center gap-3 p-3">
+            <span className="-mt-8 grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-[#f5f5f7] bg-[#0f2a1e] text-[16px] font-semibold text-white">A</span>
+            <div className="min-w-0"><p className="truncate text-[14px] font-semibold text-ink">Amaka Bags</p><p className="truncate text-[12px] text-muted">Handmade leather bags · Lagos</p></div>
+          </div>
+        </div>
+        <p className="mt-2.5 font-mono text-[14px] font-medium text-[#0a7d48]">knotfy.vercel.app/amaka</p>
+        <p className="mt-1 text-[12.5px] text-muted">Your name, your photo, one tap to chat.</p>
+      </div>
+    </div>
+  );
+}
+
+export function LinkSection() {
+  return (
+    <section className="mx-auto max-w-[1180px] px-4 py-28 sm:px-8 sm:py-36">
+      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <Reveal>
+          <Eyebrow>It starts with your link</Eyebrow>
+          <h2 className="mt-3 text-[40px] font-semibold leading-[1.03] tracking-[-0.05em] text-ink sm:text-[60px]">A WhatsApp link buyers actually tap.</h2>
+          <p className="mt-6 text-[18px] leading-[1.55] text-muted sm:text-[20px]">Most sellers post every day with no way for buyers to reach them in one tap. Or they paste a long wa.me link full of numbers that looks like spam. Knotfy gives your business a clean, branded link that opens your WhatsApp chat instantly, with your name, logo and photo showing wherever you share it.</p>
+          <ul className="mt-7 space-y-3">
+            {["Your own name: knotfy.vercel.app/yourbusiness", "Shows your logo and photo when shared on WhatsApp, Instagram and more", "Opens the WhatsApp app with a ready message, not a web page", "One link for every bio, post, Status, flyer and ad"].map((x) => <li key={x} className="flex gap-2.5 text-[16px] text-ink-2"><Check />{x}</li>)}
+          </ul>
+        </Reveal>
+        <Reveal delay={100} className="rounded-[32px] bg-[#f5f5f7] p-5 sm:p-8"><LinkCompareMock /></Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── the whole platform ───────────────────────── */
+
+export const PILLARS: { k: string; t: string; b: string; d: string; c: string; href: string }[] = [
+  { k: "Link", t: "Your WhatsApp link", b: "A short, branded link that opens your chat in one tap and shows your logo and photo when shared.", d: "M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1", c: "#0a9f5c", href: "/product" },
+  { k: "Page", t: "Your business page", b: "Logo, cover, product photos, every social and your delivery terms. A page that makes buyers trust you.", d: "M4 5h16v14H4zM4 9h16M8 13h5", c: "#0a84ff", href: "/product" },
+  { k: "Tracking", t: "Know what sells", b: "Every chat is labelled with the post that brought it. Log sales in seconds and see revenue by platform.", d: "M4 19V5M4 19h16M8 15l4-4 3 3 5-6", c: "#e86f00", href: "/product" },
+  { k: "AI agent", t: "An agent that works for you", b: "Logs sales from screenshots, writes captions and replies, and finds old customers worth messaging.", d: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", c: "#6a4dff", href: "/agent" },
+  { k: "Ads", t: "Ads we run for you", b: "Boost on Instagram and Facebook from ₦5,000. AI writes the ad, we launch it, and every chat it brings is tracked.", d: "M4 10v4l3 .5L9 20h2l-1-5.2L20 18V6L7 9.5 4 10z", c: "#e1306c", href: "/ads" },
+  { k: "Protection", t: "Never lose a buyer", b: "If WhatsApp bans your number, one tap moves every link and QR code to your backup. Your customer book stays safe.", d: "M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z", c: "#067a46", href: "/product" },
+];
+
+export function PlatformSection({ eyebrow = "Everything in one link", title = "Not just a link. Your whole WhatsApp business." }: { eyebrow?: string; title?: string }) {
+  return (
+    <section className="bg-[#f5f5f7] py-28 sm:py-36">
+      <SectionHead eyebrow={eyebrow} title={title} sub="Knotfy starts with a professional WhatsApp link and grows into everything around it: a page, tracking, an AI agent, ads and protection." />
+      <div className="mx-auto mt-16 grid max-w-[1180px] grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
+        {PILLARS.map((p, i) => (
+          <Reveal key={p.k} delay={(i % 3) * 70}>
+            <Link href={p.href} className="card-hover group flex h-full flex-col rounded-[28px] bg-white p-7 shadow-[0_0_0_1px_rgba(0,0,0,.04)]">
+              <span className="grid h-12 w-12 place-items-center rounded-[15px]" style={{ background: `${p.c}14`, boxShadow: `inset 0 0 0 1px ${p.c}22` }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={p.c} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={p.d} /></svg>
+              </span>
+              <p className="mt-5 text-[13px] font-semibold uppercase tracking-[.06em]" style={{ color: p.c }}>{p.k}</p>
+              <h3 className="mt-1 text-[22px] font-semibold tracking-[-0.025em] text-ink">{p.t}</h3>
+              <p className="mt-2 flex-1 text-[15.5px] leading-relaxed text-muted">{p.b}</p>
+              <p className="mt-5 text-[14px] font-semibold text-ink">Learn more <span className="inline-block transition group-hover:translate-x-1">→</span></p>
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── ads ───────────────────────── */
+
+export function AdMock() {
+  return (
+    <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06),0_30px_60px_-30px_rgba(0,0,0,.35)]">
+      <div className="flex items-center gap-2.5 px-4 py-3">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0f2a1e] text-[13px] font-semibold text-white">A</span>
+        <div className="flex-1"><p className="text-[13px] font-semibold text-ink">Amaka Bags</p><p className="text-[11px] text-muted">Sponsored</p></div>
+        <span className="text-[18px] leading-none text-muted">···</span>
+      </div>
+      <p className="px-4 pb-3 text-[13px] leading-snug text-ink-2">Handmade leather totes, made to order in Lagos. Free delivery in Lekki this week only. Tap to chat and order 👜</p>
+      <div className="aspect-square bg-gradient-to-br from-[#2b1a10] via-[#7a4e2c] to-[#d6a777]" />
+      <div className="flex items-center justify-between gap-3 bg-[#f5f5f7] px-4 py-3">
+        <div className="min-w-0"><p className="truncate text-[11.5px] text-muted">knotfy.vercel.app/amaka</p><p className="truncate text-[13.5px] font-semibold text-ink">Chat with Amaka Bags</p></div>
+        <span className="shrink-0 rounded-[8px] bg-[#00c46a] px-3 py-2 text-[12.5px] font-semibold text-[#06140c]">Send message</span>
+      </div>
+    </div>
+  );
+}
+
+export function AdsSection({ cta = true }: { cta?: boolean }) {
+  const steps: [string, string][] = [
+    ["Pick a photo and a budget", "From ₦5,000, for 3, 7 or 14 days, in the cities you choose."],
+    ["AI writes the ad", "Your agent writes the headline and caption from your photo. Edit anything."],
+    ["We launch it for you", "We run it on Instagram and Facebook. No ads account, no stress."],
+    ["Every chat is tracked", "The ad's button opens your WhatsApp through a tracked link, so you see chats, sales and money made."],
+  ];
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#fff5f8] to-white py-28 sm:py-36">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-1 items-center gap-14 px-4 sm:px-8 lg:grid-cols-[1.1fr_1fr]">
+        <Reveal>
+          <p className="text-[19px] font-semibold tracking-[-0.02em] text-[#e1306c] sm:text-[21px]">Knotfy Boost</p>
+          <h2 className="mt-3 text-[40px] font-semibold leading-[1.03] tracking-[-0.05em] text-ink sm:text-[60px]">We run your ads. You answer the chats.</h2>
+          <p className="mt-6 max-w-[560px] text-[18px] leading-[1.55] text-muted sm:text-[20px]">Want a rush of buyers? Boost puts your product in front of people on Instagram and Facebook, and sends them straight to your WhatsApp. And unlike most ads, you see exactly what it made you.</p>
+          <ol className="mt-8 space-y-4">
+            {steps.map(([t, b], i) => (
+              <li key={t} className="flex gap-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-[13px] font-semibold text-white">{i + 1}</span>
+                <div><p className="text-[16.5px] font-semibold text-ink">{t}</p><p className="mt-0.5 text-[15px] leading-relaxed text-muted">{b}</p></div>
+              </li>
+            ))}
+          </ol>
+          {cta && <Link href="/ads" className={btn("secondary", "lg", "mt-9 !h-12 !px-7")}>How Boost works</Link>}
+        </Reveal>
+        <Reveal delay={120}><AdMock /></Reveal>
       </div>
     </section>
   );

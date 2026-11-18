@@ -7,11 +7,11 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app"),
-  title: "Knotfy: let your agent work for you on WhatsApp",
+  title: "Knotfy: the WhatsApp link, page, AI agent and ads for sellers",
   description:
-    "Knotfy gives every WhatsApp seller an AI agent and smart links. Know which post made you money, log sales from screenshots, write posts and replies, and win back old customers. 7-day free trial.",
-  keywords: ["WhatsApp business link", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "WhatsApp link with picture", "small business AI Nigeria", "sell on WhatsApp"],
-  openGraph: { siteName: "Knotfy", type: "website", title: "Let your agent work for you", description: "An AI agent and smart WhatsApp links for people who sell online. Know which post made you money." },
+    "Knotfy gives every WhatsApp seller a professional link that opens their chat in one tap, a business page buyers trust, tracking that shows which post sold, an AI agent, and Instagram and Facebook ads run for them. 7-day free trial.",
+  keywords: ["WhatsApp business link", "wa.me link alternative", "WhatsApp ads Nigeria", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "WhatsApp link with picture", "small business AI Nigeria", "sell on WhatsApp"],
+  openGraph: { siteName: "Knotfy", type: "website", title: "Turn every post into a WhatsApp sale", description: "A professional WhatsApp link, a business page, sales tracking, an AI agent and ads we run for you. All in one place." },
   twitter: { card: "summary_large_image" },
 };
 

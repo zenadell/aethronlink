@@ -2,46 +2,48 @@ import Link from "next/link";
 import { CTASection, PageHero } from "@/components/marketing/sections";
 import { Reveal } from "@/components/motion";
 import { StatsSection } from "@/components/marketing/stats";
-import { HeroActions, Roadmap } from "@/components/marketing/rich";
+import { HeroActions, PlatformSection, Roadmap } from "@/components/marketing/rich";
 
 export const revalidate = 600;
 
 export const metadata = {
   title: "About · Knotfy",
-  description: "Knotfy helps people who sell on WhatsApp see which posts bring the money. Built by Jomiez in Enugu, Nigeria.",
+  description: "Knotfy gives every WhatsApp business a professional link, a page buyers trust, sales tracking, an AI agent and ads run for them. Built by Jomiez in Enugu, Nigeria.",
 };
 
 const BELIEFS = [
-  ["Honest numbers", "We only show what we can prove. Chats are counted automatically, and revenue is only what you've confirmed."],
+  ["Professional from day one", "A small business deserves a link and a page as polished as a big brand's. First impressions sell."],
   ["Built for chat-first sellers", "Most small businesses sell in WhatsApp, not on websites. Knotfy is designed around how they actually work."],
+  ["Honest numbers", "We only show what we can prove. Chats are counted automatically, and revenue is only what you've confirmed."],
   ["Your customers are yours", "Your customer book, your data, your number. If WhatsApp bans you, you keep every buyer."],
-  ["Simple beats clever", "Two minutes to set up, nothing to install, and it works with the WhatsApp you already use."],
 ];
 
 export default function AboutPage() {
   return (
     <>
-      <PageHero eyebrow="About Knotfy" title="We help people who sell on WhatsApp see what's working." sub="Knotfy turns the busiest shop in the world, your WhatsApp, into a business you can measure and grow.">
+      <PageHero eyebrow="About Knotfy" title="We help WhatsApp businesses look professional, sell more and grow." sub="Knotfy gives every seller a professional WhatsApp link, and everything around it: a business page, sales tracking, an AI agent and ads we run for you.">
         <HeroActions secondary={{ href: "/product", label: "See the product" }} />
       </PageHero>
 
-      <section className="mx-auto max-w-[720px] px-5 pb-20 sm:px-8">
-        <Reveal className="space-y-5 text-[18px] leading-[1.65] text-ink-2">
-          <p>Every day, millions of people run real businesses through WhatsApp. They post on Instagram, TikTok, Facebook and their Status. Buyers message, money comes in, and nobody can say which post actually made the sale.</p>
-          <p>So sellers keep guessing. They pay for ads that might not work, post in places that bring nothing, and miss the one channel that quietly pays the bills.</p>
-          <p className="text-[22px] font-semibold leading-snug tracking-[-0.02em] text-ink">Knotfy gives every seller a simple answer: this post, on this platform, brought this money.</p>
-          <p>It starts with one link for your business that opens WhatsApp. Each place you post gets its own version, so every chat arrives labelled with where the buyer found you. Log a sale in seconds, and your dashboard shows what each platform is really worth. Around that, we added what sellers kept asking for: a profile page buyers trust, protection if your number is banned, and an AI agent that handles the busywork.</p>
+      <section className="mx-auto max-w-[760px] px-5 pb-24 sm:px-8">
+        <Reveal className="space-y-6 text-[18px] leading-[1.7] text-ink-2">
+          <p>Every day, millions of people run real businesses on WhatsApp. They post on Status, Instagram, TikTok and Facebook, and buyers love what they see. But when a buyer wants to order, there&apos;s often no easy way to reach the seller. No link at all, a phone number to copy and save, or a long wa.me link full of numbers that looks like spam, so nobody taps it.</p>
+          <p className="text-[24px] font-semibold leading-snug tracking-[-0.025em] text-ink">That&apos;s where Knotfy started: a professional WhatsApp link for every business.</p>
+          <p>One short link with your business name, your logo and your photo, that opens your chat in one tap from anywhere you post. It makes a small seller look as serious as a big brand, and it turns people who were just scrolling into people who message you.</p>
+          <p>Then sellers asked for more, so Knotfy grew into everything around the link. A business page buyers trust. Tracking that shows which post brought each chat and each sale. An AI agent that logs payments, writes posts and chases old customers. Ads on Instagram and Facebook that we run for you. And protection, so a WhatsApp ban never costs you your customers.</p>
+          <p className="text-[24px] font-semibold leading-snug tracking-[-0.025em] text-ink">Today Knotfy is the operating system for a WhatsApp business. <span className="text-money">And we&apos;re just getting started.</span></p>
         </Reveal>
       </section>
 
+      <PlatformSection eyebrow="What Knotfy does today" title="One link. Everything your WhatsApp business needs." />
       <StatsSection />
 
-      <section className="bg-[#f5f5f7] py-24">
+      <section className="py-28">
         <div className="mx-auto max-w-[1080px] px-4 sm:px-8">
           <Reveal><h2 className="text-center text-[40px] font-semibold leading-[1.04] tracking-[-0.045em] sm:text-[56px]">What we believe</h2></Reveal>
           <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {BELIEFS.map(([t, b], i) => (
-              <Reveal key={t} delay={i * 60} className="rounded-[24px] bg-white p-7 shadow-[0_0_0_1px_rgba(0,0,0,.04)]">
+              <Reveal key={t} delay={i * 60} className="rounded-[24px] bg-[#f5f5f7] p-7">
                 <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">{t}</h3>
                 <p className="mt-2 text-[15.5px] leading-relaxed text-muted">{b}</p>
               </Reveal>
@@ -52,7 +54,7 @@ export default function AboutPage() {
 
       <Roadmap />
 
-      <section className="mx-auto max-w-[720px] px-5 py-24 sm:px-8">
+      <section className="mx-auto max-w-[760px] px-5 py-24 sm:px-8">
         <Reveal>
           <h2 className="text-[32px] font-semibold tracking-[-0.035em] text-ink sm:text-[40px]">Who we are</h2>
           <div className="mt-5 space-y-5 text-[17px] leading-[1.65] text-ink-2">

@@ -7,6 +7,7 @@ import { Logo, btn } from "@/components/ui";
 export const NAV = [
   ["/product", "Product"],
   ["/agent", "AI agent"],
+  ["/ads", "Ads"],
   ["/pricing", "Pricing"],
   ["/blog", "Blog"],
   ["/about", "About"],

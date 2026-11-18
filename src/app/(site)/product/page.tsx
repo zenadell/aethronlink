@@ -3,13 +3,13 @@ import { CompareSection, FaqList, FeatureRows, HeroActions, HeroNotes, TrustStri
 
 export const metadata = {
   title: "Product · Knotfy",
-  description: "Tracked WhatsApp links for every place you post, chat tags, sales from screenshots, a profile page buyers trust, ban protection, a customer book and a weekly money report.",
+  description: "A professional WhatsApp link for your business, tracked links for every place you post, chat tags, sales from screenshots, a profile page buyers trust, ban protection, a customer book and a weekly money report.",
 };
 
 export default function ProductPage() {
   return (
     <>
-      <PageHero eyebrow="Product" title={<>Everything you need to sell smarter on <span className="text-money">WhatsApp.</span></>} sub="One link for your business, a version for every place you post, and a dashboard that shows which one brings the money. Plus the tools that make buyers trust you and pay.">
+      <PageHero eyebrow="Product" title={<>Everything you need to sell smarter on <span className="text-money">WhatsApp.</span></>} sub="A professional WhatsApp link that buyers actually tap, a business page they trust, tracking that shows which post sold, an AI agent and ads we run for you. All in one place.">
         <HeroActions />
         <HeroNotes />
       </PageHero>

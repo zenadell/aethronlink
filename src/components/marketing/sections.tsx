@@ -73,12 +73,12 @@ export function Hero() {
           <div className="rise rise-2 mx-auto mt-7 max-w-4xl">
             <MagnifyLens>
               <h1 className="px-2 py-3 text-[50px] font-semibold leading-[1.0] tracking-[-0.052em] text-ink sm:text-[84px] lg:text-[104px]">
-                Know which post made you <span className="text-money">money.</span>
+                Turn every post into a WhatsApp <span className="text-money">sale.</span>
               </h1>
             </MagnifyLens>
           </div>
           <p className="rise rise-3 mx-auto mt-5 max-w-[700px] text-[19px] leading-[1.42] tracking-[-0.012em] text-muted sm:text-[23px]">
-            WhatsApp links that open the app, tag every chat with where it came from, and keep working even if your number gets banned.
+            A professional WhatsApp link for your business, with a page buyers trust, tracking that shows what sells, an AI agent that does the busywork and ads we run for you.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
           <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · Cancel any time · Works with regular WhatsApp</p>
@@ -110,8 +110,8 @@ export function Statement() {
       <section className="mx-auto max-w-[980px] px-5 py-32 sm:px-8 sm:py-44">
         <ScrollWords
           className="text-[34px] font-semibold leading-[1.12] tracking-[-0.042em] sm:text-[60px]"
-          accent={["how", "much?", "“hi,"]}
-          text="Every chat starts with “Hi, how much?” You post on Instagram, TikTok and your Status all week, and you have no idea which one is paying the bills."
+          accent={["tap", "spam,", "paid."]}
+          text="You post on Status, Instagram and TikTok every day. But buyers can't tap to chat with you, your wa.me link looks like spam, and you never know which post paid."
         />
       </section>
     </>
@@ -277,7 +277,7 @@ export function CTASection() {
           <Reveal className="relative">
             <div className="mx-auto mb-8 w-fit"><Mark size={64} /></div>
             <h2 className="mx-auto max-w-3xl text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[72px]">Your next post could be your best seller.</h2>
-            <p className="mt-5 text-[20px] text-muted">Find out which one. It&apos;s free.</p>
+            <p className="mt-5 text-[20px] text-muted">Get your link, your page, your agent and your ads. Free for 7 days.</p>
             <div className="mt-10 flex justify-center"><Claim id="claim-cta" /></div>
           </Reveal>
         </div>
@@ -327,7 +327,7 @@ export function Explore() {
 
 export function SiteFooter() {
   const cols: [string, [string, string][]][] = [
-    ["Product", [["/product", "Product"], ["/agent", "AI agent"], ["/pricing", "Pricing"], ["/explore", "Explore sellers"]]],
+    ["Product", [["/product", "Product"], ["/agent", "AI agent"], ["/ads", "Ads"], ["/pricing", "Pricing"], ["/explore", "Explore sellers"]]],
     ["Company", [["/about", "About"], ["/blog", "Blog"], ["mailto:hello@jomiez.com", "Contact"]]],
     ["Legal", [["/privacy", "Privacy"], ["/terms", "Terms"]]],
   ];
@@ -336,7 +336,7 @@ export function SiteFooter() {
       <div className="grid grid-cols-2 gap-10 border-t border-black/[.07] pt-10 sm:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
           <Logo />
-          <p className="mt-3 max-w-[220px] text-[13.5px] leading-relaxed text-muted">Know which post made you money.</p>
+          <p className="mt-3 max-w-[240px] text-[13.5px] leading-relaxed text-muted">The WhatsApp link, page, AI agent and ads for people who sell online.</p>
         </div>
         {cols.map(([h, links]) => (
           <div key={h}>
