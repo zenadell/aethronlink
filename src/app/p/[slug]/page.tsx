@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTrustPage, duration, maskPhone } from "@/lib/trust";
 import { formatPhone } from "@/lib/phone";
-import { Logo } from "@/components/ui";
-import { limitsFor } from "@/lib/plans";
+import { Logo, Mark } from "@/components/ui";
 import { PLATFORMS, readSocials } from "@/lib/socials";
 import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
@@ -58,6 +57,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const cover = photos[0] ? `/api/photo/${photos[0]}` : t.hasImage ? `/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}` : null;
   const category = link.category && link.category !== "other" ? categoryName(link.category) : "";
+  const join = `/signup?src=profile&from=${encodeURIComponent(link.slug)}`;
   const chatHref = via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page?direct=1`;
 
   const jsonLd = {
@@ -76,7 +76,20 @@ export default async function ProfilePage({ params, searchParams }: P) {
   return (
     <div className="min-h-dvh bg-[#f7f7f5] pb-36">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <main className="mx-auto max-w-[480px] px-4 pt-4">
+      {/* Knotfy bar: who made this page, and a way in for buyers who sell too */}
+      <div className="sticky top-0 z-30 px-3 pt-3">
+        <div className="mx-auto flex h-12 max-w-[480px] items-center justify-between rounded-full bg-white/80 pl-3.5 pr-1.5 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_10px_30px_-18px_rgba(17,24,20,.35)] backdrop-blur-xl">
+          <Link href={`/?src=profile&from=${link.slug}`} aria-label="Knotfy home" className="flex items-center gap-2">
+            <Logo size={22} />
+            <span className="hidden text-[12px] text-muted min-[380px]:inline">· WhatsApp pages</span>
+          </Link>
+          <Link href={join} className="flex h-9 items-center gap-1.5 rounded-full bg-[#06140c] px-4 text-[13px] font-semibold text-white transition hover:bg-black active:scale-[.97]">
+            Join Knotfy
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </Link>
+        </div>
+      </div>
+      <main className="mx-auto max-w-[480px] px-4 pt-3">
         {/* Header card */}
         <section className="overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.06),0_20px_50px_-30px_rgba(17,24,20,.35)]">
           <div className="relative h-40 overflow-hidden bg-[#eeeeea] sm:h-48">
@@ -169,9 +182,19 @@ export default async function ProfilePage({ params, searchParams }: P) {
           <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
         </section>
 
-        {limitsFor(link.user).trustBranding && <Link href="/?src=profile" className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted hover:text-ink">
-          <span className="scale-75"><Logo /></span><span>· Get your own page</span>
-        </Link>}
+        {/* Make your own */}
+        <section className="mt-8 overflow-hidden rounded-[28px] bg-[#06140c] p-6 text-center text-white">
+          <div className="mx-auto w-fit"><Mark size={44} /></div>
+          <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.03em]">Sell on WhatsApp too?</h2>
+          <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-relaxed text-white/70">Get a page like this, links that show which post brought each buyer, and an AI agent that does the busywork.</p>
+          <Link href={join} className="mx-auto mt-5 flex h-12 max-w-[280px] items-center justify-center gap-2 rounded-full bg-[#00c46a] text-[15px] font-semibold text-[#06140c] transition hover:bg-[#00b862] active:scale-[.98]">
+            Create your page
+          </Link>
+          <p className="mt-3 text-[12px] text-white/50">Takes 2 minutes · 7 days free · Cancel any time</p>
+        </section>
+        <Link href={`/?src=profile&from=${link.slug}`} className="mt-6 flex items-center justify-center gap-1.5 text-[12.5px] text-muted hover:text-ink">
+          Made with <span className="font-semibold text-ink">knotfy</span>
+        </Link>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f7f7f5] via-[#f7f7f5]/95 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6">

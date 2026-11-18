@@ -18,7 +18,7 @@ export const monthlyValue = (tier: Tier, interval: Interval) => (interval === "m
 
 export const TIER_INFO: Record<Tier, { name: string; tagline: string; highlights: string[] }> = {
   starter: { name: "Starter", tagline: "One business, done properly.", highlights: ["1 link, up to 5 channels", "Picture previews on WhatsApp", "Ban switch + backup number", "Trust page", "Customer book", "30 AI actions a month"] },
-  pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "Listed in Knotfy Explore + Google", "Monday money report", "Trust page with your brand only", "CSV export"] },
+  pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "Listed in Knotfy Explore + Google", "Monday money report", "Profile page with photos and socials", "CSV export"] },
   business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "1,500 AI actions a month", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
 };
 
