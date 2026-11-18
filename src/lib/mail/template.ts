@@ -55,8 +55,8 @@ export function renderEmail(c: EmailContent) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px">
   <tr><td style="padding:0 6px 18px">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="width:30px;height:30px;border-radius:9px;background:#00b25e;color:#fff;font-weight:800;font-size:18px;text-align:center;line-height:29px;font-family:Arial,sans-serif">k</td>
-      <td style="padding-left:8px;font-size:19px;font-weight:800;letter-spacing:-.8px;color:#1d1d1f">knotfy</td>
+      <td style="width:30px;height:30px"><img src="${app}/knotfy-mark.png" width="30" height="30" alt="Knotfy" style="display:block;width:30px;height:30px;border:0"></td>
+      <td style="padding-left:8px;font-size:20px;font-weight:700;letter-spacing:-.8px;color:#06140c">knotfy</td>
     </tr></table>
   </td></tr>
   <tr><td style="background:#ffffff;border-radius:24px;padding:34px 30px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 40px -18px rgba(0,0,0,.18)">

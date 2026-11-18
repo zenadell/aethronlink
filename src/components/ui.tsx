@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useId, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "signal" | "danger";
 const base =
@@ -56,25 +56,32 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "bran
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${t}`}>{children}</span>;
 }
 
-/** Knotfy mark: a lowercase k whose arm loops into a knot. */
-export const MARK_PATHS = {
-  stem: "M21 14v36",
-  knot: "M21 38c8-1 12-6 12-11a6 6 0 1 1 12 0c0 7-7 11-12 14l12 9",
-};
-
-export function Mark({ size = 28, tone = "green" }: { size?: number; tone?: "green" | "ink" | "white" }) {
-  // Unique id per instance: a gradient defined inside a hidden copy (e.g. the desktop sidebar on phones) doesn't render.
-  const gid = `knotfy-g-${useId().replace(/:/g, "")}`;
-  const bg = tone === "green" ? `url(#${gid})` : tone === "ink" ? "#0b0f0d" : "#ffffff";
-  const fg = tone === "white" ? "#0b0f0d" : "#ffffff";
+/**
+ * Knotfy mark: two square links, woven (one passes over at the top, under at the bottom),
+ * drawn on a 200-unit grid. `bg` is the colour behind the glyph; it cuts the over/under gaps.
+ */
+export const BRAND = { green: "#00c46a", ink: "#06140c" } as const;
+export function MarkGlyph({ ink, bg }: { ink: string; bg: string }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 64 64" className="shrink-0" style={{ filter: tone === "green" ? "drop-shadow(0 1px 1.5px rgba(0,150,80,.35))" : undefined }}>
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22d681" /><stop offset="1" stopColor="#00b25e" /></linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="18" fill={bg} />
-      <path d={MARK_PATHS.stem} stroke={fg} strokeWidth="7" strokeLinecap="round" />
-      <path d={MARK_PATHS.knot} fill="none" stroke={fg} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+    <g fill="none">
+      <rect x="28" y="28" width="98" height="98" rx="22" stroke={ink} strokeWidth="26" />
+      <rect x="74" y="74" width="98" height="98" rx="22" stroke={ink} strokeWidth="26" />
+      <path d="M104 74H148" stroke={bg} strokeWidth="40" />
+      <path d="M100 74H152" stroke={ink} strokeWidth="26" />
+      <path d="M52 126H96" stroke={bg} strokeWidth="40" />
+      <path d="M48 126H100" stroke={ink} strokeWidth="26" />
+    </g>
+  );
+}
+
+/** The mark: a solid green circle with the dark links inside. `ink` / `white` tones for other backgrounds. */
+export function Mark({ size = 28, tone = "green" }: { size?: number; tone?: "green" | "ink" | "white" }) {
+  const disc = tone === "green" ? BRAND.green : tone === "ink" ? BRAND.ink : "#ffffff";
+  const glyph = tone === "ink" ? BRAND.green : BRAND.ink;
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 200 200" className="shrink-0">
+      <circle cx="100" cy="100" r="100" fill={disc} />
+      <g transform="translate(43 43) scale(0.57)"><MarkGlyph ink={glyph} bg={disc} /></g>
     </svg>
   );
 }
@@ -83,7 +90,7 @@ export function Logo({ dark = false, size = 28 }: { dark?: boolean; size?: numbe
   return (
     <span className="inline-flex items-center gap-2">
       <Mark size={size} />
-      <span className={`font-extrabold tracking-[-0.055em] ${dark ? "text-white" : "text-ink"}`} style={{ fontSize: size * 0.78, lineHeight: 1 }}>knotfy</span>
+      <span className={`font-bold tracking-[-0.045em] ${dark ? "text-white" : "text-[#06140c]"}`} style={{ fontSize: size * 0.82, lineHeight: 1 }}>knotfy</span>
     </span>
   );
 }

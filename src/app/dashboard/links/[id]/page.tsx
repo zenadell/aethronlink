@@ -18,6 +18,21 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: `${l?.title ?? "Link"} · Knotfy` };
 }
 
+const WHERE: Record<string, string> = {
+  "": "Use anywhere else: business cards, DMs, your email signature",
+  ig: "Put this in your Instagram bio",
+  status: "Add this to your WhatsApp Status posts",
+  tt: "Put this in your TikTok bio",
+  fb: "Use this on your Facebook page and posts",
+  x: "Put this in your X bio and posts",
+  qr: "Print the QR code on flyers, packaging and receipts",
+  web: "Use this for the chat button on your website",
+  ads: "Use this as the link in your paid ads",
+  ad: "Used by your Boost ads",
+  explore: "Used by your Knotfy Explore listing",
+};
+const whereTo = (k: string) => WHERE[k] ?? "Use this wherever you post it";
+
 export default async function LinkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
@@ -89,9 +104,12 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
       </Link>
 
       <Card id="channels" className="overflow-hidden">
-        <div className="p-5 pb-4">
-          <h2 className="font-display text-lg font-semibold">Share links</h2>
-          <p className="mt-1 text-sm text-muted">One link per place you post. Each tags its chats with its own ref prefix.</p>
+        <div className="p-5 pb-4 sm:px-6">
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">A link for each place you post</h2>
+          <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-muted">All of these open the same place: your profile or your WhatsApp. They don&apos;t lead to your Instagram or Facebook page. The only difference is a label, so Knotfy can tell you <b className="font-medium text-ink-2">where each buyer found you</b>.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[14px] bg-[#fafaf8] px-3.5 py-2.5 text-[12.5px] text-ink-2 shadow-[inset_0_0_0_1px_rgba(0,0,0,.05)]">
+            <span>Example:</span><code className="font-mono text-ink">/{link.slug}/ig</code><span>in your Instagram bio</span><span className="text-muted">→</span><span>a buyer taps it</span><span className="text-muted">→</span><span>their chat arrives tagged <code className="font-mono text-ink">IG-</code>, and the sale counts for Instagram.</span>
+          </div>
         </div>
         <ul className="divide-y divide-line border-t border-line">
           {rows.map((c) => {
@@ -106,12 +124,13 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
                 </a>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 font-medium">{c.name} <code className="rounded bg-sunken px-1.5 font-mono text-[11px] text-muted">{c.prefix}-</code></p>
-                  <p className="truncate font-mono text-[13px] text-ink-2">{url.replace(/^https?:\/\//, "")}</p>
+                  <p className="text-[12.5px] text-muted">{whereTo(c.key)}</p>
+                  <p className="mt-0.5 truncate font-mono text-[13px] text-ink-2">{url.replace(/^https?:\/\//, "")}</p>
                   <form action={setLanding} className="mt-2 inline-flex items-center gap-1 rounded-full bg-black/[.04] p-0.5 text-[12px]">
                     <input type="hidden" name="linkId" value={link.id} />
                     {c.id && <input type="hidden" name="channelId" value={c.id} />}
-                    <span className="px-2 text-muted">Opens</span>
-                    {([["page", "Profile"], ["direct", "WhatsApp"]] as const).map(([v, l]) => (
+                    <span className="px-2 text-muted">When tapped, open</span>
+                    {([["page", "Profile"], ["direct", "WhatsApp chat"]] as const).map(([v, l]) => (
                       <button key={v} name="landing" value={v} className={`rounded-full px-2.5 py-1 transition ${c.landing === v ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
                     ))}
                   </form>
@@ -129,7 +148,7 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
             );
           })}
         </ul>
-        <div className="border-t border-line bg-black/[.015] p-5"><AddChannelForm linkId={link.id} presets={unused.map(({ key, name }) => ({ key, name }))} /></div>
+        <div className="border-t border-line bg-black/[.015] p-5"><p className="mb-2.5 text-[12.5px] font-medium text-muted">Add a link for another place</p><AddChannelForm linkId={link.id} presets={unused.map(({ key, name }) => ({ key, name }))} /></div>
       </Card>
 
       <Card id="preview" className="p-5 sm:p-6">

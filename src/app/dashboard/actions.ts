@@ -72,7 +72,7 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
       userId: user.id, slug, title: p.data.title, primaryPhone: primary, backupPhone: backup, message: p.data.message,
       category: CATEGORIES.some((c) => c.key === raw.category) ? raw.category : "",
       landing: "page", trustEnabled: true,
-      channels: { create: [...CHANNEL_PRESETS.filter((c) => c.key === "ig" || c.key === "status").map(({ key, name, prefix }) => ({ key, name, prefix })), { ...TRUST_CHANNEL }] },
+      channels: { create: [...CHANNEL_PRESETS.filter((c) => ["ig", "status", "tt", "fb"].includes(c.key)).map(({ key, name, prefix }) => ({ key, name, prefix })), { ...TRUST_CHANNEL }] },
     },
     include: { channels: true },
   });

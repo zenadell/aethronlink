@@ -1,4 +1,4 @@
-import { MARK_PATHS } from "./ui";
+import { BRAND, MarkGlyph } from "./ui";
 
 /**
  * The Knotfy agent at work: an original illustration for the wide-screen sign-in pages.
@@ -12,7 +12,6 @@ const BUBBLES = [
 ];
 
 export function AgentScene() {
-  const sx = 36 / 64; // laptop logo scale
   return (
     <div className="agent-scene relative h-full w-full overflow-hidden">
       <svg aria-hidden viewBox="40 110 720 760" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
@@ -40,12 +39,9 @@ export function AgentScene() {
 
         {/* framed mark */}
         <g transform="translate(150 150)">
-          <rect x="-6" y="-6" width="112" height="112" rx="30" fill="#fff" opacity=".9" />
-          <rect width="100" height="100" rx="26" fill="url(#as-mark)" />
-          <g transform="scale(1.5625)">
-            <path d={MARK_PATHS.stem} stroke="#fff" strokeWidth="7" strokeLinecap="round" />
-            <path d={MARK_PATHS.knot} fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
+          <circle cx="50" cy="50" r="56" fill="#fff" opacity=".9" />
+          <circle cx="50" cy="50" r="50" fill={BRAND.green} />
+          <g transform="translate(21.5 21.5) scale(0.285)"><MarkGlyph ink={BRAND.ink} bg={BRAND.green} /></g>
         </g>
 
         {/* clock */}
@@ -162,11 +158,8 @@ export function AgentScene() {
         {/* laptop (back of lid faces us) */}
         <path d="M322 500 Q322 492 330 492 H470 Q478 492 478 500 L482 596 H318 Z" fill="url(#as-lid)" />
         <g transform={`translate(${400 - 18} ${544 - 18})`}>
-          <rect width="36" height="36" rx="10" fill="#fff" opacity=".9" />
-          <g transform={`scale(${sx})`}>
-            <path d={MARK_PATHS.stem} stroke="#b4bdb8" strokeWidth="7" strokeLinecap="round" />
-            <path d={MARK_PATHS.knot} fill="none" stroke="#b4bdb8" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
+          <circle cx="18" cy="18" r="18" fill="#fff" opacity=".9" />
+          <g transform="translate(7.7 7.7) scale(0.103)"><MarkGlyph ink="#b4bdb8" bg="#ffffff" /></g>
         </g>
         <rect x="300" y="592" width="200" height="7" rx="3.5" fill="#aab3ae" />
 
