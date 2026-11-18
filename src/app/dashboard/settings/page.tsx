@@ -5,6 +5,8 @@ import { googleEnabled } from "@/lib/google";
 import { Card } from "@/components/ui";
 import { setEmailPref } from "../actions";
 import { logout } from "@/app/(auth)/actions";
+import { ReviewPrompt } from "@/components/review-prompt";
+import { db } from "@/lib/db";
 import { ProfileForm, ResendVerify } from "@/components/settings-forms";
 import { GoogleButton } from "@/components/google-button";
 
@@ -25,6 +27,7 @@ function Toggle({ what, on, title, body, locked }: { what: string; on: boolean; 
 export default async function SettingsPage() {
   const user = await requireUser();
   const canReport = limitsFor(user).weeklyEmail;
+  const review = await db.review.findUnique({ where: { userId: user.id }, select: { rating: true, quote: true, status: true } });
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <h1 className="font-display text-[34px] font-semibold leading-none sm:text-[40px]">Settings</h1>
@@ -73,6 +76,12 @@ export default async function SettingsPage() {
           <Toggle what="report" on={user.weeklyReport && canReport} title="Monday money report" body="What sold last week, by channel, and what to post more of." locked={canReport ? undefined : "Included with Pro. Turning it on takes you to upgrade."} />
           <Toggle what="tips" on={user.emailTips} title="Tips and reminders" body="Helpful nudges, like when your link hasn't had chats yet. A few a month at most." />
         </div>
+      </Card>
+
+      <Card className="p-5 sm:p-6">
+        <h2 className="text-[17px] font-semibold">Review Knotfy</h2>
+        <p className="mt-1 text-[13px] text-muted">{review ? `Thanks for your review${review.status === "approved" ? ". It's on our website." : ". We'll read it soon."} You can update it any time.` : "Tell other sellers how Knotfy is working for you."}</p>
+        <div className="mt-3"><ReviewPrompt compact name={user.name} business={user.businessName ?? ""} existing={review ? { rating: review.rating, quote: review.quote } : null} /></div>
       </Card>
 
       <Card className="flex items-center justify-between gap-4 p-5 sm:p-6">

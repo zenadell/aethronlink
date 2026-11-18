@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin/money", label: "Money", icon: I("M12 3v18M16.5 7.5c-1-1.3-2.6-2-4.5-2-2.5 0-4.5 1.3-4.5 3.2 0 4.6 9 2.4 9 7 0 1.9-2 3.3-4.5 3.3-2 0-3.7-.8-4.6-2.2") },
   { href: "/admin/moderation", label: "Moderation", icon: I("M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6zM9 12l2 2 4-4"), badge: "mod" },
   { href: "/admin/boosts", label: "Boosts", icon: I("M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14"), badge: "boost" },
+  { href: "/admin/reviews", label: "Reviews", icon: I("M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7z") },
   { href: "/admin/emails", label: "Emails", icon: I("M4 6h16v12H4zM4 7l8 6 8-6") },
   { href: "/admin/ai", label: "AI assistant", icon: I("M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"), ai: true },
   { href: "/admin/audit", label: "Audit log", icon: I("M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01") },

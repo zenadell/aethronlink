@@ -10,6 +10,8 @@ import { ChannelIcon, channelColor } from "@/components/channel-icon";
 import { CountUp } from "@/components/motion";
 import { CoachCard } from "@/components/dash/coach-card";
 import { FirstRun } from "@/components/first-run";
+import { ReviewPrompt } from "@/components/review-prompt";
+import { cookies } from "next/headers";
 import { access } from "@/lib/plans";
 import { getCoach } from "@/lib/coach";
 
@@ -86,6 +88,10 @@ export default async function Overview() {
     { done: links.some((l) => l.backupPhone), title: "Add a backup number (ban protection)", href: `/dashboard/links/${main.id}#settings` },
   ];
   const doneCount = steps.filter((x) => x.done).length;
+  // Ask for a review once they've really used it: 3+ days in, and some chats or a sale.
+  const hasReview = await db.review.count({ where: { userId: user.id } });
+  const snoozed = !!(await cookies()).get("kn_review_snooze");
+  const showReviewAsk = !hasReview && !snoozed && Date.now() - user.createdAt.getTime() > 3 * 864e5 && (allChats >= 5 || allSales >= 1);
 
   return (
     <div className="space-y-5">
@@ -145,6 +151,8 @@ export default async function Overview() {
           </ul>
         </Card>
       )}
+
+      {showReviewAsk && <ReviewPrompt name={user.name} business={user.businessName ?? links[0].title} />}
 
       {/* AI coach */}
       <CoachCard coach={coach} currency={cur} sym={sym} opts={links.flatMap((l) => [

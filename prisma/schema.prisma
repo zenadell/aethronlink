@@ -59,6 +59,7 @@ model User {
   customers        Customer[]
   aiUsage          AiUsage[]
   coachNotes       CoachNote[]
+  review           Review?
   createdAt    DateTime @default(now())
   links        Link[]
 }
@@ -325,4 +326,21 @@ model AdminAudit {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/** A seller's review of Knotfy. Shown on the website only after an admin approves it. */
+model Review {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int      // 1..5
+  quote     String
+  name      String
+  business  String   @default("")
+  city      String   @default("")
+  status    String   @default("pending") // pending | approved | hidden
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
 }

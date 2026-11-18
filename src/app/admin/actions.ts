@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod/v4";
 import { db } from "@/lib/db";
@@ -214,4 +214,15 @@ export async function askAdmin(question: string, history: { q: string; a: string
   const r = await askAssistant(question, history);
   await audit(admin.id, "ai_question", null, question.slice(0, 200));
   return r;
+}
+
+
+export async function setReviewStatus(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id"));
+  const status = fd.get("status") === "approved" ? "approved" : fd.get("status") === "hidden" ? "hidden" : "pending";
+  await db.review.update({ where: { id }, data: { status } });
+  await audit(admin.id, `review_${status}`, id);
+  revalidateTag("reviews");
+  revalidatePath("/admin/reviews");
 }

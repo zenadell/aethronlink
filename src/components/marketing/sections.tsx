@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getUserId } from "@/lib/auth";
 import { Eyebrow, Logo, Mark, btn } from "@/components/ui";
 import { CountUp, Reveal } from "@/components/motion";
 import { HeroPhone } from "@/components/landing/hero-phone";
@@ -12,9 +11,9 @@ import { QrDemo } from "@/components/landing/qr-demo";
 import { AiShowcase } from "@/components/landing/ai-showcase";
 import { price, TIER_INFO, TIERS } from "@/lib/plans";
 
-const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app").replace(/^https?:\/\//, "");
+export const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app").replace(/^https?:\/\//, "");
 
-function Claim({ id }: { id?: string }) {
+export function Claim({ id }: { id?: string }) {
   return (
     <form action="/signup" className="flex w-full max-w-[520px] flex-col gap-2 rounded-[24px] bg-white p-2 shadow-[0_0_0_1px_rgba(0,0,0,.07),0_2px_4px_rgba(0,0,0,.04),0_20px_50px_-20px_rgba(0,0,0,.2)] transition focus-within:shadow-[0_0_0_2px_var(--brand),0_20px_50px_-20px_rgba(10,159,92,.35)] sm:flex-row sm:items-center sm:rounded-full sm:p-1.5 sm:pl-5">
       <label htmlFor={id} className="flex h-12 min-w-0 flex-1 items-center px-3 sm:px-0">
@@ -46,7 +45,7 @@ const FAQ = [
   ["What do you do with my data?", "We store which link was tapped, the rough device type and the referring site, plus the sales you log. No full IP addresses, and we never sell your data or your customers'."],
 ];
 
-function Tile({ className = "", kicker, title, body, children }: { className?: string; kicker: string; title: string; body: string; children: React.ReactNode }) {
+export function Tile({ className = "", kicker, title, body, children }: { className?: string; kicker: string; title: string; body: string; children: React.ReactNode }) {
   return (
     <div className={`card-hover flex h-full flex-col overflow-hidden rounded-[32px] bg-[#f5f5f7] p-7 sm:p-9 ${className}`}>
       <p className="text-[17px] font-semibold tracking-[-0.015em] text-brand">{kicker}</p>
@@ -57,34 +56,10 @@ function Tile({ className = "", kicker, title, body, children }: { className?: s
   );
 }
 
-export default async function Home() {
-  const signedIn = !!(await getUserId());
-  return (
-    <div className="relative overflow-x-clip bg-white">
-      {/* ── NAV: liquid glass ── */}
-      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
-        <div className="lg mx-auto flex h-14 max-w-[1080px] items-center justify-between rounded-full pl-4 pr-2">
-          <span className="lg-refract absolute inset-0 -z-10 rounded-[inherit]" />
-          <Link href="/" aria-label="Knotfy home"><Logo /></Link>
-          <nav className="hidden items-center gap-1 text-[14px] text-ink-2 md:flex">
-            {[["#product", "Product"], ["#ai", "AI"], ["#features", "Features"], ["#pricing", "Pricing"]].map(([h, l]) => (
-              <a key={h} href={h} className="rounded-full px-3.5 py-2 transition hover:bg-black/[.04] hover:text-ink">{l}</a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-1">
-            {signedIn ? (
-              <Link href="/dashboard" className={btn("primary", "sm", "!h-10 !px-5")}>Dashboard</Link>
-            ) : (
-              <>
-                <Link href="/login" className="hidden px-3.5 text-[14px] text-ink-2 hover:text-ink sm:block">Sign in</Link>
-                <Link href="/signup" className={btn("primary", "sm", "!h-10 !px-5")}>Get started</Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
 
-      {/* ── HERO ── */}
+export function Hero() {
+  return (
+    <>
       <section className="relative overflow-hidden bg-gradient-to-b from-[#f7f7f9] via-white to-white pb-10 pt-36 sm:pt-44">
         <div className="wash live" aria-hidden>
           <span className="-left-[6%] top-[4%] h-[520px] w-[620px] bg-[#bdeed6]" />
@@ -110,8 +85,13 @@ export default async function Home() {
         </div>
         <ScrollScale from={0.9} className="rise rise-5 relative mt-16 px-4"><HeroPhone /></ScrollScale>
       </section>
+    </>
+  );
+}
 
-      {/* ── MARQUEE ── */}
+export function Marquee() {
+  return (
+    <>
       <section className="border-y border-black/[.05] bg-white py-8">
         <p className="mb-5 text-center text-[13px] font-medium text-muted">Built for people who sell on WhatsApp</p>
         <div className="flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
@@ -120,8 +100,13 @@ export default async function Home() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
 
-      {/* ── STATEMENT (words fill as you scroll) ── */}
+export function Statement() {
+  return (
+    <>
       <section className="mx-auto max-w-[980px] px-5 py-32 sm:px-8 sm:py-44">
         <ScrollWords
           className="text-[34px] font-semibold leading-[1.12] tracking-[-0.042em] sm:text-[60px]"
@@ -129,9 +114,14 @@ export default async function Home() {
           text="Every chat starts with “Hi, how much?” You post on Instagram, TikTok and your Status all week, and you have no idea which one is paying the bills."
         />
       </section>
+    </>
+  );
+}
 
-      {/* ── MAGNIFY: the dashboard ── */}
-      <section id="product" className="relative bg-[#f5f5f7] pb-32 pt-28 sm:pt-36">
+export function DashboardSection() {
+  return (
+    <>
+      <section className="relative bg-[#f5f5f7] pb-32 pt-28 sm:pt-36">
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <Eyebrow>Your dashboard</Eyebrow>
           <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Your money, finally visible.</h2>
@@ -139,9 +129,14 @@ export default async function Home() {
         </Reveal>
         <ScrollScale className="mx-auto mt-16 max-w-[1080px] px-4 sm:px-8"><DashPreview /></ScrollScale>
       </section>
+    </>
+  );
+}
 
-      {/* ── BENTO ── */}
-      <section id="features" className="mx-auto max-w-[1180px] px-4 py-32 sm:px-8">
+export function FeaturesBento() {
+  return (
+    <>
+      <section className="mx-auto max-w-[1180px] px-4 py-32 sm:px-8">
         <Reveal className="mx-auto max-w-5xl text-center">
           <Eyebrow>Why sellers switch</Eyebrow>
           <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">A free link gets you chats. This gets you answers.</h2>
@@ -154,18 +149,30 @@ export default async function Home() {
           <Reveal delay={160} className="lg:col-span-2"><Tile kicker="Trust page" title="Buyers pay first." body="Delivery and refund terms, plus facts we can confirm."><TrustDemo /></Tile></Reveal>
         </div>
       </section>
+    </>
+  );
+}
 
-      {/* ── AI ── */}
-      <section id="ai" className="relative overflow-hidden bg-gradient-to-b from-white via-[#f7f5ff] to-[#f5f5f7] py-32">
+export function AgentSection({ bare = false }: { bare?: boolean } = {}) {
+  return (
+    <>
+      <section className={`relative overflow-hidden bg-gradient-to-b from-white via-[#f7f5ff] to-[#f5f5f7] ${bare ? "pb-32 pt-4" : "py-32"}`}>
+        {!bare && (
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Your Knotfy Agent</span></p>
           <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Let your agent work for you.</h2>
           <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Your agent logs sales from payment screenshots, writes your posts and captions, drafts replies to buyers, finds old customers worth messaging, and every Monday tells you where the money came from. You just sell.</p>
         </Reveal>
-        <Reveal className="mx-auto mt-16 max-w-[1180px] px-4 sm:px-8"><AiShowcase /></Reveal>
+        )}
+        <Reveal className={`mx-auto max-w-[1180px] px-4 sm:px-8 ${bare ? "" : "mt-16"}`}><AiShowcase /></Reveal>
       </section>
+    </>
+  );
+}
 
-      {/* ── FLOW ── */}
+export function HowItWorks() {
+  return (
+    <>
       <section className="relative bg-[#f5f5f7] py-32">
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <Eyebrow>How it works</Eyebrow>
@@ -196,33 +203,23 @@ export default async function Home() {
           </div>
         </Reveal>
       </section>
+    </>
+  );
+}
 
-      {/* ── STATS ── */}
-      <section className="mx-auto max-w-[1080px] px-5 py-32 sm:px-8">
-        <div className="grid grid-cols-1 gap-12 text-center md:grid-cols-3">
-          {[
-            { v: 93, s: "%", l: "of Nigerian internet users are on WhatsApp", src: "DataReportal, 2025" },
-            { v: 56, s: "%", l: "of small businesses sell only through social media", src: "GSMA survey" },
-            { v: 2, s: " min", l: "to claim your link and start tracking", src: "Knotfy" },
-          ].map((x, i) => (
-            <Reveal key={x.l} delay={i * 100}>
-              <p className="text-[72px] font-semibold leading-none tracking-[-0.05em] text-ink sm:text-[88px]"><CountUp value={x.v} suffix={x.s} /></p>
-              <p className="mx-auto mt-4 max-w-[240px] text-[17px] leading-snug text-ink-2">{x.l}</p>
-              <p className="mt-2 text-[12.5px] text-faint">{x.src}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* ── PRICING ── */}
-      <section id="pricing" className="bg-[#f5f5f7] py-32">
+export function PricingSection({ bare = false }: { bare?: boolean } = {}) {
+  return (
+    <>
+      <section className={`bg-[#f5f5f7] ${bare ? "pb-24 pt-14" : "py-32"}`}>
         <div className="mx-auto max-w-[1080px] px-4 sm:px-8">
+          {!bare && (
           <Reveal className="mx-auto max-w-2xl text-center">
             <Eyebrow>Pricing</Eyebrow>
             <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Pays for itself with one extra sale.</h2>
             <p className="mt-5 text-[19px] text-muted">Every account starts with 7 days of Pro, free. Cancel any time before it ends and you pay nothing.</p>
           </Reveal>
-          <div className="grid-cols-1 mt-16 grid items-stretch gap-5 lg:grid-cols-3">
+          )}
+          <div className={`grid-cols-1 grid items-stretch gap-5 lg:grid-cols-3 ${bare ? "" : "mt-16"}`}>
             {PLANS.map((p, i) => (
               <Reveal key={p.name} delay={i * 100}>
                 <div className={`relative flex h-full flex-col rounded-[30px] bg-white p-8 ${p.featured ? "shadow-[0_0_0_2px_var(--brand),0_40px_80px_-40px_rgba(10,159,92,.45)]" : "panel"}`}>
@@ -244,9 +241,14 @@ export default async function Home() {
           <p className="mt-8 text-center text-[14px] text-muted">Pay by card, bank transfer or USSD through Paystack. Auto-renew, or pay once with no automatic charge.</p>
         </div>
       </section>
+    </>
+  );
+}
 
-      {/* ── FAQ ── */}
-      <section id="faq" className="mx-auto max-w-[760px] px-5 py-32 sm:px-8">
+export function FAQSection() {
+  return (
+    <>
+      <section className="mx-auto max-w-[760px] px-5 py-32 sm:px-8">
         <Reveal><h2 className="text-center text-[40px] font-semibold tracking-[-0.04em] sm:text-[56px]">Questions.</h2></Reveal>
         <div className="mt-12 divide-y divide-black/[.07] border-y border-black/[.07]">
           {FAQ.map(([q, a]) => (
@@ -259,8 +261,13 @@ export default async function Home() {
           ))}
         </div>
       </section>
+    </>
+  );
+}
 
-      {/* ── CTA ── */}
+export function CTASection() {
+  return (
+    <>
       <section className="px-3 pb-4 sm:px-5">
         <div className="relative mx-auto max-w-[1180px] overflow-hidden rounded-[40px] bg-[#f5f5f7] px-6 py-28 text-center sm:py-36">
           <div className="wash" aria-hidden>
@@ -275,14 +282,72 @@ export default async function Home() {
           </Reveal>
         </div>
       </section>
+    </>
+  );
+}
 
-      <footer className="mx-auto max-w-[1080px] px-5 py-12 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-black/[.07] pt-8 text-[13px] text-muted">
+/** Top of an inner page: eyebrow, title, one line. Clears the fixed header. */
+export function PageHero({ eyebrow, title, sub, children }: { eyebrow: string; title: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#f7f7f9] to-white pb-16 pt-36 sm:pb-20 sm:pt-44">
+      <div className="relative mx-auto max-w-[900px] px-5 text-center sm:px-8">
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h1 className="rise mt-3 text-[44px] font-semibold leading-[1.02] tracking-[-0.05em] text-ink sm:text-[72px]">{title}</h1>
+        {sub && <p className="rise rise-2 mx-auto mt-6 max-w-[640px] text-[18px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">{sub}</p>}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Three doors from the home page into the real pages. */
+export function Explore() {
+  const cards = [
+    { href: "/product", k: "Product", t: "Links that show you where sales come from", b: "One link per place you post, a profile page buyers trust, ban protection and a weekly money report." },
+    { href: "/agent", k: "AI agent", t: "An assistant that does the busywork", b: "Logs sales from payment screenshots, writes posts and replies, and finds customers worth messaging." },
+    { href: "/pricing", k: "Pricing", t: "Pays for itself with one extra sale", b: "Start free for 7 days. Plans from ₦3,000 a month. Cancel any time." },
+  ];
+  return (
+    <section className="mx-auto max-w-[1180px] px-4 py-24 sm:px-8 sm:py-32">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {cards.map((c, i) => (
+          <Reveal key={c.href} delay={i * 80}>
+            <Link href={c.href} className="card-hover group flex h-full flex-col rounded-[28px] bg-[#f5f5f7] p-7 sm:p-8">
+              <p className="text-[15px] font-semibold text-brand">{c.k}</p>
+              <h3 className="mt-2 text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">{c.t}</h3>
+              <p className="mt-3 flex-1 text-[15.5px] leading-relaxed text-muted">{c.b}</p>
+              <p className="mt-6 text-[14.5px] font-semibold text-ink">Learn more <span className="inline-block transition group-hover:translate-x-1">→</span></p>
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function SiteFooter() {
+  const cols: [string, [string, string][]][] = [
+    ["Product", [["/product", "Product"], ["/agent", "AI agent"], ["/pricing", "Pricing"], ["/explore", "Explore sellers"]]],
+    ["Company", [["/about", "About"], ["/blog", "Blog"], ["mailto:hello@jomiez.com", "Contact"]]],
+    ["Legal", [["/privacy", "Privacy"], ["/terms", "Terms"]]],
+  ];
+  return (
+    <footer className="mx-auto max-w-[1080px] px-5 pb-12 pt-16 sm:px-8">
+      <div className="grid grid-cols-2 gap-10 border-t border-black/[.07] pt-10 sm:grid-cols-4">
+        <div className="col-span-2 sm:col-span-1">
           <Logo />
-          <p>© {new Date().getFullYear()} Knotfy. Not affiliated with WhatsApp or Meta. · <Link href="/privacy" className="hover:text-ink">Privacy</Link> · <Link href="/terms" className="hover:text-ink">Terms</Link></p>
-          <div className="flex gap-6"><a href="#pricing" className="hover:text-ink">Pricing</a><a href="#faq" className="hover:text-ink">FAQ</a><Link href="/login" className="hover:text-ink">Sign in</Link></div>
+          <p className="mt-3 max-w-[220px] text-[13.5px] leading-relaxed text-muted">Know which post made you money.</p>
         </div>
-      </footer>
-    </div>
+        {cols.map(([h, links]) => (
+          <div key={h}>
+            <p className="text-[13px] font-semibold text-ink">{h}</p>
+            <ul className="mt-3 space-y-2.5 text-[14px]">
+              {links.map(([href, l]) => <li key={href}><Link href={href} className="text-muted transition hover:text-ink">{l}</Link></li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-10 text-[12.5px] text-faint">© {new Date().getFullYear()} Knotfy, a Jomiez product. Not affiliated with WhatsApp or Meta.</p>
+    </footer>
   );
 }

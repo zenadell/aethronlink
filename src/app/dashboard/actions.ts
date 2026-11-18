@@ -1,7 +1,8 @@
 "use server";
+import { cookies } from "next/headers";
 import { CATEGORIES } from "@/lib/categories";
 import { cleanHandle, MAX_SOCIALS, SOCIAL_KEYS, type Social } from "@/lib/socials";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -375,4 +376,30 @@ export async function setEmailPref(fd: FormData) {
     await db.user.update({ where: { id: user.id }, data: { emailTips: on } });
   }
   revalidatePath("/dashboard/settings");
+}
+
+
+/* ── Reviews: a seller's review of Knotfy (shown on the website after approval) ── */
+export async function submitReview(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const rating = Number(fd.get("rating"));
+  const quote = clip(fd.get("quote"), 400);
+  const name = clip(fd.get("name"), 60) || user.name;
+  const business = clip(fd.get("business"), 80);
+  if (!(rating >= 1 && rating <= 5)) return { error: "Tap a star rating first." };
+  if (quote.length < 10) return { error: "Write a sentence or two about your experience." };
+  const link = await db.link.findFirst({ where: { userId: user.id }, select: { city: true } });
+  await db.review.upsert({
+    where: { userId: user.id },
+    create: { userId: user.id, rating, quote, name, business, city: link?.city ?? "" },
+    update: { rating, quote, name, business, status: "pending" },
+  });
+  revalidateTag("reviews");
+  revalidatePath("/dashboard");
+  return { ok: "We read every review. Good ones may appear on our website once approved." };
+}
+
+export async function snoozeReview() {
+  (await cookies()).set("kn_review_snooze", "1", { maxAge: 14 * 864e2, path: "/", sameSite: "lax", httpOnly: true });
+  revalidatePath("/dashboard");
 }
