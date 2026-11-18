@@ -5,6 +5,7 @@ import { activatePayment, parseMeta } from "@/lib/billing";
 import { planForCode, validSignature } from "@/lib/paystack";
 import { isInterval, isTier } from "@/lib/plans";
 import { sendReminder } from "@/lib/reminders";
+import { completeCardTrial } from "@/lib/trial";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,8 @@ export async function POST(req: NextRequest) {
     switch (event) {
       case "charge.success": {
         if (meta.kind === "boost" && meta.boostId && data.reference) { await markBoostPaid(meta.boostId, data.reference); break; }
+        // The ₦50 card check that starts a card trial: never counts as a plan payment.
+        if (meta.kind === "trial_card") { if (data.reference) await completeCardTrial(data.reference); break; }
         // First payments and every automatic renewal arrive here.
         const user = await findUser(meta, data.customer);
         const fromPlan = planForCode(planCodeStr);

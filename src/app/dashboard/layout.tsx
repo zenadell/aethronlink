@@ -11,7 +11,7 @@ import { fmtMoney } from "@/lib/money";
 import { access } from "@/lib/plans";
 import { BillingBanner } from "@/components/billing-banner";
 import { Flash } from "@/components/flash";
-import { FirstRunGate } from "@/components/first-run";
+import { FirstRunGate, HideOnBillingFlows } from "@/components/first-run";
 import { Suspense } from "react";
 import { impersonating } from "@/lib/admin/guard";
 import { stopViewing } from "../admin/actions";
@@ -96,7 +96,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </header>
         <main className="mx-auto max-w-[1180px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
           <Suspense><Flash /></Suspense>
-          <BillingBanner user={user} />
+          <HideOnBillingFlows><BillingBanner user={user} hasLink={links.length > 0} /></HideOnBillingFlows>
           <FirstRunGate hasLink={links.length > 0}>{children}</FirstRunGate>
         </main>
       </div>

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { access, GRACE_DAYS } from "@/lib/plans";
 
-type U = { plan: string; planExpiresAt: Date | null; trialEndsAt: Date | null; suspendedAt: Date | null; autoRenew: boolean; renewalFailedAt: Date | null };
+type U = { plan: string; planExpiresAt: Date | null; trialEndsAt: Date | null; suspendedAt: Date | null; autoRenew: boolean; renewalFailedAt: Date | null; trialCardRef?: string | null };
 const fmt = (d: Date) => d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
 
 /** One banner at most, most urgent first. Server-rendered so dates match. */
-export function BillingBanner({ user }: { user: U }) {
+export function BillingBanner({ user, hasLink = false }: { user: U; hasLink?: boolean }) {
   const a = access(user);
+  if (a.state === "new" && hasLink) return <Bar tone="brand" text={<><b>Your link is off until you start your free trial.</b> It takes a minute, and you pay nothing today.</>} cta="Start free trial" href="/dashboard/start-trial" />;
+  if (a.state === "trial" && !user.trialCardRef && a.daysLeft > 0) return <Bar tone="brand" text={<><b>{a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left in your short trial.</b> Add a card to get the full 7 days and keep your links on without a break.</>} cta="Add a card" href="/dashboard/start-trial" />;
   let tone: "danger" | "warn" | "neutral" | "brand", text: React.ReactNode, cta: string;
   if (a.state === "expired") {
     tone = "danger"; cta = "Renew Pro";

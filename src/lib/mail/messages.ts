@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "../db";
 import { fmtMoney } from "../money";
-import { access } from "../plans";
+import { access, isInterval, isTier, price, tierName } from "../plans";
 import { signToken, pwFingerprint } from "../tokens";
 import { appUrl, deliver, founder, type MailUser } from "./index";
 import { esc, type EmailContent } from "./template";
@@ -49,7 +49,7 @@ export function welcomeContent(name: string): EmailContent {
         { title: "A Monday money report.", body: "Which channel made you money last week, and what to post more of." },
         { title: "Ban protection.", body: "If WhatsApp ever bans your number, one tap moves every link and printed QR code to your backup line." },
       ] },
-      { type: "p", html: "Your <b>7-day free trial of Pro</b> starts when you create your first link. No card needed." },
+      { type: "p", html: "Your <b>7-day free trial of Pro</b> starts right after you claim your link. Cancel any time before it ends and you pay nothing." },
       { type: "p", html: "Over the next few days I'll send you a few short emails with what works best for sellers getting their first tracked sale. And if you ever need anything, just reply to this email. It comes straight to me." },
     ],
     cta: { label: "Claim my link", url: `${appUrl()}/dashboard/links/new` },
@@ -222,14 +222,31 @@ export async function sendReceipt(u: MailUser, p: { reference: string; amount: n
 
 /* ── Trial ── */
 
-export async function sendTrialEnding(u: MailUser & { trialEndsAt: Date | null }, daysLeft: number) {
-  return deliver(u, "trial_ending", u.trialEndsAt?.toISOString().slice(0, 10) ?? "x", `Your free trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`, {
-    preheader: "Keep your links on: ₦4,500 a month, or ₦1,500 a week.",
+export async function sendTrialEnding(u: MailUser & { trialEndsAt: Date | null; autoRenew?: boolean; cardLast4?: string | null; tier?: string | null; planInterval?: string | null }, daysLeft: number) {
+  const when = u.trialEndsAt ? u.trialEndsAt.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) : "soon";
+  const key = u.trialEndsAt?.toISOString().slice(0, 10) ?? "x";
+  if (u.autoRenew && u.cardLast4) {
+    const p = price(isTier(u.tier) ? u.tier : "pro", isInterval(u.planInterval) ? u.planInterval : "monthly");
+    const name = tierName(u.tier);
+    return deliver(u, "trial_ending", key, `Your free trial ends ${when}`, {
+      preheader: `${p.label} for ${name} will be charged on ${when}. Cancel any time before then.`,
+      heading: `Your trial ends ${when}`,
+      blocks: [
+        { type: "p", html: `Hi ${first(u.name)}, a quick heads-up: your free trial ends on <b>${when}</b>.` },
+        { type: "rows", items: [{ label: "Plan", value: `${name} · ${p.per === "month" ? "monthly" : "yearly"}` }, { label: "Amount", value: p.label }, { label: "Card", value: `•••• ${u.cardLast4}`, mono: true }, { label: "Charged on", value: when }] },
+        { type: "p", html: "Nothing to do if you want to keep going: your links stay on without a break. If you'd rather not continue, cancel in one click from your billing page before that date and you won't be charged." },
+      ],
+      cta: { label: "Manage billing", url: `${appUrl()}/dashboard/billing` },
+      footnote: "You can turn off auto-renew at any time from Plan & billing.",
+    });
+  }
+  return deliver(u, "trial_ending", key, `Your free trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`, {
+    preheader: "Keep your links on from ₦3,000 a month.",
     heading: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in your trial`,
     blocks: [
-      { type: "p", html: `Hi ${first(u.name)}, your 7-day free trial ends soon. When it does (plus a 3-day grace period), your links pause and buyers see a paused page instead of your WhatsApp.` },
-      { type: "p", html: "Choose Pro to keep everything on. Paying now doesn't waste your trial: paid time starts when the trial ends." },
-      { type: "rows", items: [{ label: "Weekly", value: "₦1,500" }, { label: "Monthly", value: "₦4,500" }, { label: "Yearly (2 months free)", value: "₦45,000" }] },
+      { type: "p", html: `Hi ${first(u.name)}, your free trial ends on <b>${when}</b>. After that (plus a 3-day grace period), your links pause and buyers see a paused page instead of your WhatsApp.` },
+      { type: "p", html: "Choose a plan to keep everything on. Paying now doesn't waste your trial: paid time starts when the trial ends." },
+      { type: "rows", items: [{ label: "Starter", value: `${price("starter", "monthly").label}/month` }, { label: "Pro", value: `${price("pro", "monthly").label}/month` }, { label: "Business", value: `${price("business", "monthly").label}/month` }] },
     ],
     cta: { label: "Keep my links on", url: `${appUrl()}/dashboard/billing` },
   });

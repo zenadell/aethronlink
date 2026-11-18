@@ -10,7 +10,7 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
-import { TRIAL_DAYS, access, limitsFor } from "@/lib/plans";
+import { access, limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
 import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
 import { formatPhone } from "@/lib/phone";
@@ -56,15 +56,13 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   }
   if (await db.link.findUnique({ where: { slug } })) return { error: `${BRAND_HOST}/${slug} is already taken`, fields: raw };
 
-  // First link starts the 7-day trial, once per WhatsApp number (a new email doesn't get a new trial).
+  // One free trial per WhatsApp number (a new email doesn't get a new trial). The trial itself starts
+  // on the next screen, where the seller adds a card (7 days) or picks the short no-card trial.
   let trialBlocked = false;
   if (acc.state === "new") {
     const claim = await db.trialClaim.findUnique({ where: { phone: primary } });
     if (claim && claim.userId !== user.id) trialBlocked = true;
-    else {
-      await db.trialClaim.upsert({ where: { phone: primary }, update: {}, create: { phone: primary, userId: user.id } });
-      await db.user.update({ where: { id: user.id }, data: { trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5) } });
-    }
+    else await db.trialClaim.upsert({ where: { phone: primary }, update: {}, create: { phone: primary, userId: user.id } });
   }
 
   const link = await db.link.create({
@@ -77,8 +75,9 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     include: { channels: true },
   });
   await sendLinkCreated(user, link).catch(() => {});
-  if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
+  if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
+  if (acc.state === "new") redirect(`/dashboard/start-trial?link=${link.id}`);
   redirect(`/dashboard/links/${link.id}?created=1`);
 }
 

@@ -49,7 +49,7 @@ export function FirstRun({ page = "overview", name }: { page?: string; name?: st
           Create my link
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>
-        <p className="relative mt-3 text-[12.5px] text-muted">Starts your 7-day free trial of Pro. No card needed.</p>
+        <p className="relative mt-3 text-[12.5px] text-muted">Then start your 7-day free trial of Pro.</p>
       </div>
     </div>
   );
@@ -59,5 +59,12 @@ export function FirstRun({ page = "overview", name }: { page?: string; name?: st
 export function FirstRunGate({ hasLink, children }: { hasLink: boolean; children: React.ReactNode }) {
   const path = usePathname();
   if (!hasLink && path in COPY) return <FirstRun page={path} />;
+  return <>{children}</>;
+}
+
+/** Hides its children on pages that already handle billing themselves (trial start, checkout). */
+export function HideOnBillingFlows({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  if (path.startsWith("/dashboard/start-trial") || path.startsWith("/dashboard/checkout")) return null;
   return <>{children}</>;
 }

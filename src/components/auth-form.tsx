@@ -78,7 +78,7 @@ export function AuthForm({ mode, action, claim, googleOn, notice, info }: { mode
     <div>
       <Heading
         title={signup ? (claim ? `Claim /${claim}` : "Create your account") : "Log in to Knotfy"}
-        sub={signup ? "7-day free trial. No card needed." : "Welcome back. Your links missed you."}
+        sub={signup ? "Try every Pro feature free for 7 days." : "Welcome back. Your links missed you."}
       />
       <div className="space-y-5">
         {info && !state && <Alert tone="ok">{info}</Alert>}

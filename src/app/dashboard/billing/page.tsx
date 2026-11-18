@@ -60,6 +60,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   }[acc.state];
   const sub = acc.state === "pro" && user.planExpiresAt
     ? `${price(tier, isInterval(user.planInterval) ? user.planInterval : "monthly").label} per ${intervalWord} · ${user.autoRenew ? `renews ${fmtDate(user.planExpiresAt)}` : `paid through ${fmtDate(user.planExpiresAt)}, no automatic charge`}`
+    : acc.state === "trial" && acc.endsAt && user.autoRenew && user.cardLast4 ? `All Pro features until ${fmtDate(acc.endsAt)}. Then ${price(tier, isInterval(user.planInterval) ? user.planInterval : "monthly").label} for ${tierName(tier)} is charged to your card, unless you cancel before then.`
     : acc.state === "trial" && acc.endsAt ? `All Pro features until ${fmtDate(acc.endsAt)}. Pay any time; your paid time starts when the trial ends.`
     : acc.state === "grace" ? `Your plan ended. Links stay on for up to ${GRACE_DAYS} days. Renew so buyers never hit a paused link.`
     : acc.state === "expired" ? `Buyers can't reach you through your links right now. Your names, QR codes and data are kept for ${RESERVE_DAYS} days. Renew and everything comes back instantly.`
@@ -76,7 +77,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
       {sp.paid && <div className="rise rounded-[18px] bg-[#e9f9ef] px-5 py-4 text-[14px] text-[#05663a]"><b>Payment received. You&apos;re on {planName}.</b> Your links are live and everything is unlocked. A receipt is on its way to your email.</div>}
       {sp.trial === "used" && <div role="alert" className="rounded-[18px] bg-[#fff8eb] px-5 py-4 text-[14px] text-[#7a4b00]"><b>That WhatsApp number already used its free trial.</b> Your link is saved. Choose a plan below to switch it on.</div>}
-      {sp.cancelled && <div className="rounded-[18px] bg-white px-5 py-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</div>}
+      {sp.cancelled && <div className="rounded-[18px] bg-white px-5 py-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">{acc.state === "trial" ? <>Done. <b>You won&apos;t be charged.</b> Your free trial keeps running until {acc.endsAt && fmtDate(acc.endsAt)}, then your links pause until you choose a plan.</> : <>Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</>}</div>}
       {sp.error && ERRORS[sp.error] && <div role="alert" className="rounded-[18px] bg-danger-soft px-5 py-4 text-[14px] text-danger">{ERRORS[sp.error]}</div>}
       {mockBilling() && <div className="rounded-[18px] border border-dashed border-warn/50 bg-warn-soft px-5 py-3 text-[13.5px] text-warn"><b>Test mode.</b> No Paystack keys are configured, so checkout uses a local test page and no money moves.</div>}
 
@@ -90,6 +91,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               {head.badge && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${head.tone}`}>{head.badge}</span>}
             </div>
             <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted">{sub}</p>
+            {user.cardLast4 && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/[.04] px-2.5 py-1 text-[12px] text-ink-2"><span className="capitalize">{user.cardBrand ?? "Card"}</span> <span className="font-mono">•••• {user.cardLast4}</span></p>}
             {periodPct !== null && (
               <div className="mt-4 max-w-md">
                 <div className="h-1.5 overflow-hidden rounded-full bg-black/[.06]"><div className="h-full rounded-full bg-ink" style={{ width: `${periodPct}%` }} /></div>
@@ -99,7 +101,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <div className="mt-5 flex flex-wrap gap-2">
               <a href="#plans" className="flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition hover:bg-black">{seller ? "Change plan" : acc.state === "trial" ? "Choose a plan" : "See plans"}</a>
               {seller && (user.autoRenew || user.renewalFailedAt) && user.paystackSubCode && !mockBilling() && <form action={updateCard}><button className="flex h-9 items-center rounded-full bg-white px-4 text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.1)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.2)]">Update card</button></form>}
-              {seller && (user.autoRenew || user.renewalFailedAt) && <form action={cancelRenewal}><button className="flex h-9 items-center rounded-full px-3 text-[13px] text-muted transition hover:bg-black/[.04] hover:text-ink">Turn off auto-renew</button></form>}
+              {(seller || acc.state === "trial") && (user.autoRenew || user.renewalFailedAt) && <form action={cancelRenewal}><button className="flex h-9 items-center rounded-full px-3 text-[13px] text-muted transition hover:bg-black/[.04] hover:text-ink">Turn off auto-renew</button></form>}
             </div>
           </div>
           <div className="space-y-4 border-t border-black/[.06] bg-[#fafaf8] p-5 sm:p-6 lg:border-l lg:border-t-0">

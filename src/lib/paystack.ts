@@ -41,11 +41,17 @@ export function initialize(p: { email: string; amount: number; reference: string
 export type PaystackTxn = {
   status: string; reference: string; amount: number; currency: string;
   customer: { customer_code: string; email: string };
+  authorization?: { authorization_code: string; reusable: boolean; signature?: string; last4?: string; brand?: string; card_type?: string; channel?: string };
   metadata?: Record<string, string> | string | null;
   plan?: string | { plan_code?: string } | null;
 };
 
 export const verifyTransaction = (reference: string) => ps<PaystackTxn>(`/transaction/verify/${encodeURIComponent(reference)}`);
+/** Give a payment back in full (used for the ₦50 card check). */
+export const refund = (reference: string) => ps("/refund", { method: "POST", body: { transaction: reference } });
+/** A subscription on a saved card whose first charge happens on `startDate` (the day the trial ends). */
+export const createSubscription = (p: { customer: string; plan: string; authorization: string; startDate: Date }) =>
+  ps<{ subscription_code: string; email_token: string }>("/subscription", { method: "POST", body: { customer: p.customer, plan: p.plan, authorization: p.authorization, start_date: p.startDate.toISOString() } });
 export const disableSubscription = (code: string, token: string) => ps("/subscription/disable", { method: "POST", body: { code, token } });
 export const manageLink = (code: string) => ps<{ link: string }>(`/subscription/${encodeURIComponent(code)}/manage/link`);
 

@@ -106,7 +106,7 @@ export default async function Home() {
             WhatsApp links that open the app, tag every chat with where it came from, and keep working even if your number gets banned.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
-          <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · No card needed · Works with regular WhatsApp</p>
+          <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · Cancel any time · Works with regular WhatsApp</p>
         </div>
         <ScrollScale from={0.9} className="rise rise-5 relative mt-16 px-4"><HeroPhone /></ScrollScale>
       </section>
@@ -220,7 +220,7 @@ export default async function Home() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <Eyebrow>Pricing</Eyebrow>
             <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Pays for itself with one extra sale.</h2>
-            <p className="mt-5 text-[19px] text-muted">Every account starts with 7 days of Pro, free. No card needed.</p>
+            <p className="mt-5 text-[19px] text-muted">Every account starts with 7 days of Pro, free. Cancel any time before it ends and you pay nothing.</p>
           </Reveal>
           <div className="grid-cols-1 mt-16 grid items-stretch gap-5 lg:grid-cols-3">
             {PLANS.map((p, i) => (

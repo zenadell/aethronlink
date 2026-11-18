@@ -3,6 +3,8 @@ import { activatePayment, parseMeta } from "@/lib/billing";
 import { markBoostPaid } from "@/lib/boost";
 import { planForCode, paystackConfigured, verifyTransaction } from "@/lib/paystack";
 import { isInterval, isTier } from "@/lib/plans";
+import { completeCardTrial } from "@/lib/trial";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +15,14 @@ export async function GET(req: NextRequest) {
   if (!reference || !paystackConfigured()) return NextResponse.redirect(`${app}/dashboard/billing?error=verify`);
   try {
     const t = await verifyTransaction(reference);
-    if (t.status !== "success") return NextResponse.redirect(`${app}/dashboard/billing?error=unpaid`);
     const meta = parseMeta(t.metadata);
+    if (meta.kind === "trial_card") {
+      const r = await completeCardTrial(reference);
+      if (!r.ok) return NextResponse.redirect(`${app}/dashboard/start-trial?error=${encodeURIComponent(r.error)}`);
+      const link = await db.link.findFirst({ where: { userId: r.userId }, orderBy: { createdAt: "asc" }, select: { id: true } });
+      return NextResponse.redirect(`${app}${link ? `/dashboard/links/${link.id}?created=1&trial=card` : "/dashboard?trial=started"}`);
+    }
+    if (t.status !== "success") return NextResponse.redirect(`${app}/dashboard/billing?error=unpaid`);
     if (meta.kind === "boost" && meta.boostId) {
       await markBoostPaid(meta.boostId, t.reference);
       return NextResponse.redirect(`${app}/dashboard/promote?boost=paid`);
