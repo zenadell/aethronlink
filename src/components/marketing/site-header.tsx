@@ -13,7 +13,11 @@ export const NAV = [
   ["/about", "About"],
 ] as const;
 
-/** Site header: real pages, not #anchors. A full-screen menu on phones. */
+/**
+ * Site header: real pages, not #anchors, and a full menu on phones.
+ * Morphs with scroll: while scrolling down it folds into a compact pill so it stays out of the way;
+ * scrolling up, stopping, or reaching the top opens it back to full size.
+ */
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -21,12 +25,31 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [open]);
   const on = (h: string) => path === h || path.startsWith(`${h}/`);
 
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      const y = window.scrollY, d = y - last;
+      last = y;
+      clearTimeout(idle);
+      if (y < 80) return setCompact(false);
+      if (d > 3) setCompact(true);
+      else if (d < -3) setCompact(false);
+      idle = setTimeout(() => setCompact(false), 700); // stopped scrolling: open back up
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); clearTimeout(idle); };
+  }, []);
+  const small = compact && !open;
+  const ease = "duration-[650ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none";
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
-      <div className="lg mx-auto flex h-14 max-w-[1080px] items-center justify-between rounded-full pl-4 pr-2">
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5" onFocusCapture={() => setCompact(false)}>
+      <div className={`lg mx-auto flex items-center justify-between rounded-full pr-2 transition-[max-width,height,padding,box-shadow] ${ease} ${small ? "h-12 max-w-[420px] pl-3 shadow-[0_12px_40px_-18px_rgba(0,0,0,.35)]" : "h-14 max-w-[1080px] pl-4"}`}>
         <span className="lg-refract absolute inset-0 -z-10 rounded-[inherit]" />
         <Link href="/" aria-label="Knotfy home"><Logo /></Link>
-        <nav className="hidden items-center gap-0.5 text-[14px] md:flex">
+        <nav aria-hidden={small} className={`hidden items-center gap-0.5 overflow-hidden whitespace-nowrap text-[14px] transition-[max-width,opacity,filter] md:flex ${ease} ${small ? "pointer-events-none max-w-0 opacity-0 blur-[2px]" : "max-w-[640px] opacity-100"}`}>
           {NAV.map(([h, l]) => (
             <Link key={h} href={h} className={`rounded-full px-3.5 py-2 transition ${on(h) ? "bg-black/[.06] font-medium text-ink" : "text-ink-2 hover:bg-black/[.04] hover:text-ink"}`}>{l}</Link>
           ))}
@@ -36,7 +59,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
             <Link href="/dashboard" className={btn("primary", "sm", "!h-10 !px-5")}>Dashboard</Link>
           ) : (
             <>
-              <Link href="/login" className="hidden px-3.5 text-[14px] text-ink-2 hover:text-ink sm:block">Sign in</Link>
+              <Link href="/login" className={`hidden overflow-hidden whitespace-nowrap text-[14px] text-ink-2 transition-[max-width,opacity,padding] hover:text-ink sm:block ${ease} ${small ? "max-w-0 px-0 opacity-0" : "max-w-[100px] px-3.5 opacity-100"}`}>Sign in</Link>
               <Link href="/signup" className={btn("primary", "sm", "!h-10 !px-5")}>Get started</Link>
             </>
           )}
