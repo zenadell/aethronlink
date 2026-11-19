@@ -69,7 +69,9 @@ export async function createBoost(_: PromoteState, fd: FormData): Promise<Promot
   const link = await ownLink(user.id, d.linkId);
   if (!link.trustEnabled) return { error: "Turn on your trust page first, so people from the ad trust you before they chat." };
   const { adSpend } = split(d.total, limitsFor(user).boostFee);
-  const boost = await db.boost.create({ data: { userId: user.id, linkId: link.id, total: d.total, adSpend, days: d.days, cities: d.cities, audience: d.audience, headline: d.headline, caption: d.caption } });
+  const posterId = String(fd.get("posterId") ?? "");
+  const poster = posterId ? await db.poster.findFirst({ where: { id: posterId, userId: user.id }, select: { id: true } }) : null;
+  const boost = await db.boost.create({ data: { userId: user.id, linkId: link.id, total: d.total, adSpend, days: d.days, cities: d.cities, audience: d.audience, headline: d.headline, caption: d.caption, posterId: poster?.id ?? null } });
 
   const reference = `al_boost_${refId()}`;
   if (mockBilling()) redirect(`/dashboard/promote/mock?boost=${boost.id}&ref=${reference}`);

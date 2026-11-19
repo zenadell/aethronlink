@@ -6,6 +6,7 @@ import { ChannelIcon } from "../channel-icon";
 import { CopyButton } from "../copy";
 import { inputCls, Label } from "../ui";
 import { fileToDataUrl } from "./image";
+import { PosterTab } from "../posters/studio-poster";
 
 type Ch = { value: string; label: string; key: string; url: string; perChat: number };
 type PostR = Awaited<ReturnType<typeof aiWritePost>>;
@@ -33,7 +34,7 @@ function Shimmer({ lines = 3 }: { lines?: number }) {
   );
 }
 
-export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: "post" | "reply"; followup: boolean; bestTime: string | null; bestChannel: string | null; quota: { left: number; limit: number; on: boolean }; hasTrust: boolean; trustHref: string }) {
+export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: "post" | "reply" | "poster"; photosByLink: Record<string, { photos: string[]; logo: string | null }>; hasTemplates: boolean; followup: boolean; bestTime: string | null; bestChannel: string | null; quota: { left: number; limit: number; on: boolean }; hasTrust: boolean; trustHref: string }) {
   const [tab, setTab] = useState(p.initialTab);
   const [left, setLeft] = useState(p.quota.left);
 
@@ -49,12 +50,12 @@ export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: 
       </div>
 
       <div className="lg inline-flex rounded-full p-1">
-        {([["post", "Write a post"], ["reply", "Answer a buyer"]] as const).map(([k, l]) => (
+        {([["post", "Write a post"], ["poster", "Make a poster"], ["reply", "Answer a buyer"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`relative rounded-full px-5 py-2 text-[14px] transition ${tab === k ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-ink-2 hover:text-ink"}`}>{l}</button>
         ))}
       </div>
 
-      {tab === "post" ? <PostTab {...p} onUsed={setLeft} /> : <ReplyTab followup={p.followup} hasTrust={p.hasTrust} trustHref={p.trustHref} onUsed={setLeft} />}
+      {tab === "post" ? <PostTab {...p} onUsed={setLeft} /> : tab === "poster" ? <PosterTab channels={p.channels} initialChannel={p.initialChannel} photosByLink={p.photosByLink} hasTemplates={p.hasTemplates} onUsed={setLeft} /> : <ReplyTab followup={p.followup} hasTrust={p.hasTrust} trustHref={p.trustHref} onUsed={setLeft} />}
     </div>
   );
 }

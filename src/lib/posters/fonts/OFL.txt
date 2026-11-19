@@ -1,0 +1,4 @@
+All fonts in this folder are from Google Fonts via Fontsource and are licensed under the
+SIL Open Font License, Version 1.1 (https://openfontlicense.org): Inter, Poppins, Montserrat,
+Space Grotesk, Playfair Display, DM Serif Display, Fraunces, Bebas Neue, Anton, Archivo Black,
+Pacifico, Caveat. Copyright belongs to each font's project authors.

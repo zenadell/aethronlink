@@ -5,6 +5,11 @@ import { aiOn, aiQuota, chargeAi } from "@/lib/ai";
 import { captureByRules, captureSale, type Captured } from "@/lib/capture";
 import { draftReply, postByRules, replyByRules, winBack, winBackByRules, writePost, type BizContext, type PostOut, type ReplyOut, type Tone } from "@/lib/studio";
 import { fmtMoney } from "@/lib/money";
+import { editByAi, editByRules, pickByRules, pickTemplates, type Lang, type RepaintRequest } from "@/lib/posters/agent";
+import { applyOps, fillDoc } from "@/lib/posters/patch";
+import { REPAINT_COST, repaintOn, repaintsThisMonth, runRepaint } from "@/lib/posters/repaint";
+import { access, limitsFor } from "@/lib/plans";
+import { emptyData, isSize, normalizeDoc, parseDoc, type PosterDoc, type SizeKey } from "@/lib/posters/schema";
 
 type Result<T> = { ok: true; data: T; left: number | null; note?: string } | { ok: false; error: string; upgrade?: boolean };
 const MAX_IMAGE = 2_500_000; // ~1.8 MB decoded; the browser downsizes before sending
@@ -94,4 +99,118 @@ export async function aiStatus() {
   const user = await requireUser();
   const q = await aiQuota(user);
   return { ...q, on: aiOn() };
+}
+
+/* ── Poster maker: the AI picks templates and words; the renderer draws. ── */
+type PosterOption = { templateId: string; name: string; why: string; sizes: SizeKey[]; doc: PosterDoc };
+type PosterCtx = { linkId: string; photos: string[] };
+
+const formatPrice = (raw: string, sym: string) => {
+  const v = raw.trim().slice(0, 30);
+  return /^[\d,.\s]+k?$/i.test(v) && /\d/.test(v) ? `${sym}${/k$/i.test(v) ? `${v.slice(0, -1).trim()}k` : Number(v.replace(/[,\s]/g, "")).toLocaleString("en")}` : v;
+};
+
+async function posterSetup(userId: string, fd: FormData) {
+  const b = await biz(userId);
+  const [linkId, channelId] = String(fd.get("channel") ?? "").split(":");
+  const link = b.links.find((l) => l.id === linkId) ?? b.links[0];
+  if (!link) return null;
+  const ch = link.channels.find((c) => c.id === channelId);
+  const url = `${process.env.NEXT_PUBLIC_APP_URL}/${link.slug}${ch ? `/${ch.key}` : ""}`.replace(/^https?:\/\//, "");
+  const rows = await db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } });
+  const all = rows.filter((r) => r.kind === "photo").map((r) => r.id);
+  const chosen = String(fd.get("photos") ?? "").split(",").filter((id) => all.includes(id));
+  const photos = [...chosen, ...all.filter((id) => !chosen.includes(id))];
+  return { b, link, url, photos, logo: rows.find((r) => r.kind === "logo")?.id ?? null };
+}
+
+export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: PosterOption[]; caption: string; ctx: PosterCtx }>> {
+  const user = await requireUser();
+  const s = await posterSetup(user.id, fd);
+  if (!s) return { ok: false, error: "Create a link first." };
+  const brief = String(fd.get("brief") ?? "").trim().slice(0, 600);
+  const lang: Lang = fd.get("lang") === "pidgin" ? "pidgin" : "english";
+  const price = formatPrice(String(fd.get("price") ?? ""), s.b.currency);
+  const oldPrice = formatPrice(String(fd.get("oldPrice") ?? ""), s.b.currency);
+  if (!brief) return { ok: false, error: "Tell us what the poster is for." };
+
+  const rows = await db.posterTemplate.findMany({ where: { status: "live" }, select: { id: true, name: true, category: true, sizes: true, layers: true }, orderBy: { createdAt: "desc" }, take: 60 });
+  if (!rows.length) return { ok: false, error: "Poster designs are coming soon. Check back in a day or two." };
+  const templates = rows.map((t) => {
+    const doc = parseDoc(t.layers);
+    const roles = [...new Set(doc.layers.filter((l) => !l.hidden && l.role !== "decoration").map((l) => l.role))];
+    // Original-artwork templates have fixed-size text spots: tell the AI how long each slot can be.
+    const limits = doc.source ? Object.fromEntries(doc.layers.flatMap((l) => (l.type === "text" && l.role !== "decoration" ? [[l.role, Math.max(4, Math.ceil(l.text.length * 1.15))]] : []))) : undefined;
+    const lettering = doc.layers.filter((l) => l.type === "text" && l.lettering && !l.hidden);
+    const headline = lettering.length ? lettering.map((l) => `${l.id}="${l.type === "text" ? l.text : ""}"`).join(" · ") : undefined;
+    const others = doc.layers.flatMap((l) => (l.type === "text" && !l.hidden && l.role === "decoration" && !l.name.endsWith("(keep)") && l.text.trim() ? [{ id: l.id, text: l.text.slice(0, 80) }] : [])).slice(0, 12);
+    return { id: t.id, name: t.name, category: t.category, size: doc.size, roles, others, limits, headline, doc, sizes: t.sizes.split(",").filter(isSize) };
+  });
+  const brief4ai = { brief, price, oldPrice, lang, business: s.b.business, link: s.url, templates, hasPhoto: s.photos.length > 0 };
+  const r = await withQuota(false, () => pickTemplates(brief4ai), () => pickByRules(brief4ai));
+  if (!r.ok) return r;
+  const options = r.data.picks.flatMap((p): PosterOption[] => {
+    const t = templates.find((x) => x.id === p.templateId);
+    if (!t) return [];
+    const data = { ...emptyData(), ...p.copy, business_name: s.b.business, price: price || (lang === "pidgin" ? "DM for price" : "Ask for price"), old_price: oldPrice, link: s.url, photos: s.photos, logo: s.logo, extra: p.extra };
+    return [{ templateId: t.id, name: t.name, why: p.why, sizes: t.sizes.length ? t.sizes : [t.size], doc: fillDoc(t.doc, data) }];
+  });
+  return { ...r, data: { options, caption: r.data.caption, ctx: { linkId: s.link.id, photos: s.photos } } };
+}
+
+export async function aiPosterEdit(input: { doc: unknown; request: string; linkId: string; photos: string[]; size?: string }): Promise<Result<{ doc: PosterDoc; reply: string; applied: number; repaintsLeft: number | null }>> {
+  const user = await requireUser();
+  const request = String(input.request ?? "").trim().slice(0, 400);
+  if (!request) return { ok: false, error: "Say what you'd like to change." };
+  const link = await db.link.findFirst({ where: { id: String(input.linkId), userId: user.id }, select: { id: true } });
+  if (!link) return { ok: false, error: "Link not found." };
+  const rows = await db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } });
+  const owned = rows.filter((r) => r.kind === "photo").map((r) => r.id);
+  const photos = [...(input.photos ?? []).filter((id) => owned.includes(id)), ...owned.filter((id) => !(input.photos ?? []).includes(id))];
+  const ctx = { photos, logo: rows.find((r) => r.kind === "logo")?.id ?? null };
+  const doc = normalizeDoc(input.doc);
+  const r = await withQuota(false, () => editByAi({ doc, request, photos: photos.length }), () => editByRules(doc, request, photos.length));
+  if (!r.ok) return r;
+  const out = applyOps(doc, r.data.ops, ctx);
+  let reply = out.applied ? r.data.reply : r.data.ops.length ? "I couldn't apply that change. Try saying it another way." : r.data.reply;
+  let next = out.doc;
+  let applied = out.applied;
+  let left = r.left;
+
+  // Repaints: the image model changes only a boxed area of a fresh render of the recipe (see lib/posters/repaint.ts).
+  const jobs: RepaintRequest[] = "repaints" in r.data ? (r.data.repaints as RepaintRequest[]).slice(0, 2) : [];
+  const cap = access(user).state === "trial" ? 0 : limitsFor(user).repaints;
+  let repaintsLeft: number | null = cap ? Math.max(0, cap - (await repaintsThisMonth(user.id))) : null;
+  if (jobs.length) {
+    const notes: string[] = [];
+    if (!repaintOn()) notes.push("Repainting pictures isn't switched on yet, so the picture stayed as it is.");
+    else if (!cap) notes.push("Repainting pictures is part of Pro and Business, so the picture stayed as it is.");
+    else {
+      // Lettering must be described by the words in the uploaded artwork, not the seller's new words.
+      const tpl = next.source ? await db.posterTemplate.findUnique({ where: { id: next.source }, select: { layers: true } }) : null;
+      const original = tpl ? parseDoc(tpl.layers).layers : [];
+      const size = isSize(input.size) ? input.size : next.size;
+      for (const j of jobs) {
+        const q = await aiQuota(user);
+        if ((repaintsLeft ?? 0) <= 0) { notes.push(`You've used all ${cap} picture repaints this month.`); break; }
+        if (q.left < REPAINT_COST) { notes.push(`A picture repaint needs ${REPAINT_COST} AI actions and you have ${q.left} left.`); break; }
+        const oldText = j.kind === "lettering" ? j.layers.map((id) => original.find((l) => l.id === id)).flatMap((l) => (l?.type === "text" ? [l.text] : [])).join(" ") : undefined;
+        const res = await runRepaint(user.id, next, size, { ...j, oldText, newText: j.newText || undefined });
+        if (!res.ok) { notes.push(res.reason); continue; }
+        next = res.doc; applied++;
+        if (!res.cached) { await chargeAi(user.id, REPAINT_COST); repaintsLeft = Math.max(0, (repaintsLeft ?? 0) - 1); left = left === null ? null : Math.max(0, left - REPAINT_COST); }
+      }
+    }
+    // A failed repaint must never be reported as done: if nothing else changed, the notes are the whole reply.
+    if (notes.length) reply = out.applied || applied > out.applied ? `${reply} ${notes.join(" ")}`.trim() : notes.join(" ");
+  }
+  return { ...r, left, data: { doc: next, reply, applied, repaintsLeft } };
+}
+
+/** Saves a finished poster so it has a stable image URL (Boost ad image, sharing). */
+export async function savePoster(input: { doc: unknown; size: string; caption: string; templateId?: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const doc = normalizeDoc(input.doc);
+  const p = await db.poster.create({ data: { userId: user.id, doc: JSON.stringify(doc), size: isSize(input.size) ? input.size : doc.size, caption: String(input.caption ?? "").slice(0, 2000), templateId: input.templateId ?? null } });
+  return { ok: true, id: p.id };
 }

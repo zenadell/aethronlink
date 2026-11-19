@@ -11,11 +11,13 @@ const BLOCKS = ["midnight", "3am", "6am", "9am", "noon", "3pm", "6pm", "9pm"];
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string; followup?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const [links, o, q] = await Promise.all([
-    db.link.findMany({ where: { userId: user.id }, include: { channels: true }, orderBy: { createdAt: "asc" } }),
+  const [links, o, q, liveTemplates] = await Promise.all([
+    db.link.findMany({ where: { userId: user.id }, include: { channels: true, photos: { select: { id: true, kind: true }, orderBy: { position: "asc" } } }, orderBy: { createdAt: "asc" } }),
     getOverview(user.id, 30),
     aiQuota(user),
+    db.posterTemplate.count({ where: { status: "live" } }),
   ]);
+  const photosByLink = Object.fromEntries(links.map((l) => [l.id, { photos: l.photos.filter((p) => p.kind === "photo").map((p) => p.id), logo: l.photos.find((p) => p.kind === "logo")?.id ?? null }]));
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
   const many = links.length > 1;
   const channels = links.flatMap((l) => l.channels.filter((c) => c.key !== "page").map((c) => {
@@ -31,7 +33,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     <Studio
       channels={channels}
       initialChannel={initial}
-      initialTab={sp.tab === "reply" ? "reply" : "post"}
+      initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" ? "poster" : "post"}
+      photosByLink={photosByLink}
+      hasTemplates={liveTemplates > 0}
       followup={sp.followup === "1"}
       bestTime={peak.n >= 5 ? `${DAYS[peak.d]} around ${BLOCKS[peak.b]}` : null}
       bestChannel={best && best.perChat > 0 ? best.label : null}

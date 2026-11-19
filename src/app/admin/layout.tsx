@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/users" className="text-[13px] text-ink-2">Users</Link>
         </header>
         <div className="flex gap-1 overflow-x-auto border-b border-white/60 bg-white/40 px-3 py-2 text-[13px] lg:hidden">
-          {[["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/money", "Money"], ["/admin/moderation", "Moderation"], ["/admin/boosts", "Boosts"], ["/admin/reviews", "Reviews"], ["/admin/emails", "Emails"], ["/admin/ai", "AI"], ["/admin/audit", "Audit"]].map(([h, l]) => <Link key={h} href={h} className="whitespace-nowrap rounded-full px-3 py-1 text-ink-2 hover:bg-white">{l}</Link>)}
+          {[["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/money", "Money"], ["/admin/moderation", "Moderation"], ["/admin/boosts", "Boosts"], ["/admin/posters", "Posters"], ["/admin/reviews", "Reviews"], ["/admin/emails", "Emails"], ["/admin/ai", "AI"], ["/admin/audit", "Audit"]].map(([h, l]) => <Link key={h} href={h} className="whitespace-nowrap rounded-full px-3 py-1 text-ink-2 hover:bg-white">{l}</Link>)}
         </div>
         <main className="mx-auto max-w-[1320px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">{children}</main>
       </div>

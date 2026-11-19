@@ -24,7 +24,7 @@ const LISTING: Record<string, [string, string]> = {
   approved: ["Live on Explore", "bg-brand-soft text-brand-ink"], rejected: ["Not approved", "bg-danger-soft text-danger"],
 };
 
-export default async function PromotePage({ searchParams }: { searchParams: Promise<{ boost?: string }> }) {
+export default async function PromotePage({ searchParams }: { searchParams: Promise<{ boost?: string; poster?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
   const pro = access(user).features;
@@ -35,6 +35,7 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
   ]);
   const exploreChats = await Promise.all(links.map((l) => (l.channels[0] ? db.handoff.count({ where: { channelId: l.channels[0].id, isBot: false, occurredAt: { gte: since } } }) : 0)));
   const results = await Promise.all(boosts.map((b) => boostResults(b.channelId)));
+  const poster = sp.poster ? await db.poster.findFirst({ where: { id: sp.poster, userId: user.id }, select: { id: true, caption: true } }) : null;
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
 
   return (
@@ -99,11 +100,11 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
       )}
 
       {pro && (
-        <Card className="p-5 sm:p-7">
+        <Card id="boost" className="scroll-mt-6 p-5 sm:p-7">
           <CardKicker icon="spark" tint="violet" color="#6a4dff">Boost</CardKicker>
           <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em]">Run an ad on Instagram and Facebook</h2>
           <p className="mb-6 mt-1 max-w-2xl text-[14px] text-muted">Pick a budget, let AI write the ad from your photo, and we launch it for you. The ad button opens your WhatsApp through a tracked link, so every chat it brings is counted.</p>
-          <BoostBuilder defaultCity={links[0]?.city ?? ""} links={links.map((l) => ({ id: l.id, title: l.title, city: l.city, trust: l.trustEnabled, img: `/api/preview/${l.id}?v=${(l.previewAt ?? l.updatedAt).getTime().toString(36)}` }))} />
+          <BoostBuilder poster={poster ? { id: poster.id, url: `/api/poster/${poster.id}`, caption: poster.caption } : null} defaultCity={links[0]?.city ?? ""} links={links.map((l) => ({ id: l.id, title: l.title, city: l.city, trust: l.trustEnabled, img: `/api/preview/${l.id}?v=${(l.previewAt ?? l.updatedAt).getTime().toString(36)}` }))} />
         </Card>
       )}
     </div>

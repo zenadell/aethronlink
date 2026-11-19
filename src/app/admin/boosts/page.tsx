@@ -35,8 +35,11 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
         return (
           <article key={b.id} className="grid-cols-1 glass-card grid gap-5 rounded-[26px] p-5 sm:p-6 lg:grid-cols-[280px_1fr_260px]">
             <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/preview/${b.link.id}`} alt="" className="aspect-[1200/630] w-full object-cover" />
+              {b.posterId
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <a href={`/api/poster/${b.posterId}?download=1`} title="Download the poster for the ad"><img src={`/api/poster/${b.posterId}`} alt="Poster ad image" className="w-full" /></a>
+                // eslint-disable-next-line @next/next/no-img-element
+                : <img src={`/api/preview/${b.link.id}`} alt="" className="aspect-[1200/630] w-full object-cover" />}
               <div className="flex items-center justify-between bg-[#f5f5f7] px-3 py-2"><p className="line-clamp-1 text-[12.5px] font-semibold">{b.headline}</p><span className="rounded bg-brand px-2 py-1 text-[10.5px] font-semibold text-white">Send message</span></div>
               <p className="whitespace-pre-wrap px-3 py-2.5 text-[12.5px] text-ink-2">{b.caption}</p>
             </div>
