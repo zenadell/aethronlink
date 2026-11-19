@@ -86,7 +86,7 @@ export function buildFromTools(r: Result, draft: PosterDoc, size: SizeKey): { do
     if (ln.typo && !matched && !ln.tag) notes.push(`"${ln.text.slice(0, 30)}" looks like custom lettering (best font match ${Math.round(ln.typo.score * 100)}%). Review it, or lock it as artwork.`);
     const t = matched;
     const display = ln.typo && !(ln.typo.score >= 0.6) && !ln.tag && ln.inkH * S >= 60; // drawn lettering: box hugs the ink
-    let cx = ln.center[0], cy = ln.center[1], bw = ln.inkW + ln.inkH * (display ? 0.12 : 0.3), bh = ln.inkH * (display ? 1.12 : 1.5);
+    let cx = ln.center[0], cy = ln.center[1], bw = ln.inkW + ln.inkH * (display ? 0.06 : 0.3), bh = ln.inkH * (display ? 1.04 : 1.5);
     if (ln.tag) {
       const xs = ln.quad.map((p) => p[0]), ys = ln.quad.map((p) => p[1]);
       bw = Math.max(...xs) - Math.min(...xs); bh = Math.max(...ys) - Math.min(...ys);
@@ -121,6 +121,16 @@ export function buildFromTools(r: Result, draft: PosterDoc, size: SizeKey): { do
     if (a === b || b.x <= a.x + a.w * 0.5) continue;
     const ca = a.y + a.h / 2, cb = b.y + b.h / 2;
     if (b.y <= ca && ca <= b.y + b.h && a.y <= cb && cb <= a.y + a.h && a.x + a.w > b.x) a.w = Math.max(2, b.x - a.x - 0.8);
+  }
+  // A tag sitting inside a drawn headline (e.g. a green "YOUR" box) is part of that lettering, so a lettering
+  // repaint redraws the headline as one piece instead of the plain tag covering it.
+  const lettering = (texts as (Box & { lettering?: boolean })[]).filter((t) => t.lettering);
+  if (lettering.length) {
+    const u = { x0: Math.min(...lettering.map((t) => t.x)), y0: Math.min(...lettering.map((t) => t.y)), x1: Math.max(...lettering.map((t) => t.x + t.w)), y1: Math.max(...lettering.map((t) => t.y + t.h)) };
+    for (const t of texts as (Box & { lettering?: boolean; bg?: string })[]) {
+      const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+      if (!t.lettering && t.bg && cx > u.x0 && cx < u.x1 && cy > u.y0 && cy < u.y1) t.lettering = true;
+    }
   }
   const doc = normalizeDoc({ v: 1, size, palette: [], fonts, layers: [{ type: "background", id: "bg", name: "Original artwork (text removed)", fill: { kind: "source" } }, ...images, ...texts] });
   notes.unshift(`Measured from the pixels in ${r.timing?.total ?? "?"}s: OCR + LaMa clean plate + Google Font matching. Only the words and logo change.`);

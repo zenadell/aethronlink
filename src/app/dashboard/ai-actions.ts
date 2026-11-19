@@ -141,8 +141,10 @@ export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: Po
     const roles = [...new Set(doc.layers.filter((l) => !l.hidden && l.role !== "decoration").map((l) => l.role))];
     // Original-artwork templates have fixed-size text spots: tell the AI how long each slot can be.
     const limits = doc.source ? Object.fromEntries(doc.layers.flatMap((l) => (l.type === "text" && l.role !== "decoration" ? [[l.role, Math.max(4, Math.ceil(l.text.length * 1.15))]] : []))) : undefined;
+    const lettering = doc.layers.filter((l) => l.type === "text" && l.lettering && !l.hidden);
+    const headline = lettering.length ? lettering.map((l) => `${l.id}="${l.type === "text" ? l.text : ""}"`).join(" · ") : undefined;
     const others = doc.layers.flatMap((l) => (l.type === "text" && !l.hidden && l.role === "decoration" && !l.name.endsWith("(keep)") && l.text.trim() ? [{ id: l.id, text: l.text.slice(0, 80) }] : [])).slice(0, 12);
-    return { id: t.id, name: t.name, category: t.category, size: doc.size, roles, others, limits, doc, sizes: t.sizes.split(",").filter(isSize) };
+    return { id: t.id, name: t.name, category: t.category, size: doc.size, roles, others, limits, headline, doc, sizes: t.sizes.split(",").filter(isSize) };
   });
   const brief4ai = { brief, price, oldPrice, lang, business: s.b.business, link: s.url, templates, hasPhoto: s.photos.length > 0 };
   const r = await withQuota(false, () => pickTemplates(brief4ai), () => pickByRules(brief4ai));

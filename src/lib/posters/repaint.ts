@@ -20,7 +20,16 @@ import { newId, SIZES, type PatchLayer, type PosterDoc, type SizeKey } from "./s
  */
 
 export const repaintOn = () => !!process.env.GEMINI_API_KEY;
-const MODEL = () => process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-lite-image";
+/**
+ * Lettering needs the stronger text model (tested: Lite misspelled "SALES" as "SAOLES"; Nano Banana 2 got it
+ * right with the crown and ring kept). Pixel edits are fine on the cheaper Lite model.
+ */
+const PIXELS_MODEL = () => process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-lite-image";
+/**
+ * Lettering attempts, in order. Tested on a drawn headline (KNOW YOUR WORTH → Knotfy YOUR SALES): Lite and
+ * Nano Banana 2 kept bending SALES into WOLES/WORES around the ring-O; Nano Banana Pro got it right. Comma-separated override.
+ */
+const LETTERING_MODELS = () => (process.env.GEMINI_LETTERING_MODELS || "gemini-3-pro-image,gemini-3-pro-image,gemini-3.1-flash-image").split(",").map((m) => m.trim()).filter(Boolean);
 export const REPAINT_COST = 5; // AI actions per repaint (on top of the edit itself)
 
 export type RepaintJob = {
@@ -38,10 +47,10 @@ const overlapRatio = (a: Box, b: Box) => {
   return (ix * iy) / Math.max(1e-6, Math.min(a.w * a.h, b.w * b.h));
 };
 
-async function gemini(image: Buffer, prompt: string): Promise<Buffer | null> {
+async function gemini(image: Buffer, prompt: string, model: string): Promise<Buffer | null> {
   try {
     const api = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
-    const res = await fetch(`${api}/v1beta/models/${MODEL()}:generateContent`, {
+    const res = await fetch(`${api}/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
       body: JSON.stringify({
@@ -61,18 +70,33 @@ async function gemini(image: Buffer, prompt: string): Promise<Buffer | null> {
   }
 }
 
-const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-async function spellsCorrectly(png: Buffer, expected: string) {
-  const out = await askJSON(z.object({ text: z.string().describe("Every word visible, exactly as written") }),
-    "You read text in images exactly as written. Do not correct spelling.",
-    { text: "What text does this image show?", images: [`data:image/png;base64,${png.toString("base64")}`] }, { effort: "low", maxTokens: 400 });
-  return !!out && letters(out.text).includes(letters(expected));
+/**
+ * Quality gate for repainted lettering. Passes only when every requested word is there, spelled exactly,
+ * no other words appear (the base around lettering is a clean plate, so there should be none), and the
+ * lettering is clean: no doubled, overlapping or ghost letters.
+ */
+async function letteringPasses(png: Buffer, expected: string) {
+  const out = await askJSON(z.object({
+    text: z.string().describe("Every word visible, exactly as written, including partial or faint words"),
+    clean: z.boolean().describe("true only if every letter is crisp and whole, with no doubled, overlapping, ghost or leftover letters"),
+    issue: z.string().describe("If not clean, what is wrong, briefly; else ''"),
+  }), "You inspect lettering in images. Read text exactly as written; never correct spelling. Be strict about leftover or overlapping letters.",
+  { text: "What text does this image show, and is the lettering clean?", images: [`data:image/jpeg;base64,${(await sharp(png).resize({ width: 1024, withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer()).toString("base64")}`] },
+  { effort: "low", maxTokens: 2500 }); // reasoning models spend output tokens thinking: a small budget returns nothing
+  if (!out) { console.warn("[repaint] lettering check: could not read the result"); return false; }
+  const words = (t: string) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const pool = words(out.text);
+  const allThere = words(expected).every((w) => { const i = pool.indexOf(w); if (i < 0) return false; pool.splice(i, 1); return true; });
+  const ok = allThere && pool.length === 0 && out.clean;
+  if (!ok) console.warn("[repaint] lettering check failed", JSON.stringify({ expected, read: out.text, extra: pool, clean: out.clean, issue: out.issue }));
+  return ok;
 }
 
 function promptFor(job: RepaintJob) {
   if (job.kind === "lettering") {
     return `This is a crop of a poster with stylised lettering that reads "${job.oldText ?? ""}". Replace that lettering with exactly "${job.newText}" ` +
-      `(same spelling, letter case and punctuation as given). Keep the same lettering style: letter shapes, weight, colours, decorations such as crowns, rings or outlines, ` +
+      `(same spelling, letter case and punctuation as given). Spelled letter by letter: ${(job.newText ?? "").split(/\s+/).filter(Boolean).map((w) => w.split("").join("-")).join(" / ")}. ` +
+      `Every letter must be a real, readable letter: decorations may sit on or around letters but must never replace one. Keep the same lettering style: letter shapes, weight, colours, decorations such as crowns, rings or outlines, ` +
       `size, alignment and position. Keep the background exactly as it is. Add no other text.`;
   }
   return `Edit this image. Make only this change: ${job.instruction}. Keep everything else exactly as it is: composition, framing, perspective, colours, lighting, ` +
@@ -100,17 +124,35 @@ export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, 
   // Earlier patches this one fully replaces are dropped (and left out of the base).
   const replaced = new Set(doc.layers.filter((l) => l.type === "patch" && l.kind === job.kind && overlapRatio(l, region) > 0.7).map((l) => l.id));
   const baseDoc: PosterDoc = { ...doc, layers: doc.layers.filter((l) => !replaced.has(l.id)).map((l) => (l.type === "text" ? { ...l, hidden: true } : l)) };
-  // Rule 1: the base is a fresh render of the recipe (the uploaded artwork itself for drawn lettering).
-  const base = Buffer.from(await (await renderPoster(baseDoc, { size, scale: 1, original: job.kind === "lettering" })).arrayBuffer());
+  // Rule 1: the base is a fresh render of the recipe, with every live word removed (the clean plate).
   const W = SIZES[size].w, H = SIZES[size].h;
+  let base = Buffer.from(await (await renderPoster(baseDoc, { size, scale: 1 })).arrayBuffer());
+  if (job.kind === "lettering" && doc.source) {
+    // The model needs to see the original drawn lettering it restyles, but only that: the uploaded artwork is
+    // pasted back inside the lettering layers' own boxes, so no other old words can appear anywhere in the crop.
+    const original = Buffer.from(await (await renderPoster(baseDoc, { size, scale: 1, original: true })).arrayBuffer());
+    const mask = Buffer.alloc(W * H, 0);
+    const paint = (l: Box, v: number) => {
+      const x0 = Math.max(0, Math.round((l.x / 100) * W)), x1 = Math.min(W, Math.round(((l.x + l.w) / 100) * W));
+      for (let y = Math.max(0, Math.round((l.y / 100) * H)); y < Math.min(H, Math.round(((l.y + l.h) / 100) * H)); y++) mask.fill(v, y * W + x0, y * W + x1);
+    };
+    targets.forEach((l) => paint(l, 255));
+    doc.layers.forEach((l) => { if (l.type === "text" && !l.lettering && !l.hidden) paint(l, 0); }); // never other words
+    // Two steps on purpose: sharp runs removeAlpha after joinChannel in one pipeline, which would drop the mask.
+    const originalRgb = await sharp(original).removeAlpha().png().toBuffer();
+    const originalMasked = await sharp(originalRgb).joinChannel(mask, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer();
+    base = await sharp(base).composite([{ input: originalMasked, left: 0, top: 0 }]).png().toBuffer();
+  }
   const px = { x: Math.round((region.x / 100) * W), y: Math.round((region.y / 100) * H), w: Math.round((region.w / 100) * W), h: Math.round((region.h / 100) * H) };
-  const pad = Math.max(24, Math.round(Math.max(px.w, px.h) * 0.12));
+  // Generous context for pixel edits (the whole object must sit well inside the crop); tighter for lettering.
+  const pad = Math.max(24, Math.round(Math.max(px.w, px.h) * (job.kind === "pixels" ? 0.2 : 0.1)));
   const crop = { left: Math.max(0, px.x - pad), top: Math.max(0, px.y - pad) } as { left: number; top: number; width: number; height: number };
   crop.width = Math.min(W, px.x + px.w + pad) - crop.left;
   crop.height = Math.min(H, px.y + px.h + pad) - crop.top;
   const cropPng = await sharp(base).extract(crop).png().toBuffer();
+  if (process.env.POSTER_DEBUG_DIR) await import("node:fs/promises").then((fs) => fs.writeFile(`${process.env.POSTER_DEBUG_DIR}/${Date.now()}-${job.kind}-BASE.png`, cropPng)).catch(() => null);
   const prompt = promptFor(job);
-  const key = createHash("sha256").update(cropPng).update(`${MODEL()}|${job.kind}|${prompt}`).digest("hex");
+  const key = createHash("sha256").update(cropPng).update(`${job.kind === "lettering" ? LETTERING_MODELS().join(",") : PIXELS_MODEL()}|${job.kind}|${prompt}`).digest("hex");
 
   // Never pay twice for the same repaint.
   let patch = await db.posterPatch.findFirst({ where: { key }, select: { id: true } });
@@ -119,13 +161,15 @@ export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, 
     const send = await sharp(cropPng).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).png().toBuffer();
     let result: Buffer | null = null;
     let answered = false;
-    for (let attempt = 0; attempt < 2 && !result; attempt++) {
-      const out = await gemini(send, prompt);
+    const models = job.kind === "lettering" ? LETTERING_MODELS() : [PIXELS_MODEL(), PIXELS_MODEL()];
+    for (let attempt = 0; attempt < models.length && !result; attempt++) {
+      const out = await gemini(send, prompt, models[attempt]);
       if (!out) continue;
       answered = true;
       const fitted = await sharp(out).resize(crop.width, crop.height, { fit: "fill" }).removeAlpha().png().toBuffer();
+      if (process.env.POSTER_DEBUG_DIR) await import("node:fs/promises").then((fs) => fs.writeFile(`${process.env.POSTER_DEBUG_DIR}/${Date.now()}-${job.kind}.png`, fitted)).catch(() => null);
       // Rule 3: lettering must read back exactly.
-      if (job.kind === "lettering" && job.newText && !(await spellsCorrectly(fitted, job.newText))) continue;
+      if (job.kind === "lettering" && job.newText && !(await letteringPasses(fitted, job.newText))) continue;
       result = fitted;
     }
     if (!result) {

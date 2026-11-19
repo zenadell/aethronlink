@@ -10,7 +10,7 @@ import type { PosterDoc } from "./schema";
  */
 
 /** `others`: the template's remaining words (decoration text layers), which also get rewritten for the seller. */
-export type TemplateBrief = { id: string; name: string; category: string; size: string; roles: string[]; others?: { id: string; text: string }[]; limits?: Record<string, number> };
+export type TemplateBrief = { id: string; name: string; category: string; size: string; roles: string[]; others?: { id: string; text: string }[]; limits?: Record<string, number>; headline?: string };
 export type Copy = { product_name: string; offer: string; cta: string; tagline: string };
 export type Picked = { picks: { templateId: string; why: string; copy: Copy; extra?: Record<string, string> }[]; caption: string };
 
@@ -37,6 +37,7 @@ export async function pickTemplates(i: { brief: string; price: string; oldPrice:
   const sys = `${VOICE}
 You are the poster designer for a seller. From the live templates listed, choose the 3 that best fit what they are selling and the mood of their post (category first, then whether the template has the roles their details need: a price, an old price for discounts, a photo).
 Then write the short words that go into each template's text slots. Words must be short: they sit on a poster. No emojis on the poster text.
+Some templates have a "drawn headline": custom lettering whose letter shapes are part of the design. Its new words must keep the same shape: the same number of words in the same order, each new word within ±2 letters of the word it replaces, same case (e.g. "KNOW YOUR WORTH" → "GROW YOUR SALES", never "WhatsApp Sales ONE LINK"). Put each word in the slot of the word it replaces.
 Some templates also have "other words" (feature cards, stats, small labels). Rewrite every one of them for this seller and product, keeping each about as long as the original (it must fit the same space) and keeping numbers as numbers only when the seller gave them; otherwise use short benefit words.
 Language: ${LANG[i.lang]}
 Never invent prices, discounts, stock levels or delivery promises that the seller didn't give.`;
@@ -47,7 +48,7 @@ Has product photos: ${i.hasPhoto ? "yes" : "no"}
 Tracked link for the caption: ${i.link}
 
 Live templates (id · name · category · size · text/photo slots):
-${i.templates.map((t) => `${t.id} · ${t.name} · ${t.category} · ${t.size} · ${t.roles.join(", ")}${t.limits ? `\n  slot limits (characters, the words must fit the original spots): ${Object.entries(t.limits).map(([r, n]) => `${r} ≤ ${n}`).join(", ")}` : ""}${t.others?.length ? `\n  other words: ${t.others.map((o) => `${o.id}="${o.text.replace(/\s+/g, " ")}" (max ${Math.max(4, Math.ceil(o.text.length * 1.15))} chars)`).join(" · ")}` : ""}`).join("\n")}`;
+${i.templates.map((t) => `${t.id} · ${t.name} · ${t.category} · ${t.size} · ${t.roles.join(", ")}${t.headline ? `\n  drawn headline (keep the shape): ${t.headline}` : ""}${t.limits ? `\n  slot limits (characters, the words must fit the original spots): ${Object.entries(t.limits).map(([r, n]) => `${r} ≤ ${n}`).join(", ")}` : ""}${t.others?.length ? `\n  other words: ${t.others.map((o) => `${o.id}="${o.text.replace(/\s+/g, " ")}" (max ${Math.max(4, Math.ceil(o.text.length * 1.15))} chars)`).join(" · ")}` : ""}`).join("\n")}`;
   const out = await askJSON(PickSchema, sys, text, { effort: "low", maxTokens: 4000, name: "poster_picks" });
   if (!out) return null;
   const ids = new Set(i.templates.map((t) => t.id));
@@ -118,7 +119,7 @@ Rules:
 - If the request is impossible (e.g. asks for a photo number they don't have), return no ops and say why.
 - If the background fill is {"kind":"source"}, the poster is original artwork kept pixel-for-pixel. Text layers, the logo and "Photo area" layers (set hidden false and photo "1" to use a seller photo) are editable with ops. Never remove or move layers named "Cover · …": they hide the original words.
 Repaints (an image model repaints one boxed area; expensive, so only when ops cannot do it):
-- pixels: changing something that is part of a picture (the artwork, a photo, an illustration): recolour clothing or furniture, remove an object, add a drawn element like a sun or sparkles, change the scenery behind something. Box = the area to change, with a little margin, in % of the canvas. Never use it for text, prices, colours of text/shapes/background fills, moving layers or swapping photos: those are ops.
+- pixels: changing something that is part of a picture (the artwork, a photo, an illustration): recolour clothing or furniture, remove an object, add a drawn element like a sun or sparkles, change the scenery behind something. Box = the whole object to change (all of it, e.g. the entire sweater including sleeves and the part behind an arm), plus a margin of at least 10% of the object's size on every side, in % of the canvas. Never use it for text, prices, colours of text/shapes/background fills, moving layers or swapping photos: those are ops.
 - lettering: text layers marked "lettering": true are drawn display lettering (custom letter shapes, crowns, rings) that fonts can't reproduce. When the seller asks to match the original lettering style, or changes the words of a lettering layer and wants it to look like the original, add one lettering repaint per visually connected group of lettering layers (lines stacked or side by side in one headline), covering only those layers' boxes (union, small margin). List their ids in layers and give the exact words in newText, lines separated by \n in top-to-bottom order. Never include layers that are not marked "lettering".
 - One repaint per distinct area, at most 2 per request. Say in the reply what was repainted.`;
 
