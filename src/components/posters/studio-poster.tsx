@@ -1,0 +1,193 @@
+"use client";
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { aiPosterDesign, aiPosterEdit, savePoster } from "@/app/dashboard/ai-actions";
+import { SIZES, type PosterDoc, type SizeKey } from "@/lib/posters/schema";
+import { CopyButton } from "../copy";
+import { inputCls, Label } from "../ui";
+import { downloadPoster, PosterView } from "./poster-view";
+
+type Ch = { value: string; label: string; key: string; url: string };
+type Photos = Record<string, { photos: string[]; logo: string | null }>;
+type Design = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>["data"];
+const CHIPS = ["Make the background red", "Move the price to the top", "Use my second photo", "Remove the badge"];
+
+export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates, onUsed }: { channels: Ch[]; initialChannel: string; photosByLink: Photos; hasTemplates: boolean; onUsed: (n: number) => void }) {
+  const router = useRouter();
+  const [channel, setChannel] = useState(initialChannel);
+  const [lang, setLang] = useState<"english" | "pidgin">("english");
+  const linkId = channel.split(":")[0];
+  const lib = photosByLink[linkId] ?? { photos: [], logo: null };
+  const [order, setOrder] = useState<string[]>([]);
+  const [design, setDesign] = useState<Design | null>(null);
+  const [error, setError] = useState<{ text: string; upgrade?: boolean } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [pick, setPick] = useState(0);
+  const [docs, setDocs] = useState<PosterDoc[][]>([]); // undo stack per option; last = current
+  const [size, setSize] = useState<SizeKey | null>(null);
+  const [ask, setAsk] = useState("");
+  const [chat, setChat] = useState<{ who: "you" | "ai"; text: string }[]>([]);
+  const [busy, start] = useTransition();
+  const [editing, startEdit] = useTransition();
+  const [working, setWorking] = useState<"download" | "boost" | null>(null);
+  const [form, setForm] = useState({ brief: "", price: "", oldPrice: "" });
+  const results = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [chat, editing]);
+  // On stacked layouts (phone, small laptop) bring the posters into view when they arrive.
+  useEffect(() => { if (design && results.current && results.current.getBoundingClientRect().top > window.innerHeight * 0.6) results.current.scrollIntoView({ behavior: "smooth", block: "start" }); }, [design]);
+
+  const opt = design?.options[pick];
+  const stack = docs[pick] ?? [];
+  const doc = stack[stack.length - 1];
+  const sz: SizeKey = size && opt?.sizes.includes(size) ? size : doc?.size ?? "square";
+
+  const toggle = (id: string) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  const submit = (fd: FormData) => {
+    fd.set("channel", channel); fd.set("lang", lang); fd.set("photos", order.join(","));
+    setError(null); setNote(null);
+    start(async () => {
+      const r = await aiPosterDesign(fd);
+      if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
+      if (r.left !== null) onUsed(r.left);
+      setNote(r.note ?? null);
+      setDesign(r.data); setDocs(r.data.options.map((o) => [o.doc])); setPick(0); setSize(null); setChat([]);
+    });
+  };
+  const edit = (request: string) => {
+    if (!doc || !design || !request.trim()) return;
+    setChat((c) => [...c, { who: "you", text: request }]); setAsk("");
+    startEdit(async () => {
+      const r = await aiPosterEdit({ doc, request, linkId: design.ctx.linkId, photos: design.ctx.photos });
+      if (!r.ok) { setChat((c) => [...c, { who: "ai", text: r.error }]); return; }
+      if (r.left !== null) onUsed(r.left);
+      if (r.data.applied) setDocs((d) => d.map((s, i) => (i === pick ? [...s.slice(-29), r.data.doc] : s)));
+      setChat((c) => [...c, { who: "ai", text: r.data.reply + (r.note ? ` (${r.note})` : "") }]);
+    });
+  };
+  const undo = () => setDocs((d) => d.map((s, i) => (i === pick && s.length > 1 ? s.slice(0, -1) : s)));
+  const download = async () => { if (!doc) return; setWorking("download"); try { await downloadPoster(doc, sz, `knotfy-${(opt?.name ?? "poster").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`); } finally { setWorking(null); } };
+  const boost = async () => {
+    if (!doc || !design) return;
+    setWorking("boost");
+    const r = await savePoster({ doc, size: sz, caption: design.caption, templateId: opt?.templateId });
+    if (r.ok) router.push(`/dashboard/promote?poster=${r.id}#boost`); else setWorking(null);
+  };
+
+  if (!channels.length) return <div className="glass-card rounded-[26px] p-10 text-center"><p className="font-medium">Add a channel first</p><p className="mt-1 text-sm text-muted">Posters carry a tracked link for the place you&apos;ll post them.</p><Link href="/dashboard/links" className="mt-4 inline-block text-sm font-medium text-brand">Go to links →</Link></div>;
+
+  return (
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
+      <form action={submit} className="glass-card h-fit space-y-5 rounded-[26px] p-5 sm:p-6">
+        <div>
+          <Label htmlFor="pchannel">Where will you post it?</Label>
+          <select id="pchannel" value={channel} onChange={(e) => { setChannel(e.target.value); setOrder([]); }} className={inputCls}>
+            {channels.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+          <p className="mt-1.5 truncate font-mono text-[11.5px] text-muted">Link: {channels.find((c) => c.value === channel)?.url}</p>
+        </div>
+        <div>
+          <Label htmlFor="brief">What&apos;s the post about?</Label>
+          <textarea id="brief" name="brief" rows={3} required value={form.brief} onChange={(e) => setForm({ ...form, brief: e.target.value })} placeholder="New leather totes just landed, handmade in Lagos, fits a laptop" className={`${inputCls} h-auto resize-none py-3`} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><Label htmlFor="pprice" hint="optional">Price</Label><input id="pprice" name="price" inputMode="decimal" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="25,000" className={inputCls} /></div>
+          <div><Label htmlFor="pold" hint="if on sale">Old price</Label><input id="pold" name="oldPrice" inputMode="decimal" value={form.oldPrice} onChange={(e) => setForm({ ...form, oldPrice: e.target.value })} placeholder="32,000" className={inputCls} /></div>
+        </div>
+        <div>
+          <Label hint={lib.photos.length ? "tap to choose order" : undefined}>Your photos</Label>
+          {lib.photos.length ? (
+            <div className="flex flex-wrap gap-2">
+              {lib.photos.map((id) => {
+                const n = order.indexOf(id);
+                return (
+                  <button type="button" key={id} onClick={() => toggle(id)} aria-label={n >= 0 ? `Photo ${n + 1}` : "Use this photo"} className={`relative h-14 w-14 overflow-hidden rounded-[14px] ${n >= 0 ? "shadow-[0_0_0_2px_var(--brand)]" : "shadow-[0_0_0_1px_rgba(0,0,0,.1)]"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/photo/${id}`} alt="" className="h-full w-full object-cover" />
+                    {n >= 0 && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-[11px] font-semibold text-white">{n + 1}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ) : <p className="rounded-2xl bg-[#f6f6f3] p-3 text-[12.5px] text-muted">No product photos yet. <Link href="/dashboard/profile" className="font-medium text-brand">Add photos to your profile</Link> and they&apos;ll appear on your posters.</p>}
+        </div>
+        <div>
+          <Label>Words on the poster</Label>
+          <div className="inline-flex rounded-full bg-black/[.05] p-1">
+            {(["english", "pidgin"] as const).map((l) => <button type="button" key={l} onClick={() => setLang(l)} className={`rounded-full px-4 py-1.5 text-[13px] ${lang === l ? "bg-white font-medium shadow-sm" : "text-muted"}`}>{l === "english" ? "English" : "Pidgin"}</button>)}
+          </div>
+        </div>
+        <button type="submit" disabled={busy || !hasTemplates} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition active:scale-[.98] disabled:opacity-50">
+          {busy ? "Designing…" : "Design 3 posters"}
+        </button>
+        <p className="text-center text-[12px] text-faint">{hasTemplates ? "Uses 1 AI action. Each change you ask for uses 1 more." : "Poster designs are coming soon."}</p>
+      </form>
+
+      <div ref={results} className="@container min-w-0 scroll-mt-4 space-y-4">
+        {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text} {error.upgrade && <Link href="/dashboard/billing" className="font-medium underline">Upgrade</Link>}</p>}
+        {busy ? (
+          <div className="grid grid-cols-3 gap-3">{[0, 1, 2].map((i) => <div key={i} className="skel aspect-square" />)}</div>
+        ) : !design || !opt || !doc ? (
+          <div className="glass-card grid min-h-[380px] place-items-center rounded-[26px] p-10 text-center">
+            <div>
+              <p className="font-display text-[19px] font-semibold">Pro designs, filled with your details</p>
+              <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-muted">Describe the post. You&apos;ll get 3 designs with your name, price, photos and tracked link. Then just say what to change.</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {note && <p className="rounded-xl bg-warn-soft px-3 py-2 text-[12.5px] text-warn">{note} <Link href="/dashboard/billing" className="font-medium underline">Upgrade</Link></p>}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {design.options.map((o, i) => (
+                <button key={o.templateId} onClick={() => { if (i !== pick) { setPick(i); setSize(null); setChat([]); } }} className={`overflow-hidden rounded-[16px] bg-white p-1 text-left transition ${pick === i ? "shadow-[0_0_0_2px_var(--brand)]" : "shadow-[0_0_0_1px_rgba(17,24,20,.08)] hover:shadow-[0_0_0_1px_rgba(17,24,20,.18)]"}`}>
+                  <PosterView doc={(docs[i] ?? [o.doc])[(docs[i] ?? [o.doc]).length - 1]} scale={0.3} className="!rounded-[12px] !shadow-none" />
+                  <p className="truncate px-1.5 pb-1 pt-1.5 text-[11.5px] text-muted">{o.why || o.name}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="glass-card rounded-[26px] p-4 sm:p-5">
+              <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+                <div className="min-w-0">
+                  <PosterView doc={doc} size={sz} scale={0.55} />
+                  {opt.sizes.length > 1 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {opt.sizes.map((s) => <button key={s} onClick={() => setSize(s)} className={`rounded-full px-3 py-1 text-[12.5px] ${sz === s ? "bg-ink text-white" : "bg-black/[.05] text-ink-2"}`}>{SIZES[s].label}</button>)}
+                    </div>
+                  )}
+                </div>
+                <div className="flex min-w-0 flex-col gap-3">
+                  <p className="text-[14px] font-semibold">Change anything</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CHIPS.map((c) => <button key={c} type="button" disabled={editing} onClick={() => edit(c)} className="rounded-full bg-[#f1edff] px-3 py-1.5 text-[12.5px] text-[#5a3fe0] disabled:opacity-50">{c}</button>)}
+                  </div>
+                  {chat.length > 0 && (
+                    <div ref={log} className="max-h-44 space-y-1.5 overflow-y-auto rounded-2xl bg-[#f6f6f3] p-2.5 text-[13px]">
+                      {chat.slice(-8).map((m, i) => <p key={i} className={m.who === "you" ? "text-right text-ink" : "text-ink-2"}><span className={`inline-block rounded-2xl px-3 py-1.5 ${m.who === "you" ? "bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06)]" : ""}`}>{m.text}</span></p>)}
+                      {editing && <p className="text-muted">Working on it…</p>}
+                    </div>
+                  )}
+                  <form onSubmit={(e) => { e.preventDefault(); edit(ask); }} className="flex gap-2">
+                    <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. make the price bigger" aria-label="Ask for a change" className={`${inputCls} min-w-0 flex-1`} />
+                    <button disabled={editing || !ask.trim()} className="h-12 shrink-0 rounded-full bg-ink px-4 text-[14px] font-medium text-white disabled:opacity-40">{editing ? "…" : "Send"}</button>
+                  </form>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={undo} disabled={stack.length < 2 || editing} className="h-10 rounded-full bg-white text-[13px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)] disabled:opacity-40">Undo</button>
+                    <button onClick={download} disabled={!!working} className="h-10 rounded-full bg-brand text-[13px] font-semibold text-white disabled:opacity-50">{working === "download" ? "Preparing…" : "Download PNG"}</button>
+                  </div>
+                  <button onClick={boost} disabled={!!working} className="h-10 rounded-full bg-white text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.1)] disabled:opacity-50">{working === "boost" ? "Opening Boost…" : "Use as a Boost ad"}</button>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-[22px] p-5">
+              <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[13px] font-medium">Caption with your tracked link</span><CopyButton text={design.caption} label="Copy caption" /></div>
+              <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink">{design.caption}</p>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

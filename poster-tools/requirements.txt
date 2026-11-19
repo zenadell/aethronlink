@@ -1,0 +1,6 @@
+# Versions tested together locally on 2026-11-19. Gradio itself comes from the Space SDK setting.
+rapidocr==3.10.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+numpy==2.4.6
+pillow==13.0.0

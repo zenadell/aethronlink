@@ -37,6 +37,7 @@ model User {
   signupLon      Float?
   lastSeenAt     DateTime?
   boosts         Boost[]
+  posters        Poster[]
   businessName String?
   currency     String   @default("NGN")
   weeklyReport Boolean  @default(true)
@@ -304,6 +305,7 @@ model Boost {
   status     String    @default("pending_payment") // pending_payment | queued | live | completed | rejected
   reference  String?   @unique // Paystack reference
   externalId String?   // Meta campaign id (entered by admin)
+  posterId   String?   // a Studio poster used as the ad image (Poster.id)
   spent      Int?      // kobo actually spent (entered by admin)
   reach      Int?
   adminNote  String    @default("")
@@ -343,4 +345,40 @@ model Review {
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
+}
+
+/** A layered, editable poster design, converted once from a founder-uploaded reference image. */
+model PosterTemplate {
+  id                 String    @id @default(cuid())
+  name               String
+  category           String    @default("general")
+  sizes              String    @default("square") // comma separated: square,portrait,story
+  layers             String    // PosterDoc JSON (palette + ordered layers), see src/lib/posters/schema.ts
+  sourceImage        Bytes?    // the uploaded reference, for side-by-side review
+  cleanImage         Bytes?    // overlay mode: the artwork with its old words and logo erased (PNG)
+  mode               String    @default("reference") // reference = rebuilt as an original | licensed = used as-is with rights confirmed
+  sourceUrl          String    @default("")
+  licenceNote        String    @default("")
+  licenceConfirmedAt DateTime?
+  notes              String    @default("") // what the reference rebuild changed
+  status             String    @default("draft") // draft | live
+  createdById        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/** A seller's finished poster (filled + edited template). Immutable: every save is a new row, so its image caches forever. */
+model Poster {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateId String?
+  doc        String   // PosterDoc JSON
+  size       String   @default("square")
+  caption    String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { aiBoostCopy, createBoost, type PromoteState } from "@/app/dashboard/promote/actions";
 import { inputCls } from "../ui";
@@ -10,7 +11,10 @@ const naira = (k: number) => "₦" + Math.round(k / 100).toLocaleString("en");
 const est = (adKobo: number) => { const n = adKobo / 100; return { reach: [Math.round((n / 25) * 600), Math.round((n / 8) * 600)], taps: [Math.round(n / 180), Math.round(n / 60)] }; };
 const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
-export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: string }) {
+type Poster = { id: string; url: string; caption: string } | null;
+
+export function BoostBuilder({ links, defaultCity, poster: initialPoster = null }: { links: L[]; defaultCity: string; poster?: Poster }) {
+  const [poster, setPoster] = useState<Poster>(initialPoster);
   const [state, action, pending] = useActionState<PromoteState, FormData>(createBoost, undefined);
   const [linkId, setLinkId] = useState(links[0]?.id ?? "");
   const [total, setTotal] = useState(1000000);
@@ -20,7 +24,7 @@ export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: 
   const [audience, setAudience] = useState("");
   const [offer, setOffer] = useState("");
   const [headline, setHeadline] = useState("");
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(() => (initialPoster?.caption ?? "").split("\n").filter((line) => !/^\s*(👉\s*)?(https?:\/\/)?\S+\/\S+\s*$/.test(line)).join("\n").trim().slice(0, 1000));
   const [writing, startWriting] = useTransition();
   const link = links.find((l) => l.id === linkId);
   const ad = Math.round(total * (1 - FEE));
@@ -35,7 +39,7 @@ export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
       <form action={action} className="space-y-6">
-        <input type="hidden" name="linkId" value={linkId} /><input type="hidden" name="total" value={total} /><input type="hidden" name="days" value={days} />
+        <input type="hidden" name="linkId" value={linkId} /><input type="hidden" name="total" value={total} /><input type="hidden" name="days" value={days} />{poster && <input type="hidden" name="posterId" value={poster.id} />}
 
         {links.length > 1 && (
           <div><p className="mb-2 text-[13px] font-medium text-ink-2">Which business?</p>
@@ -97,13 +101,16 @@ export function BoostBuilder({ links, defaultCity }: { links: L[]; defaultCity: 
             <div className="leading-tight"><p className="text-[13px] font-semibold">{link?.title}</p><p className="text-[11px] text-muted">Sponsored</p></div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {link && <img src={link.img} alt="" className="aspect-[1200/630] w-full object-cover" />}
+          {poster ? <img src={poster.url} alt="Your poster" className="w-full" /> : link && <img src={link.img} alt="" className="aspect-[1200/630] w-full object-cover" />}
           <div className="flex items-center justify-between bg-[#f5f5f7] px-3.5 py-2.5">
             <p className="line-clamp-1 text-[13px] font-semibold">{headline || "Your headline"}</p>
             <span className="shrink-0 rounded-md bg-[#0a9f5c] px-2.5 py-1.5 text-[11.5px] font-semibold text-white">Send message</span>
           </div>
           <p className="whitespace-pre-wrap px-3.5 py-3 text-[13px] leading-relaxed text-ink-2">{caption || "Your ad text appears here."}</p>
         </div>
+        {poster
+          ? <p className="flex items-center justify-between gap-3 rounded-2xl bg-[#f1edff] px-4 py-3 text-[12.5px] text-[#5a3fe0]"><span>Your Studio poster is the ad image.</span><button type="button" onClick={() => setPoster(null)} className="font-medium underline">Use my link preview</button></p>
+          : <p className="rounded-2xl bg-black/[.03] px-4 py-3 text-[12.5px] text-muted">Want a designed ad? <Link href="/dashboard/studio?tab=poster" className="font-medium text-ink underline">Make a poster</Link> and choose “Use as a Boost ad”.</p>}
         <div className="glass-card rounded-[22px] p-5">
           <p className="text-[13px] font-semibold text-ink">Estimated for {naira(total)} over {days} days</p>
           <div className="mt-3 grid grid-cols-2 gap-3">

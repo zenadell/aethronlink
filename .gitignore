@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-*/
 /out/
 
 # production
@@ -43,3 +44,7 @@ next-env.d.ts
 .env
 prisma/dev.db*
 !.env.example
+
+# python (poster-tools)
+__pycache__/
+*.pyc
