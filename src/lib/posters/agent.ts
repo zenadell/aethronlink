@@ -90,8 +90,16 @@ const EditSchema = z.object({
     field: z.string().describe("set: field name · palette: swatch id · add: layer type · move/remove: ''"),
     value: z.string().describe("New value as text. Numbers as digits, colours #rrggbb, booleans true/false. add: JSON object of the new layer's fields"),
   })),
+  repaints: z.array(z.object({
+    kind: z.enum(["pixels", "lettering"]),
+    x: z.number(), y: z.number(), w: z.number(), h: z.number(),
+    instruction: z.string().describe("pixels: the exact visual change, e.g. 'make the sweater royal blue'. lettering: ''"),
+    layers: z.array(z.string()).describe("lettering: ids of the lettering text layers being restyled. pixels: []"),
+    newText: z.string().describe("lettering: the exact words the lettering must read (from those layers' current text). pixels: ''"),
+  })).describe("Only for changes the layers can't express. Usually empty."),
   reply: z.string().describe("One short friendly sentence to the seller saying what you changed (or why you couldn't)"),
 });
+export type RepaintRequest = z.infer<typeof EditSchema>["repaints"][number];
 
 const EDIT_SYSTEM = `You edit a poster template by returning a small JSON patch. You never redraw anything: you change layer fields.
 The poster is a list of layers (bottom to top). Boxes x, y, w, h are % of the canvas (x, y = top-left corner). Pixel values (size, radius, strokeWidth, pad) are for a 1080px-wide canvas. Colours are #rrggbb, or "$id" to use a palette swatch.
@@ -108,7 +116,11 @@ Rules:
 - "Remove the badge" means the badge shape and the text on it.
 - Fonts available: inter, space-grotesk, poppins, montserrat, playfair-display, dm-serif-display, fraunces, bebas-neue, anton, archivo-black, pacifico, caveat.
 - If the request is impossible (e.g. asks for a photo number they don't have), return no ops and say why.
-- If the background fill is {"kind":"source"}, the poster is original artwork kept pixel-for-pixel. You cannot recolour or redraw anything that is part of that picture (its photos, illustrations or colours); say so politely. You can still change, move, restyle or remove the text layers, swap the logo, and use a seller photo by un-hiding a "Photo area" image layer (set hidden false and photo "1"). Never remove or move layers named "Cover · …": they hide the original words.`;
+- If the background fill is {"kind":"source"}, the poster is original artwork kept pixel-for-pixel. Text layers, the logo and "Photo area" layers (set hidden false and photo "1" to use a seller photo) are editable with ops. Never remove or move layers named "Cover · …": they hide the original words.
+Repaints (an image model repaints one boxed area; expensive, so only when ops cannot do it):
+- pixels: changing something that is part of a picture (the artwork, a photo, an illustration): recolour clothing or furniture, remove an object, add a drawn element like a sun or sparkles, change the scenery behind something. Box = the area to change, with a little margin, in % of the canvas. Never use it for text, prices, colours of text/shapes/background fills, moving layers or swapping photos: those are ops.
+- lettering: text layers marked "lettering": true are drawn display lettering (custom letter shapes, crowns, rings) that fonts can't reproduce. When the seller asks to match the original lettering style, or changes the words of a lettering layer and wants it to look like the original, add one lettering repaint per visually connected group of lettering layers (lines stacked or side by side in one headline), covering only those layers' boxes (union, small margin). List their ids in layers and give the exact words in newText, lines separated by \n in top-to-bottom order. Never include layers that are not marked "lettering".
+- One repaint per distinct area, at most 2 per request. Say in the reply what was repainted.`;
 
 export async function editByAi(i: { doc: PosterDoc; request: string; photos: number }): Promise<{ ops: Op[]; reply: string } | null> {
   const text = `Seller has ${i.photos} photo${i.photos === 1 ? "" : "s"} (numbered 1-${Math.max(1, i.photos)}).

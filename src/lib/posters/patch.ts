@@ -148,7 +148,7 @@ function behind(doc: PosterDoc, l: Layer): string | null {
       return f.kind === "solid" ? resolveColor(f.color, doc.palette) : f.kind === "photo" || f.kind === "source" ? null : resolveColor(f.from, doc.palette);
     }
     if (cx < u.x || cx > u.x + u.w || cy < u.y || cy > u.y + u.h) continue;
-    if (u.type === "image" || u.type === "qr") return null;
+    if (u.type === "image" || u.type === "qr" || u.type === "patch") return null;
     if (u.type === "text") { if (u.bg) return resolveColor(u.bg, doc.palette); continue; }
     if (u.shape !== "ring" && u.shape !== "line" && u.opacity > 0.6) return resolveColor(u.fill, doc.palette);
   }
@@ -184,7 +184,8 @@ export function describeDoc(doc: PosterDoc) {
     layers: doc.layers.map((l, i) => {
       const box = { x: Math.round(l.x), y: Math.round(l.y), w: Math.round(l.w), h: Math.round(l.h) };
       const common = { order: i, id: l.id, type: l.type, role: l.role, name: l.name, ...(l.type === "background" ? {} : box), ...(l.hidden ? { hidden: true } : {}) };
-      if (l.type === "text") return { ...common, text: l.text, font: l.font, size: l.size, weight: l.weight, color: l.color, bg: l.bg || undefined, align: l.align };
+      if (l.type === "text") return { ...common, text: l.text, font: l.font, size: l.size, weight: l.weight, color: l.color, bg: l.bg || undefined, align: l.align, ...(l.lettering ? { lettering: true } : {}) };
+      if (l.type === "patch") return { ...common, repainted: l.prompt };
       if (l.type === "shape") return { ...common, shape: l.shape, fill: l.fill, stroke: l.stroke !== "transparent" ? l.stroke : undefined };
       if (l.type === "image") return { ...common, slot: l.slot, photoIndex: l.index + 1, mask: l.mask };
       if (l.type === "background") return { ...common, fill: l.fill.kind === "photo" ? { kind: "photo", photo: l.fill.index + 1 } : l.fill };

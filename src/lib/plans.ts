@@ -26,12 +26,12 @@ export const TRIAL_DAYS = 7;
 export const GRACE_DAYS = 3;
 export const RESERVE_DAYS = 90;
 
-export type Limits = { links: number; channels: number; ai: number; explore: boolean; featured: boolean; allInsights: boolean; weeklyEmail: boolean; csv: boolean; trustBranding: boolean; boostFee: number };
+export type Limits = { links: number; channels: number; ai: number; repaints: number; explore: boolean; featured: boolean; allInsights: boolean; weeklyEmail: boolean; csv: boolean; trustBranding: boolean; boostFee: number };
 export const LIMITS: Record<Tier | "none", Limits> = {
-  none: { links: 1, channels: 2, ai: 0, explore: false, featured: false, allInsights: false, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
-  starter: { links: 1, channels: 5, ai: 30, explore: false, featured: false, allInsights: true, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
-  pro: { links: 5, channels: 1000, ai: 600, explore: true, featured: false, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.15 },
-  business: { links: 25, channels: 1000, ai: 1500, explore: true, featured: true, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.1 },
+  none: { links: 1, channels: 2, ai: 0, repaints: 0, explore: false, featured: false, allInsights: false, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
+  starter: { links: 1, channels: 5, ai: 30, repaints: 0, explore: false, featured: false, allInsights: true, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
+  pro: { links: 5, channels: 1000, ai: 600, repaints: 10, explore: true, featured: false, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.15 },
+  business: { links: 25, channels: 1000, ai: 1500, repaints: 30, explore: true, featured: true, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.1 },
 };
 
 const DAY = 864e5;

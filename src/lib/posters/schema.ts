@@ -89,13 +89,20 @@ export type TextLayer = Base & {
   type: "text"; text: string; font: FontId | GoogleFont; weight: number; italic: boolean; size: number; color: Color; color2?: Color;
   align: (typeof ALIGNS)[number]; vAlign: (typeof VALIGNS)[number]; lineHeight: number; letterSpacing: number;
   uppercase: boolean; strike: boolean; maxLines: number; autoFit: boolean; bg: Color | ""; radius: number; pad: number;
+  /** Drawn lettering in the original design (no font reproduces it): a repaint can restyle it. */
+  lettering?: boolean;
 };
 export type ImageLayer = Base & {
   type: "image"; slot: "product_photo" | "logo"; index: number; photo: string | null;
   fit: "cover" | "contain"; mask: Mask; radius: number; border: Color | ""; borderWidth: number; shadow: boolean;
 };
 export type QrLayer = Base & { type: "qr"; color: Color; bg: Color; value: string };
-export type Layer = BackgroundLayer | ShapeLayer | TextLayer | ImageLayer | QrLayer;
+/**
+ * A repainted region (image model output), stored as a PosterPatch and composited inside its box only.
+ * It sits under the text layers, so prices, names and links stay exact. `kind` = what it replaced.
+ */
+export type PatchLayer = Base & { type: "patch"; patch: string; kind: "pixels" | "lettering"; prompt: string };
+export type Layer = BackgroundLayer | ShapeLayer | TextLayer | ImageLayer | QrLayer | PatchLayer;
 export type LayerType = Layer["type"];
 
 /** `source`: the PosterTemplate id whose original artwork a "source" background shows. */
@@ -133,7 +140,7 @@ export const newId = (prefix = "l") => `${prefix}${Math.random().toString(36).sl
 export function normalizeLayer(raw: unknown): Layer | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const type = pick(r.type, ["background", "shape", "text", "image", "qr"] as const, "shape");
+  const type = pick(r.type, ["background", "shape", "text", "image", "qr", "patch"] as const, "shape");
   const base: Base = {
     id: str(r.id, "", 40).replace(/[^a-z0-9_-]/gi, "") || newId(),
     name: str(r.name, "", 60) || type,
@@ -161,6 +168,7 @@ export function normalizeLayer(raw: unknown): Layer | null {
       size: num(r.size, 48, 8, 600), color: color(r.color, "#111111"), ...(c2 ? { color2: c2 } : {}), align: pick(r.align, ALIGNS, "left"), vAlign: pick(r.vAlign, VALIGNS, "middle"),
       lineHeight: num(r.lineHeight, 1.1, 0.7, 2.5), letterSpacing: num(r.letterSpacing, 0, -0.2, 1), uppercase: bool(r.uppercase), strike: bool(r.strike),
       maxLines: Math.round(num(r.maxLines, 2, 1, 12)), autoFit: bool(r.autoFit, true), bg: optColor(r.bg), radius: num(r.radius, 0, 0, 2000), pad: num(r.pad, 0, 0, 200),
+      ...(bool(r.lettering) ? { lettering: true } : {}),
     };
   }
   if (type === "image") return {
@@ -168,6 +176,11 @@ export function normalizeLayer(raw: unknown): Layer | null {
     index: Math.round(num(r.index, 0, 0, 9)), photo: str(r.photo, "", 40) || null, fit: pick(r.fit, ["cover", "contain"] as const, "cover"),
     mask: pick(r.mask, MASKS, "none"), radius: num(r.radius, 24, 0, 2000), border: optColor(r.border), borderWidth: num(r.borderWidth, 0, 0, 60), shadow: bool(r.shadow),
   };
+  if (type === "patch") {
+    const patch = str(r.patch, "", 40).replace(/[^a-z0-9]/gi, "");
+    if (!patch) return null;
+    return { ...base, type, role: "decoration", patch, kind: pick(r.kind, ["pixels", "lettering"] as const, "pixels"), prompt: str(r.prompt, "", 300), rotate: 0 };
+  }
   return { ...base, type: "qr", role: "link", color: color(r.color, "#111111"), bg: color(r.bg, "#ffffff"), value: str(r.value, "", 300) };
 }
 

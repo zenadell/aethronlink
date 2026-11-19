@@ -12,7 +12,7 @@ import { inputCls } from "../ui";
 
 type Props = { id: string; initialDoc: PosterDoc; initialMeta: TemplateMeta; status: "draft" | "live"; licenceConfirmed: boolean; notes: string; hasSource: boolean };
 const small = "h-9 w-full rounded-[10px] bg-white px-2.5 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.1)] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)]";
-const TYPE_ICON: Record<Layer["type"], string> = { background: "▦", text: "T", shape: "◆", image: "▣", qr: "▩" };
+const TYPE_ICON: Record<Layer["type"], string> = { background: "▦", text: "T", shape: "◆", image: "▣", qr: "▩", patch: "✦" };
 
 function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
   return <label className={`block ${className}`}><span className="mb-1 block text-[11.5px] font-medium text-muted">{label}</span>{children}</label>;

@@ -382,3 +382,18 @@ model Poster {
 
   @@index([userId, createdAt])
 }
+
+/** A repainted poster region (image model output, PNG with soft edges). Reused when the same base + request repeats. */
+model PosterPatch {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String   // sha256 of base crop + request: identical repaints are never paid for twice
+  kind      String   @default("pixels") // pixels | lettering
+  prompt    String   @default("")
+  provider  String   @default("gemini")
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([key])
+}

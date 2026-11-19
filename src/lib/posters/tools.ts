@@ -85,7 +85,8 @@ export function buildFromTools(r: Result, draft: PosterDoc, size: SizeKey): { do
     const matched = ln.typo && ln.typo.score >= 0.6 && !ln.tag ? ln.typo : null;
     if (ln.typo && !matched && !ln.tag) notes.push(`"${ln.text.slice(0, 30)}" looks like custom lettering (best font match ${Math.round(ln.typo.score * 100)}%). Review it, or lock it as artwork.`);
     const t = matched;
-    let cx = ln.center[0], cy = ln.center[1], bw = ln.inkW + ln.inkH * 0.3, bh = ln.inkH * 1.5;
+    const display = ln.typo && !(ln.typo.score >= 0.6) && !ln.tag && ln.inkH * S >= 60; // drawn lettering: box hugs the ink
+    let cx = ln.center[0], cy = ln.center[1], bw = ln.inkW + ln.inkH * (display ? 0.12 : 0.3), bh = ln.inkH * (display ? 1.12 : 1.5);
     if (ln.tag) {
       const xs = ln.quad.map((p) => p[0]), ys = ln.quad.map((p) => p[1]);
       bw = Math.max(...xs) - Math.min(...xs); bh = Math.max(...ys) - Math.min(...ys);
@@ -101,7 +102,7 @@ export function buildFromTools(r: Result, draft: PosterDoc, size: SizeKey): { do
       color: ln.tag ? ln.ink : gradient ? top : ln.ink ?? top, ...(gradient ? { color2: bottom } : {}),
       letterSpacing: t?.tracking ?? 0, lineHeight: 1.1, uppercase: caps, maxLines: 1, autoFit: true, vAlign: "middle",
       align: ln.tag ? "center" : match?.l.type === "text" ? match.l.align : "left",
-      bg: ln.tag ?? "", radius: 0, pad: 0,
+      bg: ln.tag ?? "", radius: 0, pad: 0, ...(ln.typo && !matched && !ln.tag && ln.inkH * S >= 60 ? { lettering: true } : {}), // only big display text can be drawn lettering
       rotate: (ln.tag && Math.abs(ln.angle) < 6) || Math.abs(ln.angle) <= 1.2 ? 0 : ln.angle,
       x: pct(cx - bw / 2, r.w), y: pct(cy - bh / 2, r.h), w: pct(bw, r.w), h: pct(bh, r.h),
     });

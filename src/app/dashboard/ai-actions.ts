@@ -5,8 +5,10 @@ import { aiOn, aiQuota, chargeAi } from "@/lib/ai";
 import { captureByRules, captureSale, type Captured } from "@/lib/capture";
 import { draftReply, postByRules, replyByRules, winBack, winBackByRules, writePost, type BizContext, type PostOut, type ReplyOut, type Tone } from "@/lib/studio";
 import { fmtMoney } from "@/lib/money";
-import { editByAi, editByRules, pickByRules, pickTemplates, type Lang } from "@/lib/posters/agent";
+import { editByAi, editByRules, pickByRules, pickTemplates, type Lang, type RepaintRequest } from "@/lib/posters/agent";
 import { applyOps, fillDoc } from "@/lib/posters/patch";
+import { REPAINT_COST, repaintOn, repaintsThisMonth, runRepaint } from "@/lib/posters/repaint";
+import { access, limitsFor } from "@/lib/plans";
 import { emptyData, isSize, normalizeDoc, parseDoc, type PosterDoc, type SizeKey } from "@/lib/posters/schema";
 
 type Result<T> = { ok: true; data: T; left: number | null; note?: string } | { ok: false; error: string; upgrade?: boolean };
@@ -154,7 +156,7 @@ export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: Po
   return { ...r, data: { options, caption: r.data.caption, ctx: { linkId: s.link.id, photos: s.photos } } };
 }
 
-export async function aiPosterEdit(input: { doc: unknown; request: string; linkId: string; photos: string[] }): Promise<Result<{ doc: PosterDoc; reply: string; applied: number }>> {
+export async function aiPosterEdit(input: { doc: unknown; request: string; linkId: string; photos: string[]; size?: string }): Promise<Result<{ doc: PosterDoc; reply: string; applied: number; repaintsLeft: number | null }>> {
   const user = await requireUser();
   const request = String(input.request ?? "").trim().slice(0, 400);
   if (!request) return { ok: false, error: "Say what you'd like to change." };
@@ -168,8 +170,39 @@ export async function aiPosterEdit(input: { doc: unknown; request: string; linkI
   const r = await withQuota(false, () => editByAi({ doc, request, photos: photos.length }), () => editByRules(doc, request, photos.length));
   if (!r.ok) return r;
   const out = applyOps(doc, r.data.ops, ctx);
-  const reply = out.applied ? r.data.reply : r.data.ops.length ? "I couldn't apply that change. Try saying it another way." : r.data.reply;
-  return { ...r, data: { doc: out.doc, reply, applied: out.applied } };
+  let reply = out.applied ? r.data.reply : r.data.ops.length ? "I couldn't apply that change. Try saying it another way." : r.data.reply;
+  let next = out.doc;
+  let applied = out.applied;
+  let left = r.left;
+
+  // Repaints: the image model changes only a boxed area of a fresh render of the recipe (see lib/posters/repaint.ts).
+  const jobs: RepaintRequest[] = "repaints" in r.data ? (r.data.repaints as RepaintRequest[]).slice(0, 2) : [];
+  const cap = access(user).state === "trial" ? 0 : limitsFor(user).repaints;
+  let repaintsLeft: number | null = cap ? Math.max(0, cap - (await repaintsThisMonth(user.id))) : null;
+  if (jobs.length) {
+    const notes: string[] = [];
+    if (!repaintOn()) notes.push("Repainting pictures isn't switched on yet, so the picture stayed as it is.");
+    else if (!cap) notes.push("Repainting pictures is part of Pro and Business, so the picture stayed as it is.");
+    else {
+      // Lettering must be described by the words in the uploaded artwork, not the seller's new words.
+      const tpl = next.source ? await db.posterTemplate.findUnique({ where: { id: next.source }, select: { layers: true } }) : null;
+      const original = tpl ? parseDoc(tpl.layers).layers : [];
+      const size = isSize(input.size) ? input.size : next.size;
+      for (const j of jobs) {
+        const q = await aiQuota(user);
+        if ((repaintsLeft ?? 0) <= 0) { notes.push(`You've used all ${cap} picture repaints this month.`); break; }
+        if (q.left < REPAINT_COST) { notes.push(`A picture repaint needs ${REPAINT_COST} AI actions and you have ${q.left} left.`); break; }
+        const oldText = j.kind === "lettering" ? j.layers.map((id) => original.find((l) => l.id === id)).flatMap((l) => (l?.type === "text" ? [l.text] : [])).join(" ") : undefined;
+        const res = await runRepaint(user.id, next, size, { ...j, oldText, newText: j.newText || undefined });
+        if (!res.ok) { notes.push(res.reason); continue; }
+        next = res.doc; applied++;
+        if (!res.cached) { await chargeAi(user.id, REPAINT_COST); repaintsLeft = Math.max(0, (repaintsLeft ?? 0) - 1); left = left === null ? null : Math.max(0, left - REPAINT_COST); }
+      }
+    }
+    // A failed repaint must never be reported as done: if nothing else changed, the notes are the whole reply.
+    if (notes.length) reply = out.applied || applied > out.applied ? `${reply} ${notes.join(" ")}`.trim() : notes.join(" ");
+  }
+  return { ...r, left, data: { doc: next, reply, applied, repaintsLeft } };
 }
 
 /** Saves a finished poster so it has a stable image URL (Boost ad image, sharing). */

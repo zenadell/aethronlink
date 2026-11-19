@@ -97,9 +97,9 @@ export async function aiQuota(u: U) {
   return { used, limit, left: Math.max(0, limit - used), on: aiOn() };
 }
 
-export async function chargeAi(userId: string) {
+export async function chargeAi(userId: string, n = 1) {
   const m = month();
-  await db.aiUsage.upsert({ where: { userId_month: { userId, month: m } }, update: { count: { increment: 1 } }, create: { userId, month: m, count: 1 } });
+  await db.aiUsage.upsert({ where: { userId_month: { userId, month: m } }, update: { count: { increment: n } }, create: { userId, month: m, count: n } });
 }
 
 /** Shared voice for everything customer-facing. */

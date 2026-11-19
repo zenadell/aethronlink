@@ -111,21 +111,31 @@ const placeholderSvg = (fg: string) => `data:image/svg+xml;base64,${Buffer.from(
 /** Satori rejects undefined CSS values, so optional ones are dropped. */
 const css = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")) as React.CSSProperties;
 
-type Ctx = { doc: PosterDoc; W: number; H: number; s: number; photos: Map<string, string>; qr: Map<string, string>; source?: string | null };
+type Ctx = { doc: PosterDoc; W: number; H: number; s: number; photos: Map<string, string>; qr: Map<string, string>; source?: string | null; patches: Map<string, string> };
+
+/** Repainted regions (PosterPatch rows): PNGs with soft edges, drawn only inside their box. */
+async function patchesFor(doc: PosterDoc): Promise<Map<string, string>> {
+  const ids = doc.layers.flatMap((l) => (l.type === "patch" && !l.hidden ? [l.patch] : []));
+  if (!ids.length) return new Map();
+  const rows = await db.posterPatch.findMany({ where: { id: { in: ids.slice(0, 12) } }, select: { id: true, data: true } });
+  return new Map(rows.map((r) => [r.id, `data:image/png;base64,${Buffer.from(r.data).toString("base64")}`]));
+}
 
 /** Original artwork for licensed overlay templates (cached: it never changes for a template id). */
 const sourceCache = new Map<string, string | null>();
-async function sourceFor(doc: PosterDoc): Promise<string | null> {
+async function sourceFor(doc: PosterDoc, original = false): Promise<string | null> {
   const bg = doc.layers.find((l) => l.type === "background");
   if (!doc.source || bg?.type !== "background" || bg.fill.kind !== "source") return null;
-  if (sourceCache.has(doc.source)) return sourceCache.get(doc.source)!;
+  const key = `${doc.source}:${original ? "o" : "c"}`;
+  if (sourceCache.has(key)) return sourceCache.get(key)!;
   const t = await db.posterTemplate.findUnique({ where: { id: doc.source }, select: { sourceImage: true, cleanImage: true } });
-  const raw = t?.cleanImage ?? t?.sourceImage;
+  // Normal renders use the clean plate (old words erased); the repaint engine can ask for the untouched upload.
+  const raw = original ? t?.sourceImage ?? t?.cleanImage : t?.cleanImage ?? t?.sourceImage;
   const b = raw ? Buffer.from(raw) : null;
   const mime = b && b[0] === 0x89 && b[1] === 0x50 ? "image/png" : "image/jpeg";
   const url = b ? `data:${mime};base64,${b.toString("base64")}` : null;
   if (sourceCache.size > 50) sourceCache.clear();
-  sourceCache.set(doc.source, url);
+  sourceCache.set(key, url);
   return url;
 }
 
@@ -213,6 +223,12 @@ function LayerEl({ l, c }: { l: Layer; c: Ctx }) {
     const side = Math.min(b.width, b.height);
     return <div style={{ ...b.style, alignItems: "center", justifyContent: "center" }}><img src={c.qr.get(l.id)} width={side} height={side} alt="" /></div>;
   }
+  if (l.type === "patch") {
+    const src = c.patches.get(l.patch);
+    if (!src) return null;
+    const b = box(l, c);
+    return <div style={b.style}><img src={src} width={b.width} height={b.height} style={{ width: "100%", height: "100%" }} alt="" /></div>;
+  }
   return null;
 }
 
@@ -243,10 +259,11 @@ export function PosterElement({ c }: { c: Ctx }) {
   );
 }
 
-export async function renderPoster(doc: PosterDoc, opts: { size?: SizeKey; scale?: number; headers?: Record<string, string> } = {}) {
+/** `original`: draw licensed artwork as uploaded (with its old lettering) instead of the clean plate. */
+export async function renderPoster(doc: PosterDoc, opts: { size?: SizeKey; scale?: number; headers?: Record<string, string>; original?: boolean } = {}) {
   const size = opts.size ?? doc.size;
   const s = Math.min(1, Math.max(0.2, opts.scale ?? 1));
   const W = Math.round(SIZES[size].w * s), H = Math.round(SIZES[size].h * s);
-  const [fonts, photos, qr, source] = await Promise.all([fontsFor(doc), photosFor(doc), qrFor(doc), sourceFor(doc)]);
-  return new ImageResponse(<PosterElement c={{ doc, W, H, s, photos, qr, source }} />, { width: W, height: H, fonts, headers: opts.headers });
+  const [fonts, photos, qr, source, patches] = await Promise.all([fontsFor(doc), photosFor(doc), qrFor(doc), sourceFor(doc, opts.original), patchesFor(doc)]);
+  return new ImageResponse(<PosterElement c={{ doc, W, H, s, photos, qr, source, patches }} />, { width: W, height: H, fonts, headers: opts.headers });
 }

@@ -12,6 +12,7 @@ type Ch = { value: string; label: string; key: string; url: string };
 type Photos = Record<string, { photos: string[]; logo: string | null }>;
 type Design = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>["data"];
 const CHIPS = ["Make the background red", "Move the price to the top", "Use my second photo", "Remove the badge"];
+const LETTERING_CHIP = "Match the original lettering";
 
 export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates, onUsed }: { channels: Ch[]; initialChannel: string; photosByLink: Photos; hasTemplates: boolean; onUsed: (n: number) => void }) {
   const router = useRouter();
@@ -28,6 +29,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
   const [size, setSize] = useState<SizeKey | null>(null);
   const [ask, setAsk] = useState("");
   const [chat, setChat] = useState<{ who: "you" | "ai"; text: string }[]>([]);
+  const [repaintsLeft, setRepaintsLeft] = useState<number | null>(null);
   const [busy, start] = useTransition();
   const [editing, startEdit] = useTransition();
   const [working, setWorking] = useState<"download" | "boost" | null>(null);
@@ -59,7 +61,8 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
     if (!doc || !design || !request.trim()) return;
     setChat((c) => [...c, { who: "you", text: request }]); setAsk("");
     startEdit(async () => {
-      const r = await aiPosterEdit({ doc, request, linkId: design.ctx.linkId, photos: design.ctx.photos });
+      const r = await aiPosterEdit({ doc, request, linkId: design.ctx.linkId, photos: design.ctx.photos, size: sz });
+      if (r.ok) setRepaintsLeft(r.data.repaintsLeft);
       if (!r.ok) { setChat((c) => [...c, { who: "ai", text: r.error }]); return; }
       if (r.left !== null) onUsed(r.left);
       if (r.data.applied) setDocs((d) => d.map((s, i) => (i === pick ? [...s.slice(-29), r.data.doc] : s)));
@@ -158,8 +161,11 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
                   )}
                 </div>
                 <div className="flex min-w-0 flex-col gap-3">
-                  <p className="text-[14px] font-semibold">Change anything</p>
+                  <div className="flex items-baseline justify-between gap-2"><p className="text-[14px] font-semibold">Change anything</p>{repaintsLeft !== null && <span className="text-[11.5px] text-muted">{repaintsLeft} picture repaints left</span>}</div>
                   <div className="flex flex-wrap gap-1.5">
+                    {doc.layers.some((l) => l.type === "text" && l.lettering && !l.hidden) && (
+                      <button type="button" disabled={editing} onClick={() => edit(LETTERING_CHIP)} title="Repaints the headline in the original drawn style (5 AI actions)" className="rounded-full bg-gradient-to-r from-[#7b61ff] to-[#0a84ff] px-3 py-1.5 text-[12.5px] font-medium text-white disabled:opacity-50">✦ {LETTERING_CHIP}</button>
+                    )}
                     {CHIPS.map((c) => <button key={c} type="button" disabled={editing} onClick={() => edit(c)} className="rounded-full bg-[#f1edff] px-3 py-1.5 text-[12.5px] text-[#5a3fe0] disabled:opacity-50">{c}</button>)}
                   </div>
                   {chat.length > 0 && (
