@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { aiOn } from "@/lib/ai";
 import { PosterUploader } from "@/components/posters/uploader";
+import { loadStarterTemplates } from "./actions";
 
 export const dynamic = "force-dynamic";
 // Server actions on this page run the one-off vision draft and the poster-tools service (a sleeping free Space can take a minute to wake).
@@ -20,6 +21,11 @@ export default async function PostersAdmin() {
       </div>
 
       <PosterUploader aiOn={aiOn()} />
+
+      <form action={loadStarterTemplates} className="flex flex-wrap items-center gap-3">
+        <button className="h-10 rounded-full bg-brand px-5 text-[13.5px] font-semibold text-white">Add starter templates (live)</button>
+        <span className="text-[13px] text-muted">Puts 2 ready-made original designs live so sellers can make posters right away.</span>
+      </form>
 
       <section className="glass-card rounded-[26px] p-5 sm:p-6">
         <div className="flex items-baseline justify-between"><h2 className="text-[17px] font-semibold">Templates</h2><span className="text-[13px] text-muted">{live} live · {rows.length - live} draft</span></div>

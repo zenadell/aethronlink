@@ -151,3 +151,15 @@ export async function deleteTemplate(id: string) {
   await audit(admin.id, "poster.delete", id);
   revalidatePath("/admin/posters");
 }
+
+/** One click: adds the bundled starter templates (original designs) as live, skipping any already added. */
+export async function loadStarterTemplates(): Promise<void> {
+  const admin = await requireAdmin();
+  const { default: starters } = await import("@/lib/posters/starters.json");
+  for (const s of starters as { name: string; category: string; sizes: string; layers: string; notes: string }[]) {
+    if (await db.posterTemplate.findFirst({ where: { name: s.name }, select: { id: true } })) continue;
+    const t = await db.posterTemplate.create({ data: { name: s.name, category: s.category, sizes: s.sizes, layers: s.layers, notes: s.notes, mode: "reference", status: "live", createdById: admin.id } });
+    await audit(admin.id, "poster.approve", t.id, "starter template");
+  }
+  revalidatePath("/admin/posters");
+}
