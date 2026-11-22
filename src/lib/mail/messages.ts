@@ -27,7 +27,8 @@ export async function sendVerifyEmail(u: MailUser, claim = "") {
 
 /** Sent once the email is confirmed: a personal note from the founder, like the best SaaS welcomes. */
 export async function sendWelcome(u: MailUser) {
-  return deliver(u, "welcome", "once", `Welcome to Knotfy, ${u.name.split(" ")[0] || "there"}`, welcomeContent(u.name), { fromName: team().name });
+  const f = founder();
+  return deliver(u, "welcome", "once", `Welcome to Knotfy, ${u.name.split(" ")[0] || "there"}`, welcomeContent(u.name), { fromName: `${f.name} from Knotfy` });
 }
 
 export function welcomeContent(name: string): EmailContent {
