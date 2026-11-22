@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo, btn } from "@/components/ui";
+import { LinkPending } from "@/components/nav-pending";
 
 export const NAV = [
   ["/product", "Product"],
@@ -18,8 +19,11 @@ export const NAV = [
  * Morphs with scroll: while scrolling down it folds into a compact pill so it stays out of the way;
  * scrolling up, stopping, or reaching the top opens it back to full size.
  */
-export function SiteHeader({ signedIn }: { signedIn: boolean }) {
+export function SiteHeader() {
   const path = usePathname();
+  // Read in the browser from a plain "signed in" hint cookie, so the page itself can stay static.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(/(?:^|;\s*)al_in=1/.test(document.cookie)), []);
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [open]);
@@ -56,11 +60,11 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
         </nav>
         <div className="flex items-center gap-1">
           {signedIn ? (
-            <Link href="/dashboard" className={btn("primary", "sm", "!h-10 !px-5")}>Dashboard</Link>
+            <Link href="/dashboard" className={btn("primary", "sm", "!h-10 !px-5")}>Dashboard<LinkPending dot /></Link>
           ) : (
             <>
-              <Link href="/login" className={`hidden overflow-hidden whitespace-nowrap text-[14px] text-ink-2 transition-[max-width,opacity,padding] hover:text-ink sm:block ${ease} ${small ? "max-w-0 px-0 opacity-0" : "max-w-[100px] px-3.5 opacity-100"}`}>Sign in</Link>
-              <Link href="/signup" className={btn("primary", "sm", "!h-10 !px-5")}>Get started</Link>
+              <Link href="/login" className={`hidden overflow-hidden whitespace-nowrap text-[14px] text-ink-2 transition-[max-width,opacity,padding] hover:text-ink sm:block ${ease} ${small ? "max-w-0 px-0 opacity-0" : "max-w-[100px] px-3.5 opacity-100"}`}>Sign in<LinkPending /></Link>
+              <Link href="/signup" className={btn("primary", "sm", "!h-10 !px-5")}>Get started<LinkPending dot /></Link>
             </>
           )}
           <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-black/[.05] md:hidden">

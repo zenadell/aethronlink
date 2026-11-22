@@ -2,9 +2,17 @@ import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "./db";
 
 const COOKIE = "al_session";
+/**
+ * A harmless, readable "is signed in" hint (no id, no token). The public site reads it in the browser
+ * to show "Dashboard" instead of "Sign in", so marketing pages never touch cookies on the server and
+ * can be served as static pages from Vercel's edge (instant). The real session stays httpOnly.
+ */
+export const SIGNED_IN_HINT = "al_in";
+const hintOpts = { sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 };
 const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET ?? "dev-insecure-secret");
 
 export async function createSession(userId: string) {
@@ -20,10 +28,13 @@ export async function createSession(userId: string) {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
+  (await cookies()).set(SIGNED_IN_HINT, "1", hintOpts);
 }
 
 export async function destroySession() {
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(COOKIE);
+  jar.delete(SIGNED_IN_HINT);
 }
 
 export async function getUserId(): Promise<string | null> {
@@ -37,7 +48,8 @@ export async function getUserId(): Promise<string | null> {
   }
 }
 
-export async function requireUser() {
+/** Deduped per request: the dashboard layout and page share one user lookup instead of two DB round trips. */
+export const requireUser = cache(async function requireUser() {
   const id = await getUserId();
   if (!id) redirect("/login");
   const user = await db.user.findUnique({ where: { id } });
@@ -47,7 +59,7 @@ export async function requireUser() {
   // The account opens only after the email is confirmed (admins viewing as a user skip this).
   if (!user.emailVerifiedAt && !viewing) redirect("/verify");
   return user;
-}
+});
 
 /* ── Waiting for email confirmation: a short-lived cookie that remembers who just signed up or in. ── */
 const PENDING = "al_pending";

@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { getUserId, requireUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { db } from "@/lib/db";
+import { getUserLinks } from "@/lib/stats";
 import { Logo, LinkButton } from "@/components/ui";
 import { SideNav, TabBar } from "@/components/nav";
 import { LogSaleButton, type ChannelOpt } from "@/components/log-sale";
@@ -17,16 +20,22 @@ import { impersonating } from "@/lib/admin/guard";
 import { stopViewing } from "../admin/actions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
-  const links = await db.link.findMany({ where: { userId: user.id }, include: { channels: true }, orderBy: { createdAt: "asc" } });
+  // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
+  const uid = await getUserId();
+  if (!uid) redirect("/login");
+  const [user, links, viewing] = await Promise.all([
+    requireUser(),
+    getUserLinks(uid),
+    impersonating(),
+  ]);
   const opts: ChannelOpt[] = links.flatMap((l) => [
     { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
     ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
   ]);
   const sym = fmtMoney(0, user.currency).replace(/[\d.,\s]/g, "");
   const acc = access(user);
-  const viewing = await impersonating();
-  if (!viewing && (!user.lastSeenAt || Date.now() - user.lastSeenAt.getTime() > 10 * 6e4)) await db.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } });
+  // Bookkeeping only: write it after the page is sent so it never slows the dashboard down.
+  if (!viewing && (!user.lastSeenAt || Date.now() - user.lastSeenAt.getTime() > 10 * 6e4)) after(() => db.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } }).catch(() => {}));
   const seller = acc.state === "pro";
   const tierLabel = { starter: "Starter", pro: "Pro", business: "Business" }[user.tier as "starter" | "pro" | "business"] ?? "Pro";
   const planLabel = { pro: `${tierLabel} plan`, trial: `Free trial · ${acc.daysLeft} day${acc.daysLeft === 1 ? "" : "s"} left`, grace: `${tierLabel} · ending`, expired: "Paused · renew to resume", new: "Trial starts with your first link", suspended: "Suspended" }[acc.state];

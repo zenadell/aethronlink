@@ -236,3 +236,8 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 .skel { background: linear-gradient(90deg, rgba(0,0,0,.045) 0%, rgba(0,0,0,.08) 40%, rgba(0,0,0,.045) 80%); background-size: 300% 100%; animation: skel 1.4s ease-in-out infinite; border-radius: 12px; }
 @keyframes skel { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* Top loading bar (app/loading.tsx) */
+@keyframes nav-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.nav-progress { animation: nav-progress 1s cubic-bezier(.4, 0, .2, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .nav-progress { animation-duration: 2.5s; } }

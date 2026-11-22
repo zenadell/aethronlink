@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", axes: ["opsz
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com"),
   title: "Knotfy: the WhatsApp link, page, AI agent and ads for sellers",
   description:
     "Knotfy gives every WhatsApp seller a professional link that opens their chat in one tap, a business page buyers trust, tracking that shows which post sold, an AI agent, and Instagram and Facebook ads run for them. 7-day free trial.",

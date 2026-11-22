@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getOverview, getRecentHandoffs } from "@/lib/stats";
@@ -14,6 +15,7 @@ import { ReviewPrompt } from "@/components/review-prompt";
 import { cookies } from "next/headers";
 import { access } from "@/lib/plans";
 import { getCoach } from "@/lib/coach";
+import type { ChannelOpt } from "@/components/log-sale";
 
 export const metadata = { title: "Overview · Knotfy" };
 
@@ -55,13 +57,35 @@ function SectionHead({ title, sub, action }: { title: string; sub?: React.ReactN
   );
 }
 
+/** Loaded inside <Suspense> so a fresh daily AI coach generation never blocks the Overview page. */
+async function CoachSection({ user, currency, sym, opts }: { user: { id: string; currency: string; businessName: string | null; name: string }; currency: string; sym: string; opts: ChannelOpt[] }) {
+  const coach = await getCoach(user);
+  return <CoachCard coach={coach} currency={currency} sym={sym} opts={opts} />;
+}
+
+function CoachSkeleton() {
+  return (
+    <section aria-busy="true" className="glass-card relative overflow-hidden rounded-[28px] p-5 sm:p-6">
+      <div className="flex items-start gap-3.5">
+        <div className="skel h-9 w-9 shrink-0 rounded-[11px]" />
+        <div className="flex-1 space-y-2"><div className="skel h-3 w-36" /><div className="skel h-4 w-2/3" /></div>
+      </div>
+      <div className="mt-5 grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => <div key={i} className="space-y-3 rounded-[16px] bg-[#fafaf8] p-4"><div className="skel h-4 w-24" /><div className="skel h-4 w-3/4" /><div className="skel h-12 w-full" /></div>)}
+      </div>
+    </section>
+  );
+}
+
 export default async function Overview() {
   const user = await requireUser();
-  const [{ links, series, channels, totals, prev, heat, sources }, recent, coach, allChats, allSales, withPhoto] = await Promise.all([
-    getOverview(user.id), getRecentHandoffs(user.id, 8), getCoach(user),
+  const [{ links, series, channels, totals, prev, heat, sources }, recent, allChats, allSales, withPhoto, hasReview, jar] = await Promise.all([
+    getOverview(user.id), getRecentHandoffs(user.id, 8),
     db.handoff.count({ where: { link: { userId: user.id }, isBot: false } }),
     db.sale.count({ where: { link: { userId: user.id } } }),
     db.link.count({ where: { userId: user.id, previewImage: { not: null } } }),
+    db.review.count({ where: { userId: user.id } }),
+    cookies(),
   ]);
   const cur = user.currency;
   const sym = fmtMoney(0, cur).replace(/[\d.,\s]/g, "");
@@ -89,8 +113,7 @@ export default async function Overview() {
   ];
   const doneCount = steps.filter((x) => x.done).length;
   // Ask for a review once they've really used it: 3+ days in, and some chats or a sale.
-  const hasReview = await db.review.count({ where: { userId: user.id } });
-  const snoozed = !!(await cookies()).get("kn_review_snooze");
+  const snoozed = !!jar.get("kn_review_snooze");
   const showReviewAsk = !hasReview && !snoozed && Date.now() - user.createdAt.getTime() > 3 * 864e5 && (allChats >= 5 || allSales >= 1);
 
   return (
@@ -154,11 +177,13 @@ export default async function Overview() {
 
       {showReviewAsk && <ReviewPrompt name={user.name} business={user.businessName ?? links[0].title} />}
 
-      {/* AI coach */}
-      <CoachCard coach={coach} currency={cur} sym={sym} opts={links.flatMap((l) => [
-        { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
-        ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
-      ])} />
+      {/* AI coach (streamed so a fresh AI run never blocks the dashboard) */}
+      <Suspense fallback={<CoachSkeleton />}>
+        <CoachSection user={user} currency={cur} sym={sym} opts={links.flatMap((l) => [
+          { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
+          ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
+        ])} />
+      </Suspense>
 
       {/* Channels + live chats */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">

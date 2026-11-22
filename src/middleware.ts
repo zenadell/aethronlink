@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function middleware(req: NextRequest) {
   const res = NextResponse.next();
+  syncSignedInHint(req, res);
   if (req.cookies.get("al_ft")) return res;
   const sp = req.nextUrl.searchParams;
   const ua = req.headers.get("user-agent") ?? "";
@@ -23,4 +24,14 @@ export function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/", "/signup", "/login", "/explore/:path*", "/p/:path*"] };
+/**
+ * Public pages are static, so they can't read the httpOnly session. The header reads a plain
+ * "al_in" hint instead; keep it matching the real session (covers people signed in before it existed).
+ */
+function syncSignedInHint(req: NextRequest, res: NextResponse) {
+  const session = req.cookies.has("al_session"), hint = req.cookies.has("al_in");
+  if (session && !hint) res.cookies.set("al_in", "1", { maxAge: 30 * 864e2, sameSite: "lax", secure: req.nextUrl.protocol === "https:", path: "/" });
+  else if (!session && hint) res.cookies.delete("al_in");
+}
+
+export const config = { matcher: ["/", "/signup", "/login", "/explore/:path*", "/p/:path*", "/dashboard/:path*"] };

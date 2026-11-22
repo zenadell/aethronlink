@@ -1,13 +1,20 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "./db";
 
 export type ChannelRow = { id: string | null; linkId: string; name: string; prefix: string; slug: string; key: string; handoffs: number; sales: number; revenue: number; prevRevenue: number };
 
-export async function getOverview(userId: string, days = 30) {
+/** Deduped per request: shared between DashboardLayout and getOverview(). */
+export const getUserLinks = cache(async function getUserLinks(userId: string) {
+  return db.link.findMany({ where: { userId }, include: { channels: true }, orderBy: { createdAt: "asc" } });
+});
+
+/** Deduped per request: shared between Overview and CoachSection so handoffs/sales aren't queried twice. */
+export const getOverview = cache(async function getOverview(userId: string, days = 30) {
   const since = new Date(Date.now() - days * 864e5);
   since.setHours(0, 0, 0, 0);
   const prevSince = new Date(since.getTime() - days * 864e5);
-  const links = await db.link.findMany({ where: { userId }, include: { channels: true }, orderBy: { createdAt: "asc" } });
+  const links = await getUserLinks(userId);
   const linkIds = links.map((l) => l.id);
   const [allHandoffs, allSales] = await Promise.all([
     db.handoff.findMany({ where: { linkId: { in: linkIds }, occurredAt: { gte: prevSince }, isBot: false }, select: { linkId: true, channelId: true, occurredAt: true, inApp: true, device: true } }),
@@ -46,7 +53,7 @@ export async function getOverview(userId: string, days = 30) {
   const totals = { handoffs: handoffs.length, sales: sales.length, revenue: sales.reduce((a, s) => a + s.amount, 0) };
   const prev = { handoffs: prevH, sales: prevS.length, revenue: prevS.reduce((a, s) => a + s.amount, 0) };
   return { links, series, channels, totals, prev, heat, sources, days };
-}
+});
 
 export async function getRecentHandoffs(userId: string, take = 12) {
   return db.handoff.findMany({

@@ -216,7 +216,7 @@ function ExploreMock() {
 }
 
 const FEATURES: { k: string; t: string; b: string; pts: string[]; v: React.ReactNode }[] = [
-  { k: "Your WhatsApp link", t: "A professional link buyers actually tap.", b: "Swap the long wa.me link for a clean one with your business name. It opens your chat in one tap and shows your logo and photo wherever you share it.", pts: ["knotfy.vercel.app/yourbusiness", "Picture previews on WhatsApp, Instagram and Facebook", "A ready message so buyers know what to say"], v: <LinkCompareMock /> },
+  { k: "Your WhatsApp link", t: "A professional link buyers actually tap.", b: "Swap the long wa.me link for a clean one with your business name. It opens your chat in one tap and shows your logo and photo wherever you share it.", pts: ["knotfy.com/yourbusiness", "Picture previews on WhatsApp, Instagram and Facebook", "A ready message so buyers know what to say"], v: <LinkCompareMock /> },
   { k: "Tracked links", t: "One link for every place you post.", b: "Your main link opens your WhatsApp with a ready message. Add a version for each place you post, and see exactly how many chats each one brings.", pts: ["Short, clean names like /amaka/ig", "Facebook and TikTok links set up for you", "Unlimited channels on Pro"], v: <LinksMock /> },
   { k: "Chat tags", t: "Every chat tells you where it came from.", b: "A tiny ref code rides along with the buyer's first message. You see at a glance that this chat came from your Instagram bio, not your Status.", pts: ["Works with regular WhatsApp and WhatsApp Business", "Turn tags off per link if you prefer", "No API approval, nothing to install"], v: <RefDemo /> },
   { k: "Sales in seconds", t: "Screenshot in. Sale logged.", b: "Drop in a bank alert or payment screenshot. Knotfy reads the amount, the buyer and the ref, and files the sale under the post that earned it.", pts: ["Or paste the buyer's first message", "Revenue sorted by channel automatically", "You confirm before anything is saved"], v: <ScreenshotMock /> },
@@ -381,7 +381,7 @@ export function AgentDay() {
 }
 
 const EXAMPLES: { ask: string; reply: string; tag: string }[] = [
-  { tag: "Captions", ask: "New ankara bags just came in. ₦18k. Write my Status post.", reply: "Fresh ankara drop! 🔥 Handmade, roomy, and only ₦18,000. Few pieces only, no restock this month. Tap to order before e finish 👉 knotfy.vercel.app/amaka/status" },
+  { tag: "Captions", ask: "New ankara bags just came in. ₦18k. Write my Status post.", reply: "Fresh ankara drop! 🔥 Handmade, roomy, and only ₦18,000. Few pieces only, no restock this month. Tap to order before e finish 👉 knotfy.com/amaka/status" },
   { tag: "Replies", ask: "Buyer said: “₦18k is too much, last price?”", reply: "I understand! This one is handmade with full lining, so ₦18,000 is already our best price. I can add free delivery within Lekki today if you order now. Should I reserve one for you?" },
   { tag: "Follow-ups", ask: "Who should I message this week?", reply: "5 buyers spent over ₦40,000 with you but haven't ordered in 60+ days. Ngozi bought 5 times from TikTok. Here's a message for each, mentioning what they bought last." },
 ];
@@ -600,7 +600,7 @@ export function LinkCompareMock() {
             <div className="min-w-0"><p className="truncate text-[14px] font-semibold text-ink">Amaka Bags</p><p className="truncate text-[12px] text-muted">Handmade leather bags · Lagos</p></div>
           </div>
         </div>
-        <p className="mt-2.5 font-mono text-[14px] font-medium text-[#0a7d48]">knotfy.vercel.app/amaka</p>
+        <p className="mt-2.5 font-mono text-[14px] font-medium text-[#0a7d48]">knotfy.com/amaka</p>
         <p className="mt-1 text-[12.5px] text-muted">Your name, your photo, one tap to chat.</p>
       </div>
     </div>
@@ -616,7 +616,7 @@ export function LinkSection() {
           <h2 className="mt-3 text-[40px] font-semibold leading-[1.03] tracking-[-0.05em] text-ink sm:text-[60px]">A WhatsApp link buyers actually tap.</h2>
           <p className="mt-6 text-[18px] leading-[1.55] text-muted sm:text-[20px]">Most sellers post every day with no way for buyers to reach them in one tap. Or they paste a long wa.me link full of numbers that looks like spam. Knotfy gives your business a clean, branded link that opens your WhatsApp chat instantly, with your name, logo and photo showing wherever you share it.</p>
           <ul className="mt-7 space-y-3">
-            {["Your own name: knotfy.vercel.app/yourbusiness", "Shows your logo and photo when shared on WhatsApp, Instagram and more", "Opens the WhatsApp app with a ready message, not a web page", "One link for every bio, post, Status, flyer and ad"].map((x) => <li key={x} className="flex gap-2.5 text-[16px] text-ink-2"><Check />{x}</li>)}
+            {["Your own name: knotfy.com/yourbusiness", "Shows your logo and photo when shared on WhatsApp, Instagram and more", "Opens the WhatsApp app with a ready message, not a web page", "One link for every bio, post, Status, flyer and ad"].map((x) => <li key={x} className="flex gap-2.5 text-[16px] text-ink-2"><Check />{x}</li>)}
           </ul>
         </Reveal>
         <Reveal delay={100} className="rounded-[32px] bg-[#f5f5f7] p-5 sm:p-8"><LinkCompareMock /></Reveal>
@@ -672,7 +672,7 @@ export function AdMock() {
       <p className="px-4 pb-3 text-[13px] leading-snug text-ink-2">Handmade leather totes, made to order in Lagos. Free delivery in Lekki this week only. Tap to chat and order 👜</p>
       <div className="aspect-square bg-gradient-to-br from-[#2b1a10] via-[#7a4e2c] to-[#d6a777]" />
       <div className="flex items-center justify-between gap-3 bg-[#f5f5f7] px-4 py-3">
-        <div className="min-w-0"><p className="truncate text-[11.5px] text-muted">knotfy.vercel.app/amaka</p><p className="truncate text-[13.5px] font-semibold text-ink">Chat with Amaka Bags</p></div>
+        <div className="min-w-0"><p className="truncate text-[11.5px] text-muted">knotfy.com/amaka</p><p className="truncate text-[13.5px] font-semibold text-ink">Chat with Amaka Bags</p></div>
         <span className="shrink-0 rounded-[8px] bg-[#00c46a] px-3 py-2 text-[12.5px] font-semibold text-[#06140c]">Send message</span>
       </div>
     </div>

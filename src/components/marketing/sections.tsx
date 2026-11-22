@@ -11,7 +11,7 @@ import { QrDemo } from "@/components/landing/qr-demo";
 import { AiShowcase } from "@/components/landing/ai-showcase";
 import { price, TIER_INFO, TIERS } from "@/lib/plans";
 
-export const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.vercel.app").replace(/^https?:\/\//, "");
+export const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/^https?:\/\//, "");
 
 export function Claim({ id }: { id?: string }) {
   return (

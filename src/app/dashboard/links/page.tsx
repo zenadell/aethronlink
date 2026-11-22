@@ -13,7 +13,7 @@ export default async function LinksPage() {
   const since = new Date(Date.now() - 30 * 864e5);
   const links = await db.link.findMany({
     where: { userId: user.id }, orderBy: { createdAt: "desc" },
-    include: { _count: { select: { channels: true } }, handoffs: { where: { occurredAt: { gte: since }, isBot: false }, select: { id: true } } },
+    include: { _count: { select: { channels: true, handoffs: { where: { occurredAt: { gte: since }, isBot: false } } } } },
   });
   const base = process.env.NEXT_PUBLIC_APP_URL;
   return (
@@ -39,7 +39,7 @@ export default async function LinksPage() {
                 </div>
               </Link>
               <div className="flex items-center gap-5">
-                <div className="text-right"><p className="font-display text-lg font-semibold tabular">{l.handoffs.length}</p><p className="text-[11px] text-muted">chats · 30d</p></div>
+                <div className="text-right"><p className="font-display text-lg font-semibold tabular">{l._count.handoffs}</p><p className="text-[11px] text-muted">chats · 30d</p></div>
                 <div className="text-right"><p className="font-display text-lg font-semibold tabular">{l._count.channels + 1}</p><p className="text-[11px] text-muted">channels</p></div>
                 <CopyButton text={`${base}/${l.slug}`} />
               </div>

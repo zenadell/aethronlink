@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconChart, IconCoins, IconGear, IconHome, IconLink, IconMegaphone, IconProfile, IconSpark, IconUsers } from "./icons";
+import { LinkPending } from "./nav-pending";
 
 const items = [
   { href: "/dashboard", label: "Overview", short: "Home", Icon: IconHome, exact: true, tab: true },
@@ -24,9 +25,10 @@ export function SideNav() {
       {items.map(({ href, label, Icon, exact, ai }) => {
         const on = isActive(path, href, exact);
         return (
-          <Link key={href} href={href} className={`flex h-9 items-center gap-3 rounded-[11px] px-2.5 text-[13.5px] transition ${on ? "bg-black/[.05] font-medium text-ink" : "text-ink-2 hover:bg-black/[.03] hover:text-ink"}`}>
+          <Link key={href} href={href} className={`flex h-9 items-center gap-3 rounded-[11px] px-2.5 text-[13.5px] transition active:scale-[.98] ${on ? "bg-black/[.05] font-medium text-ink" : "text-ink-2 hover:bg-black/[.03] hover:text-ink"}`}>
             <Icon className={`h-[18px] w-[18px] ${on ? "text-ink" : "text-muted"}`} /> {label}
             {ai && <span className="ml-auto rounded-full bg-[#efeaff] px-1.5 py-px text-[10px] font-semibold text-[#5a3fe0]">AI</span>}
+            <LinkPending dot={!ai} />
           </Link>
         );
       })}
@@ -42,10 +44,11 @@ export function TabBar() {
         {items.filter((x) => x.tab).map(({ href, label, short, Icon, exact }) => {
           const on = isActive(path, href, exact);
           return (
-            <Link key={href} href={href} className={`relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10.5px] transition ${on ? "font-semibold text-ink" : "text-muted"}`}>
+            <Link key={href} href={href} className={`relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10.5px] transition active:scale-[.96] ${on ? "font-semibold text-ink" : "text-muted"}`}>
               {on && <span className="absolute top-0 h-[2px] w-6 rounded-full bg-ink" />}
               <Icon className={`h-[21px] w-[21px] ${on ? "text-ink" : ""}`} />
               {short ?? label}
+              <LinkPending />
             </Link>
           );
         })}
