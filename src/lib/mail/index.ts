@@ -7,8 +7,10 @@ import { renderEmail, type EmailContent } from "./template";
 
 export type MailUser = { id: string; email: string; name: string; emailTips: boolean };
 export const appUrl = () => process.env.NEXT_PUBLIC_APP_URL ?? "";
-/** The founder who signs welcome and onboarding emails. */
+/** The founder who signs the welcome email. */
 export const founder = () => ({ name: process.env.FOUNDER_NAME || "Ezinna", title: process.env.FOUNDER_TITLE || "Founder, Knotfy" });
+/** The team identity used for onboarding tips and support emails. */
+export const team = () => ({ name: "Knotfy Team", title: "Seller Support" });
 
 /**
  * Sends one email at most once per (user, kind, key). The log row is claimed first, so two

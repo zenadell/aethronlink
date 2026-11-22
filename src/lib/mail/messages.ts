@@ -3,7 +3,7 @@ import { db } from "../db";
 import { fmtMoney } from "../money";
 import { access, isInterval, isTier, price, tierName } from "../plans";
 import { signToken, pwFingerprint } from "../tokens";
-import { appUrl, deliver, founder, type MailUser } from "./index";
+import { appUrl, deliver, founder, team, type MailUser } from "./index";
 import { esc, type EmailContent } from "./template";
 
 const first = (name: string) => esc(name.split(" ")[0] || "there");
@@ -27,8 +27,7 @@ export async function sendVerifyEmail(u: MailUser, claim = "") {
 
 /** Sent once the email is confirmed: a personal note from the founder, like the best SaaS welcomes. */
 export async function sendWelcome(u: MailUser) {
-  const f = founder();
-  return deliver(u, "welcome", "once", `Welcome to Knotfy, ${u.name.split(" ")[0] || "there"}`, welcomeContent(u.name), { fromName: `${f.name} from Knotfy` });
+  return deliver(u, "welcome", "once", `Welcome to Knotfy, ${u.name.split(" ")[0] || "there"}`, welcomeContent(u.name), { fromName: team().name });
 }
 
 export function welcomeContent(name: string): EmailContent {
@@ -111,13 +110,13 @@ async function runOnboardingTips(now: number) {
     });
     for (const u of users) {
       if (tip.kind === "tip_1" && !u.links.length) continue; // they get the "claim your link" nudge instead
-      const f = founder();
+      const t = team();
       const r = await deliver(u, tip.kind, "once", tip.subject, {
         preheader: tip.preheader, heading: "",
         blocks: tip.blocks(first(u.name), u.links[0]?.slug ?? "yourname", access(u).state === "trial"),
         cta: { label: tip.cta.label, url: `${appUrl()}${tip.cta.path}` },
-        signoff: f,
-      }, { tips: true, fromName: `${f.name} from Knotfy` });
+        signoff: t,
+      }, { tips: true, fromName: t.name });
       if ("sent" in r && r.sent) sent++;
     }
   }
