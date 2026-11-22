@@ -43,7 +43,7 @@ export function welcomeContent(name: string): EmailContent {
       { type: "p", html: "I started Knotfy for one simple reason. People who sell on WhatsApp post everywhere: Instagram, TikTok, their Status, flyers. Chats come in, money comes in, but nobody can tell which post actually brought the sale. So you keep guessing what to post next." },
       { type: "p", html: "Knotfy fixes that. Here's what you now have:" },
       { type: "list", items: [
-        { title: "Your own link.", body: `<b>${esc(host())}/yourname</b> opens your WhatsApp straight away, even from inside Instagram and TikTok.` },
+        { title: "Your own link.", body: `<b>${esc(host()).replace(".", ".&#8203;")}/&#8203;yourname</b> opens your WhatsApp straight away, even from inside Instagram and TikTok.` },
         { title: "A link for every place you post.", body: "Every chat arrives with a small ref code, so you know if it came from your bio, your Status or an ad." },
         { title: "Your Knotfy Agent.", body: "It logs sales from a payment screenshot, writes posts and replies in your voice, and finds old customers worth messaging." },
         { title: "A Monday money report.", body: "Which channel made you money last week, and what to post more of." },
