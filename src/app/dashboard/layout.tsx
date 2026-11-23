@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
 
   return (
-    <div className="app relative min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
+    <div className="app relative min-h-dvh overflow-x-clip lg:grid lg:grid-cols-[256px_1fr]">
       {viewing && (
         <form action={stopViewing} className="fixed inset-x-0 top-0 z-[70] flex items-center justify-center gap-3 bg-ink px-4 py-2 text-[13px] text-white">
           <span>Admin view: you&apos;re seeing <b>{user.email}</b>&apos;s dashboard. Changes you make are real.</span>

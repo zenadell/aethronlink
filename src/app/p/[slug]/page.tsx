@@ -101,7 +101,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   ].filter(Boolean) as { v: string; l: string }[];
 
   return (
-    <div className="min-h-dvh bg-[#f7f7f5] pb-36">
+    <div className="min-h-dvh overflow-x-clip bg-[#f7f7f5] pb-36">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* Knotfy bar: who made this page, and a way in for buyers who sell too */}
       <div className="sticky top-0 z-30 px-3 pt-3">

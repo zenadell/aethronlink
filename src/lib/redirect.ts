@@ -67,8 +67,17 @@ async function previewCard(req: NextRequest, link: PreviewLink) {
     // The small square icon chat apps show beside the preview: the seller's logo or photo, not Knotfy's.
     ...(icon ? [`<link rel="icon" href="${esc(icon)}">`, `<link rel="apple-touch-icon" href="${esc(icon)}">`] : []),
   ].join("");
-  return new NextResponse(shell(title, `<div class="c"><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>`, head), {
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" },
+  // If a person ever gets this card (an app that looks like a bot), send them on at once and give them real
+  // buttons. ?h=1 tells the link handler "a human is here" so it skips the bot check.
+  const sep = req.nextUrl.search ? "&" : "?";
+  const human = `${req.nextUrl.pathname}${req.nextUrl.search}${sep}h=1`;
+  const body = `<div class="c"><h1>${esc(link.title)}</h1><p>${esc(desc)}</p>`
+    + `<a class="b" href="${esc(human)}">Open ${esc(link.title)}</a>`
+    + `<div class="f"><a href="/p/${esc(link.slug)}">View profile</a></div></div>`
+    + `<script>location.replace(${JSON.stringify(human)})</script>`;
+  // Never cached for others: a crawler's card must not be served to the next person who taps the link.
+  return new NextResponse(shell(title, body, head), {
+    headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE, "X-Robots-Tag": "noindex" },
   });
 }
 
@@ -101,7 +110,7 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   const phone = link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone;
 
   // Link-preview crawlers (WhatsApp, Facebook, Slack...) get a rich preview card and are not counted.
-  if (ua.isBot) return await previewCard(req, link);
+  if (ua.isBot && req.nextUrl.searchParams.get("h") !== "1") return await previewCard(req, link);
 
   // "Page first": show the profile page, whose chat button comes back here with ?direct=1 (same channel, same ref prefix).
   const landing = channel ? channel.landing : link.landing;

@@ -30,7 +30,7 @@ const LENS_MAP = "data:image/svg+xml," + encodeURIComponent(
 );
 
 // maximumScale stops iOS auto-zooming on focus; people can still pinch-zoom (iOS ignores it for pinch).
-export const viewport: Viewport = { themeColor: "#f5f5f7", colorScheme: "light", width: "device-width", initialScale: 1, maximumScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f5f5f7", colorScheme: "light", width: "device-width", initialScale: 1, maximumScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

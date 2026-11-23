@@ -114,7 +114,8 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
             const s = stat(c.id);
             const q = `/api/qr?link=${link.id}${c.key ? `&ch=${c.key}` : ""}`;
             return (
-              <li key={c.id ?? "direct"} className="flex flex-wrap items-center gap-4 px-5 py-4">
+              // Phones: QR + details side by side, numbers and buttons on their own line below. Wider screens: one row.
+              <li key={c.id ?? "direct"} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-5 py-4 md:flex md:items-center">
                 <a href={`${q}&fmt=png&dl=1`} title="Download QR (PNG)" className="shrink-0 rounded-xl bg-white p-1.5 shadow-[0_0_24px_-8px_rgba(10,159,92,.5)] transition hover:scale-105">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={q} alt={`QR code for ${c.name}`} width={52} height={52} />
@@ -123,18 +124,19 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
                   <p className="flex items-center gap-2 font-medium">{c.name} <code className="rounded bg-sunken px-1.5 font-mono text-[11px] text-muted">{c.prefix}-</code></p>
                   <p className="text-[12.5px] text-muted">{whereTo(c.key)}</p>
                   <p className="mt-0.5 truncate font-mono text-[13px] text-ink-2">{url.replace(/^https?:\/\//, "")}</p>
-                  <form action={setLanding} className="mt-2 inline-flex items-center gap-1 rounded-full bg-black/[.04] p-0.5 text-[12px]">
+                  <p className="mt-2 text-[11.5px] text-muted">When tapped, open</p>
+                  <form action={setLanding} className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-black/[.05] p-0.5 text-[12px]">
                     <input type="hidden" name="linkId" value={link.id} />
                     {c.id && <input type="hidden" name="channelId" value={c.id} />}
-                    <span className="px-2 text-muted">When tapped, open</span>
                     {([["page", "Profile"], ["direct", "WhatsApp chat"]] as const).map(([v, l]) => (
-                      <button key={v} name="landing" value={v} className={`rounded-full px-2.5 py-1 transition ${c.landing === v ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
+                      <button key={v} name="landing" value={v} className={`whitespace-nowrap rounded-full px-2.5 py-1 transition ${c.landing === v ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
                     ))}
                   </form>
                 </div>
-                <div className="flex items-center gap-4 text-right">
+                <div className="col-span-2 flex items-center gap-4 border-t border-line pt-3 md:col-auto md:border-0 md:pt-0 md:text-right">
                   <div><p className="text-sm font-medium tabular">{s.h}</p><p className="text-[11px] text-muted">chats</p></div>
-                  <div className="w-16"><p className="text-sm font-medium tabular">{fmtMoney(s.r, user.currency, true)}</p><p className="text-[11px] text-muted">revenue</p></div>
+                  <div className="md:w-16"><p className="text-sm font-medium tabular">{fmtMoney(s.r, user.currency, true)}</p><p className="text-[11px] text-muted">revenue</p></div>
+                  <span className="flex-1 md:hidden" />
                   <CopyButton text={url} />
                   <a href={`${q}&fmt=svg&dl=1`} className="hidden text-[12px] text-muted hover:text-ink sm:block">SVG</a>
                   {c.id && (
