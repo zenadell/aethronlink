@@ -6,6 +6,7 @@ import type { ProposedAction, Turn } from "@/lib/assistant/brain";
 import type { PosterDoc, SizeKey } from "@/lib/posters/schema";
 import { fileToDataUrl } from "../ai/image";
 import { CopyButton } from "../copy";
+import { Mark } from "../ui";
 import { downloadPoster, PosterView } from "../posters/poster-view";
 
 /**
@@ -88,77 +89,88 @@ export function AssistantDock() {
     } finally { setUploading(false); if (file.current) file.current.value = ""; }
   };
 
+  const busy = thinking || running;
   return (
     <>
       {!open && (
-        <button onClick={() => setOpen(true)} aria-label="Ask Knotfy" className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 items-center gap-2 rounded-full bg-[#0f1a14] pl-3.5 pr-4 text-[14px] font-semibold text-white shadow-[0_14px_34px_-12px_rgba(0,0,0,.55)] transition hover:scale-[1.03] lg:bottom-6 lg:right-6">
-          <Spark className="h-5 w-5 text-[#00c46a]" /> Ask Knotfy
+        <button onClick={() => setOpen(true)} aria-label="Ask Knotfy" className="fixed bottom-[calc(78px+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 items-center gap-2.5 rounded-full border border-black/[.06] bg-white/80 pl-1.5 pr-4 text-[14.5px] font-semibold tracking-[-0.01em] text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgba(0,0,0,.28),0_1px_2px_rgba(0,0,0,.06)] backdrop-blur-2xl backdrop-saturate-150 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,.32)] lg:bottom-6 lg:right-6">
+          <Orb size={36} /> Ask Knotfy
         </button>
       )}
       {open && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-[#f7f7f5] lg:inset-auto lg:bottom-6 lg:right-6 lg:h-[min(720px,calc(100dvh-48px))] lg:w-[420px] lg:overflow-hidden lg:rounded-[26px] lg:shadow-[0_0_0_1px_rgba(0,0,0,.06),0_30px_80px_-24px_rgba(0,0,0,.45)]">
-          <div className="flex items-center gap-3 border-b border-black/[.06] bg-white px-4 py-3">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0f1a14]"><Spark className="h-[18px] w-[18px] text-[#00c46a]" /></span>
-            <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold leading-tight">Knotfy Assistant</p><p className="text-[12px] text-muted">Chatting is free · actions ask first</p></div>
-            <button onClick={() => setOpen(false)} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-black/[.05] hover:text-ink">✕</button>
-          </div>
+        <div role="dialog" aria-label="Knotfy Assistant" className="fixed inset-0 z-[60] flex flex-col bg-[#f5f5f7] lg:inset-auto lg:bottom-6 lg:right-6 lg:h-[min(740px,calc(100dvh-48px))] lg:w-[430px] lg:overflow-hidden lg:rounded-[30px] lg:bg-[#f5f5f7] lg:shadow-[0_0_0_1px_rgba(0,0,0,.06),0_40px_100px_-30px_rgba(0,0,0,.45)] lg:backdrop-blur-2xl">
+          <header className="flex items-center gap-3 px-5 pb-3 pt-[calc(14px+env(safe-area-inset-top))] lg:pt-4">
+            <Orb size={34} thinking={busy} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[16px] font-semibold leading-tight tracking-[-0.02em] text-[#1d1d1f]">Knotfy</p>
+              <p className="text-[12.5px] leading-tight text-[#86868b]">{busy ? <span className="kn-shimmer font-medium">{running ? "Working on it" : "Thinking"}</span> : "Your assistant · chatting is free"}</p>
+            </div>
+            <button onClick={() => setOpen(false)} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-black/[.06] text-[#6e6e73] transition hover:bg-black/[.1] hover:text-[#1d1d1f]">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+          <div className="mx-5 h-px bg-black/[.06]" />
 
-          <div ref={list} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+          <div ref={list} className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
             {!msgs.length && (
-              <div className="pt-6 text-center">
-                <p className="text-[17px] font-semibold tracking-[-0.01em]">How can I help today?</p>
-                <p className="mx-auto mt-1 max-w-[280px] text-[13px] text-muted">Ask about your sales, or tell me to make a poster, write a post, add a link or log a sale.</p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {SUGGEST.map((s) => <button key={s} onClick={() => send(s)} className="rounded-full bg-white px-3.5 py-2 text-[13px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.08)] hover:text-ink">{s}</button>)}
+              <div className="flex flex-col items-center pt-8 text-center">
+                <Orb size={64} />
+                <p className="mt-5 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#1d1d1f]">Hi, I&apos;m Knotfy.</p>
+                <p className="mt-2 max-w-[290px] text-[14.5px] leading-relaxed text-[#6e6e73]">Ask about your sales, or tell me what to make. I check with you before doing anything.</p>
+                <div className="mt-7 grid w-full grid-cols-2 gap-2.5">
+                  {SUGGEST.map((s) => <button key={s} onClick={() => send(s)} className="rounded-[18px] border border-black/[.05] bg-white/80 px-3.5 py-3 text-left text-[13.5px] leading-snug text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition hover:bg-white">{s}</button>)}
                 </div>
               </div>
             )}
             {msgs.map((m) => m.role === "user" ? (
               <div key={m.id} className="flex justify-end">
-                <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-[#0f1a14] px-3.5 py-2.5 text-[14px] leading-relaxed text-white">
-                  {m.photos && <div className="mb-2 flex gap-1.5">{m.photos.map((id) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={id} src={`/api/photo/${id}`} alt="" className="h-12 w-12 rounded-lg object-cover" />)}</div>}
+                <div className="max-w-[82%] rounded-[22px] bg-[#1d1d1f] px-4 py-2.5 text-[15px] leading-relaxed tracking-[-0.01em] text-white">
+                  {m.photos && <div className="mb-2 flex gap-1.5">{m.photos.map((id) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={id} src={`/api/photo/${id}`} alt="" className="h-14 w-14 rounded-xl object-cover" />)}</div>}
                   {m.text}
                 </div>
               </div>
             ) : m.role === "assistant" ? (
-              <div key={m.id} className="max-w-[92%]">
-                <div className="rounded-[18px] rounded-bl-[6px] bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05)]"><Rich text={m.text} /></div>
-                {m.action && (
-                  <div className="mt-2 rounded-[18px] bg-white p-3 shadow-[0_0_0_1px_rgba(0,0,0,.08)]">
-                    <p className="text-[13.5px] font-medium">{m.action.summary}</p>
-                    <p className="mt-0.5 text-[12px] text-muted">{m.action.cost}</p>
-                    {m.state === "pending" ? (
-                      <div className="mt-2.5 flex gap-2">
-                        <button disabled={running} onClick={() => run(m.id, m.action!)} className="h-9 rounded-full bg-[#0f1a14] px-4 text-[13px] font-semibold text-white disabled:opacity-50">Do it</button>
-                        <button onClick={() => skip(m.id)} className="h-9 rounded-full px-3 text-[13px] text-muted hover:text-ink">Not now</button>
-                      </div>
-                    ) : <p className="mt-1.5 text-[12px] text-faint">{m.state === "done" ? "Confirmed" : "Skipped"}</p>}
-                  </div>
-                )}
+              <div key={m.id} className="flex gap-2.5">
+                <Orb size={24} className="mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]"><Rich text={m.text} /></div>
+                  {m.action && (
+                    <div className="mt-3 rounded-[20px] border border-black/[.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,.04),0_8px_24px_-14px_rgba(0,0,0,.18)]">
+                      <p className="text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-[#1d1d1f]">{m.action.summary}</p>
+                      <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-medium ${m.action.cost === "Free" ? "bg-[#e8f8ef] text-[#067a46]" : "bg-black/[.05] text-[#6e6e73]"}`}>{m.action.cost}</span>
+                      {m.state === "pending" ? (
+                        <div className="mt-3.5 flex gap-2">
+                          <button disabled={running} onClick={() => run(m.id, m.action!)} className="h-10 flex-1 rounded-full bg-[#1d1d1f] text-[14px] font-semibold text-white transition hover:bg-black disabled:opacity-40">Do it</button>
+                          <button onClick={() => skip(m.id)} className="h-10 flex-1 rounded-full bg-black/[.05] text-[14px] font-medium text-[#1d1d1f] transition hover:bg-black/[.08]">Not now</button>
+                        </div>
+                      ) : <p className="mt-2 text-[12.5px] text-[#86868b]">{m.state === "done" ? "✓ Confirmed" : "Skipped"}</p>}
+                    </div>
+                  )}
+                </div>
               </div>
             ) : <ResultView key={m.id} r={m.result} onPick={(doc, size) => poster && setPoster({ ...poster, doc, size })} />)}
-            {(thinking || running) && <div className="flex items-center gap-1.5 px-1 py-2 text-[13px] text-muted"><Dots /> {running ? "Working on it…" : "Thinking…"}</div>}
-            {error && <p className="rounded-2xl bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn">{error}</p>}
+            {busy && <div className="flex items-center gap-2.5"><Orb size={24} thinking /><span className="kn-shimmer text-[14.5px] font-medium">{running ? "Working on it…" : "Thinking…"}</span></div>}
+            {error && <p className="rounded-[18px] bg-[#fff4e5] px-4 py-3 text-[13.5px] text-[#9a5b00]">{error}</p>}
           </div>
 
-          <div className="border-t border-black/[.06] bg-white px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 lg:pb-3">
+          <div className="px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-1 lg:px-4 lg:pb-4">
             {photos.length > 0 && (
-              <div className="mb-2 flex items-center gap-1.5">
+              <div className="mb-2 flex items-center gap-2 px-1">
                 {photos.map((id) => (
                   <span key={id} className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/api/photo/${id}`} alt="" className="h-11 w-11 rounded-lg object-cover" />
-                    <button onClick={() => setPhotos((p) => p.filter((x) => x !== id))} aria-label="Remove photo" className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-black/70 text-[10px] text-white">✕</button>
+                    <img src={`/api/photo/${id}`} alt="" className="h-12 w-12 rounded-xl object-cover shadow-[0_0_0_1px_rgba(0,0,0,.06)]" />
+                    <button onClick={() => setPhotos((p) => p.filter((x) => x !== id))} aria-label="Remove photo" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[#1d1d1f] text-[9px] text-white shadow">✕</button>
                   </span>
                 ))}
-                <span className="text-[11.5px] text-muted">Used for posters</span>
+                <span className="text-[12px] text-[#86868b]">For your poster</span>
               </div>
             )}
-            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2">
+            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-1.5 rounded-[26px] border border-black/[.07] bg-white p-1.5 shadow-[0_1px_2px_rgba(0,0,0,.04),0_10px_30px_-18px_rgba(0,0,0,.25)]">
               <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => attach(e.target.files)} />
-              <button type="button" onClick={() => file.current?.click()} disabled={uploading || photos.length >= 6} aria-label="Add photos" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-black/[.05] text-ink-2 hover:bg-black/[.08] disabled:opacity-40">{uploading ? <Dots /> : <Clip />}</button>
-              <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} placeholder="Message Knotfy…" className="max-h-32 min-h-11 flex-1 resize-none rounded-[22px] bg-black/[.04] px-4 py-2.5 text-[15px] outline-none placeholder:text-faint focus:bg-black/[.06]" />
-              <button disabled={!text.trim() || thinking} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0f1a14] text-white disabled:opacity-30"><Arrow /></button>
+              <button type="button" onClick={() => file.current?.click()} disabled={uploading || photos.length >= 6} aria-label="Add photos" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#6e6e73] transition hover:bg-black/[.05] hover:text-[#1d1d1f] disabled:opacity-40">{uploading ? <Dots /> : <Plus />}</button>
+              <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} rows={1} placeholder="Ask Knotfy anything" className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-[15.5px] leading-snug tracking-[-0.01em] text-[#1d1d1f] outline-none placeholder:text-[#a1a1a6]" />
+              <button disabled={!text.trim() || thinking} aria-label="Send" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1d1d1f] text-white transition disabled:bg-black/[.08] disabled:text-[#a1a1a6]"><Arrow /></button>
             </form>
           </div>
         </div>
@@ -170,19 +182,19 @@ export function AssistantDock() {
 function ResultView({ r, onPick }: { r: RunResult; onPick: (doc: PosterDoc, size: SizeKey) => void }) {
   const [sel, setSel] = useState(0);
   const [saving, setSaving] = useState(false);
-  if (!r.ok) return <p className="max-w-[92%] rounded-2xl bg-warn-soft px-3.5 py-2.5 text-[13.5px] text-warn">{r.error}{r.upgrade ? <> <Link href="/dashboard/billing" className="font-medium underline">See plans</Link></> : null}</p>;
+  if (!r.ok) return <p className="ml-[34px] rounded-[18px] bg-[#fff4e5] px-4 py-3 text-[13.5px] text-[#9a5b00]">{r.error}{r.upgrade ? <> <Link href="/dashboard/billing" className="font-medium underline">See plans</Link></> : null}</p>;
   if (r.kind === "text") return (
-    <div className="max-w-[92%] rounded-[18px] rounded-bl-[6px] bg-white px-3.5 py-2.5 text-[14px] leading-relaxed shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
+    <div className="ml-[34px] text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]">
       <p>{r.text}</p>
-      {r.copy && <div className="mt-2 rounded-xl bg-[#f6f6f3] p-3"><p className="whitespace-pre-wrap text-[13.5px] text-ink-2">{r.copy}</p><div className="mt-2"><CopyButton text={r.copy} /></div></div>}
+      {r.copy && <div className="mt-3 rounded-[18px] border border-black/[.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,.04)]"><p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[#1d1d1f]">{r.copy}</p><div className="mt-3"><CopyButton text={r.copy} /></div></div>}
     </div>
   );
   const docs = r.kind === "posters" ? r.design.options.map((o) => ({ doc: o.doc, size: (o.sizes[0] ?? o.doc.size) as SizeKey, name: o.name })) : [{ doc: r.doc, size: r.doc.size, name: "Edited poster" }];
   const cur = docs[Math.min(sel, docs.length - 1)];
   const save = async () => { setSaving(true); try { await downloadPoster(cur.doc, cur.size, "knotfy-poster"); } finally { setSaving(false); } };
   return (
-    <div className="max-w-[92%] rounded-[18px] rounded-bl-[6px] bg-white p-3 shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
-      <p className="px-0.5 text-[14px] leading-relaxed">{r.text}</p>
+    <div className="ml-[34px]">
+      <p className="text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]">{r.text}</p>
       <div className="mt-2.5"><PosterView doc={cur.doc} size={cur.size} scale={0.45} /></div>
       {docs.length > 1 && (
         <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -194,15 +206,18 @@ function ResultView({ r, onPick }: { r: RunResult; onPick: (doc: PosterDoc, size
         </div>
       )}
       <div className="mt-2.5 flex gap-2">
-        <button onClick={save} disabled={saving} className="h-9 flex-1 rounded-full bg-[#0f1a14] text-[13px] font-semibold text-white disabled:opacity-50">{saving ? "Preparing…" : "Download"}</button>
-        <Link href="/dashboard/studio?tab=poster" className="grid h-9 place-items-center rounded-full px-3 text-[13px] text-muted hover:text-ink">Open in Studio</Link>
+        <button onClick={save} disabled={saving} className="h-10 flex-1 rounded-full bg-[#1d1d1f] text-[14px] font-semibold text-white disabled:opacity-50">{saving ? "Preparing…" : "Download"}</button>
+        <Link href="/dashboard/studio?tab=poster" className="grid h-10 flex-1 place-items-center rounded-full bg-black/[.05] text-[14px] font-medium text-[#1d1d1f] hover:bg-black/[.08]">Open in Studio</Link>
       </div>
-      {r.kind === "posters" && r.design.caption && <div className="mt-2.5 rounded-xl bg-[#f6f6f3] p-3"><p className="whitespace-pre-wrap text-[13px] text-ink-2">{r.design.caption}</p><div className="mt-2"><CopyButton text={r.design.caption} /></div></div>}
+      {r.kind === "posters" && r.design.caption && <div className="mt-3 rounded-[18px] border border-black/[.06] bg-white p-4"><p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#1d1d1f]">{r.design.caption}</p><div className="mt-2"><CopyButton text={r.design.caption} /></div></div>}
     </div>
   );
 }
 
-const Spark = ({ className = "" }: { className?: string }) => <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden><path d="M12 2.5l1.9 5.4 5.6 2-5.6 2L12 17.3l-1.9-5.4-5.6-2 5.6-2L12 2.5zM19 14.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4z" /></svg>;
+/** The assistant's face: the Knotfy mark, breathing softly; a turning green ring while it thinks. */
+function Orb({ size = 32, thinking = false, className = "" }: { size?: number; thinking?: boolean; className?: string }) {
+  return <span className={`kn-orb ${thinking ? "is-thinking" : ""} ${className}`} style={{ width: size, height: size }}><Mark size={size} /></span>;
+}
+const Plus = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>;
 const Arrow = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>;
-const Clip = () => <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="5" width="17" height="14" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 15.5l-4.2-4.2a1.5 1.5 0 0 0-2.1 0L6 19" /></svg>;
 const Dots = () => <span className="inline-flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-current" style={{ animationDelay: `${i * 120}ms` }} />)}</span>;
