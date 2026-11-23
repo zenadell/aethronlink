@@ -110,9 +110,10 @@ export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[
         <h2 className="text-[13px] font-medium text-muted">Photos</h2>
         <span className="text-[12px] text-faint">{photos.length} of 6 · first one is your cover</span>
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      {/* A grid that always fits the screen: no half-hidden tiles or sideways scrolling on phones. */}
+      <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
         {photos.map((id, i) => (
-          <div key={id} className="relative h-[116px] w-[92px] shrink-0 overflow-hidden rounded-[14px] bg-black/[.04] shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
+          <div key={id} className="relative aspect-[92/116] overflow-hidden sm:h-[116px] sm:w-[92px] rounded-[14px] bg-black/[.04] shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/api/photo/${id}`} alt="" className="h-full w-full object-cover" />
             {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">Cover</span>}
@@ -121,8 +122,8 @@ export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[
         ))}
         {photos.length < 6 && (
           <Upload linkId={linkId} kind="photo" render={(open, busy) => (
-            <button type="button" onClick={open} disabled={busy} className="grid h-[116px] w-[92px] shrink-0 place-items-center rounded-[14px] bg-white text-muted shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] transition hover:text-ink hover:shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.25)]">
-              {busy ? <Spinner /> : <span className="text-center text-[12px] font-medium"><span className="mx-auto mb-1 grid h-7 w-7 place-items-center rounded-full bg-black/[.05] text-[16px] leading-none text-ink">+</span>Add photo</span>}
+            <button type="button" onClick={open} disabled={busy} className="grid aspect-[92/116] w-full place-items-center rounded-[14px] bg-white text-muted sm:h-[116px] sm:w-[92px] shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] transition hover:text-ink hover:shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.25)]">
+              {busy ? <Spinner /> : <span className="text-center text-[11.5px] font-medium sm:text-[12px]"><span className="mx-auto mb-1 grid h-7 w-7 place-items-center rounded-full bg-black/[.05] text-[16px] leading-none text-ink">+</span>Add photo</span>}
             </button>
           )} />
         )}
@@ -170,12 +171,12 @@ export function SocialsEditor({ linkId, initial }: { linkId: string; initial: So
         {list.length < MAX_SOCIALS && available.length > 0 && (
           <div className={`px-4 py-3.5 ${list.length ? "border-t border-black/[.05]" : ""}`}>
             <p className="text-[12.5px] text-muted">{list.length ? "Add another" : "Add where buyers can find you"}</p>
-            <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+            <div className="mt-2.5 grid grid-cols-4 gap-1 min-[400px]:grid-cols-5 sm:flex sm:flex-wrap sm:gap-2">
               {available.map((k) => (
                 <button key={k} type="button" onClick={() => { setList((l) => [...l, { p: k, h: "" }]); setFocus(list.length); }}
-                  className="flex shrink-0 flex-col items-center gap-1 rounded-[14px] px-1.5 py-1 transition hover:bg-black/[.03]" title={PLATFORMS[k].name}>
+                  className="flex min-w-0 flex-col items-center gap-1 rounded-[14px] px-1 py-1 transition hover:bg-black/[.03] sm:px-1.5" title={PLATFORMS[k].name}>
                   <SocialIcon p={k} size={40} />
-                  <span className="text-[10.5px] text-muted">{PLATFORMS[k].name}</span>
+                  <span className="max-w-full truncate text-[10.5px] text-muted">{PLATFORMS[k].name}</span>
                 </button>
               ))}
             </div>
