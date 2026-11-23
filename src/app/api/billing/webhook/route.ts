@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { markBoostPaid } from "@/lib/boost";
+import { addPack } from "@/lib/posters/credits";
 import { activatePayment, parseMeta } from "@/lib/billing";
 import { planForCode, validSignature } from "@/lib/paystack";
 import { isInterval, isTier } from "@/lib/plans";
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
     switch (event) {
       case "charge.success": {
         if (meta.kind === "boost" && meta.boostId && data.reference) { await markBoostPaid(meta.boostId, data.reference); break; }
+        if (meta.kind === "poster_pack") { if (meta.pack && meta.userId && data.reference) await addPack(meta.userId, meta.pack, data.reference, data.amount ?? 0); break; }
         // The ₦50 card check that starts a card trial: never counts as a plan payment.
         if (meta.kind === "trial_card") { if (data.reference) await completeCardTrial(data.reference); break; }
         // First payments and every automatic renewal arrive here.

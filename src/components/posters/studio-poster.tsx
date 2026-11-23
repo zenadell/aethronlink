@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { aiPosterDesign, aiPosterEdit, savePoster } from "@/app/dashboard/ai-actions";
+import { buyPosterPack } from "@/app/dashboard/studio/credits/actions";
 import { SIZES, type PosterDoc, type SizeKey } from "@/lib/posters/schema";
 import { CopyButton } from "../copy";
 import { inputCls, Label } from "../ui";
@@ -14,7 +15,31 @@ type Design = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>[
 const CHIPS = ["Make the background red", "Move the price to the top", "Use my second photo", "Remove the badge"];
 const LETTERING_CHIP = "Match the original lettering";
 
-export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates, onUsed }: { channels: Ch[]; initialChannel: string; photosByLink: Photos; hasTemplates: boolean; onUsed: (n: number) => void }) {
+export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean };
+const naira = (kobo: number) => "₦" + (kobo / 100).toLocaleString("en");
+
+/** Shown when the seller is out of poster credits: packs never expire, and are used after the monthly allowance. */
+function PackOffer({ packs }: { packs: PosterCredits["packs"] }) {
+  return (
+    <div className="rounded-[22px] bg-white p-4 shadow-[0_0_0_1px_rgba(17,24,20,.08)]">
+      <p className="text-[14px] font-semibold">Get more poster credits</p>
+      <p className="mt-0.5 text-[12.5px] text-muted">1 credit = one design or one change. Packs never expire. <Link href="/dashboard/billing" className="font-medium text-brand">Or upgrade</Link> for more every month.</p>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {packs.map((p) => (
+          <form key={p.id} action={buyPosterPack}>
+            <input type="hidden" name="pack" value={p.id} />
+            <button className="w-full rounded-2xl bg-[#f6f6f3] px-3 py-3 text-left transition hover:bg-[#efeee9]">
+              <span className="block text-[15px] font-semibold">{p.credits} credits · {naira(p.price)}</span>
+              <span className="block text-[12px] text-muted">{p.label}</span>
+            </button>
+          </form>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates, credits, onUsed }: { channels: Ch[]; initialChannel: string; photosByLink: Photos; hasTemplates: boolean; credits: PosterCredits; onUsed: (n: number) => void }) {
   const router = useRouter();
   const [channel, setChannel] = useState(initialChannel);
   const [lang, setLang] = useState<"english" | "pidgin">("english");
@@ -29,7 +54,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
   const [size, setSize] = useState<SizeKey | null>(null);
   const [ask, setAsk] = useState("");
   const [chat, setChat] = useState<{ who: "you" | "ai"; text: string }[]>([]);
-  const [repaintsLeft, setRepaintsLeft] = useState<number | null>(null);
+  const [creditsLeft, setCreditsLeft] = useState(credits.left);
   const [busy, start] = useTransition();
   const [editing, startEdit] = useTransition();
   const [working, setWorking] = useState<"download" | "boost" | null>(null);
@@ -54,6 +79,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
       if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
       if (r.left !== null) onUsed(r.left);
       setNote(r.note ?? null);
+      setCreditsLeft(r.data.creditsLeft);
       setDesign(r.data); setDocs(r.data.options.map((o) => [o.doc])); setPick(0); setSize(null); setChat([]);
     });
   };
@@ -62,7 +88,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
     setChat((c) => [...c, { who: "you", text: request }]); setAsk("");
     startEdit(async () => {
       const r = await aiPosterEdit({ doc, request, linkId: design.ctx.linkId, photos: design.ctx.photos, size: sz });
-      if (r.ok) setRepaintsLeft(r.data.repaintsLeft);
+      if (r.ok) setCreditsLeft(r.data.creditsLeft);
       if (!r.ok) { setChat((c) => [...c, { who: "ai", text: r.error }]); return; }
       if (r.left !== null) onUsed(r.left);
       if (r.data.applied) setDocs((d) => d.map((s, i) => (i === pick ? [...s.slice(-29), r.data.doc] : s)));
@@ -124,11 +150,14 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         <button type="submit" disabled={busy || !hasTemplates} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition active:scale-[.98] disabled:opacity-50">
           {busy ? "Designing…" : "Design 3 posters"}
         </button>
-        <p className="text-center text-[12px] text-faint">{hasTemplates ? "Uses 1 AI action. Each change you ask for uses 1 more." : "Poster designs are coming soon."}</p>
+        <p className="text-center text-[12px] text-faint">{!hasTemplates ? "Poster designs are coming soon." : `Uses 1 poster credit. Each change uses 1 more. ${creditsLeft} left.`}</p>
       </form>
 
       <div ref={results} className="@container min-w-0 scroll-mt-4 space-y-4">
-        {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text} {error.upgrade && <Link href="/dashboard/billing" className="font-medium underline">Upgrade</Link>}</p>}
+        {credits.adminPreview && <p className="rounded-2xl bg-[#eef5ff] px-4 py-3 text-sm text-[#0a6fd6]">Admin preview: the poster maker is switched off for sellers, who see &ldquo;coming soon&rdquo;. Switch it on in Admin → Posters.</p>}
+        {credits.justPaid && <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">Payment received. Your poster credits are ready.</p>}
+        {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text}</p>}
+        {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}
         {busy ? (
           <div className="grid grid-cols-3 gap-3">{[0, 1, 2].map((i) => <div key={i} className="skel aspect-square" />)}</div>
         ) : !design || !opt || !doc ? (
@@ -161,7 +190,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
                   )}
                 </div>
                 <div className="flex min-w-0 flex-col gap-3">
-                  <div className="flex items-baseline justify-between gap-2"><p className="text-[14px] font-semibold">Change anything</p>{repaintsLeft !== null && <span className="text-[11.5px] text-muted">{repaintsLeft} picture repaints left</span>}</div>
+                  <div className="flex items-baseline justify-between gap-2"><p className="text-[14px] font-semibold">Change anything</p><span className="text-[11.5px] text-muted">{creditsLeft} credit{creditsLeft === 1 ? "" : "s"} left</span></div>
                   <div className="flex flex-wrap gap-1.5">
                     {doc.layers.some((l) => l.type === "text" && l.lettering && !l.hidden) && (
                       <button type="button" disabled={editing} onClick={() => edit(LETTERING_CHIP)} title="Repaints the headline in the original drawn style (5 AI actions)" className="rounded-full bg-gradient-to-r from-[#7b61ff] to-[#0a84ff] px-3 py-1.5 text-[12.5px] font-medium text-white disabled:opacity-50">✦ {LETTERING_CHIP}</button>

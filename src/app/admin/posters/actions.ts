@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { audit, requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
+import { setFeature } from "@/lib/features";
 import { blankDoc, draftFromImage, originalize } from "@/lib/posters/draft";
 import { draftOverlay } from "@/lib/posters/overlay";
 import { buildFromTools, runTools } from "@/lib/posters/tools";
@@ -162,4 +163,14 @@ export async function loadStarterTemplates(): Promise<void> {
     await audit(admin.id, "poster.approve", t.id, "starter template");
   }
   revalidatePath("/admin/posters");
+}
+
+/** Switches the poster maker on (live for sellers) or off (sellers see "coming soon"; admins can still test). */
+export async function setPostersLive(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const on = fd.get("on") === "1";
+  await setFeature("posters", on);
+  await audit(admin.id, on ? "feature.on" : "feature.off", "posters", "Poster maker");
+  revalidatePath("/admin/posters");
+  revalidatePath("/dashboard/studio");
 }

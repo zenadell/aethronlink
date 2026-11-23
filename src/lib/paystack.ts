@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { headers } from "next/headers";
 import { INTERVALS, TIERS, type Interval, type Tier } from "./plans";
 
 const BASE = "https://api.paystack.co";
@@ -8,6 +9,20 @@ const key = () => process.env.PAYSTACK_SECRET_KEY ?? "";
 export const paystackConfigured = () => key().startsWith("sk_");
 /** Local-only stand-in checkout so the whole flow can be exercised without keys. Never in production. */
 export const mockBilling = () => !paystackConfigured() && process.env.NODE_ENV !== "production";
+
+/**
+ * Where Paystack sends the buyer back after paying. Production: the real domain. Local development: the
+ * address the browser is actually on, because test servers run on different ports (a fixed localhost:3000
+ * sent buyers to a server that wasn't running and showed "not found").
+ */
+export async function billingCallbackUrl() {
+  if (process.env.NODE_ENV !== "production") {
+    const h = await headers();
+    const host = h.get("host");
+    if (host) return `${h.get("x-forwarded-proto") ?? "http"}://${host}/api/billing/callback`;
+  }
+  return `${process.env.NEXT_PUBLIC_APP_URL}/api/billing/callback`;
+}
 
 /** Paystack plan codes, one per tier and billing period, e.g. PAYSTACK_PLAN_PRO_MONTHLY. */
 const planEnv = (t: Tier, i: Interval) => `PAYSTACK_PLAN_${t.toUpperCase()}_${i.toUpperCase()}`;

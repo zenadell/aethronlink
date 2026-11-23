@@ -8,7 +8,7 @@ import { isInterval, isTier, price } from "@/lib/plans";
 import { activatePayment } from "@/lib/billing";
 import { CARD_CHECK_KOBO, QUICK_TRIAL_DAYS } from "@/lib/trial";
 import { access } from "@/lib/plans";
-import { disableSubscription, initialize, manageLink, mockBilling, paystackConfigured, planCode, type Channel } from "@/lib/paystack";
+import { disableSubscription, initialize, manageLink, mockBilling, paystackConfigured, planCode, type Channel, billingCallbackUrl } from "@/lib/paystack";
 
 const refId = customAlphabet("abcdefghijkmnpqrstuvwxyz23456789", 16);
 
@@ -30,7 +30,7 @@ export async function startCheckout(fd: FormData) {
   try {
     const r = await initialize({
       email: user.email, amount: price(tier, interval).amount, reference, plan, metadata: meta,
-      callbackUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/billing/callback`,
+      callbackUrl: await billingCallbackUrl(),
     });
     url = r.authorization_url;
   } catch (e) {
@@ -63,7 +63,7 @@ export async function beginCheckout(input: { tier: string; interval: string; mod
   try {
     const r = await initialize({
       email: user.email, amount: price(tier, interval).amount, reference, plan, metadata: meta, channels: CHANNELS[method],
-      callbackUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/billing/callback`,
+      callbackUrl: await billingCallbackUrl(),
     });
     return { accessCode: r.access_code, reference: r.reference };
   } catch (e) {
@@ -92,7 +92,7 @@ export async function beginCardTrial(input: { tier: string; interval: string }):
     const r = await initialize({
       email: user.email, amount: CARD_CHECK_KOBO, reference: `kt_${refId()}`, channels: ["card"],
       metadata: { userId: user.id, tier, interval, kind: "trial_card" },
-      callbackUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/billing/callback`,
+      callbackUrl: await billingCallbackUrl(),
     });
     return { accessCode: r.access_code, reference: r.reference };
   } catch (e) {

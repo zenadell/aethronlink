@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { access, limitsFor } from "@/lib/plans";
 import { CATEGORIES } from "@/lib/categories";
 import { BOOST_DAYS, BOOST_MIN, markBoostPaid, split } from "@/lib/boost";
-import { initialize, mockBilling, paystackConfigured } from "@/lib/paystack";
+import { initialize, mockBilling, paystackConfigured, billingCallbackUrl } from "@/lib/paystack";
 import { askJSON, VOICE } from "@/lib/ai";
 import { fmtMoney } from "@/lib/money";
 
@@ -78,7 +78,7 @@ export async function createBoost(_: PromoteState, fd: FormData): Promise<Promot
   if (!paystackConfigured()) return { error: "Payments aren't set up on this server yet." };
   let url: string;
   try {
-    url = (await initialize({ email: user.email, amount: d.total, reference, plan: null, metadata: { kind: "boost", boostId: boost.id, userId: user.id }, callbackUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/billing/callback` })).authorization_url;
+    url = (await initialize({ email: user.email, amount: d.total, reference, plan: null, metadata: { kind: "boost", boostId: boost.id, userId: user.id }, callbackUrl: await billingCallbackUrl() })).authorization_url;
   } catch (e) {
     console.error(e);
     return { error: "Paystack didn't respond. Nothing was charged. Please try again." };

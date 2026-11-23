@@ -4,6 +4,7 @@ import sharp from "sharp";
 import * as z from "zod/v4";
 import { askJSON } from "../ai";
 import { db } from "../db";
+import { paint, paintersFor, paintersOn, promptFor } from "./painters";
 import { renderPoster } from "./render";
 import { newId, SIZES, type PatchLayer, type PosterDoc, type SizeKey } from "./schema";
 
@@ -16,21 +17,11 @@ import { newId, SIZES, type PatchLayer, type PosterDoc, type SizeKey } from "./s
  * 2. Masked: only a crop around the target goes to the model; the result comes back as a patch with
  *    soft edges that is drawn inside that box only. Everything outside is untouched by construction,
  *    and exact text (prices, names, links) is still drawn by the engine on top.
- * 3. Verified: lettering is read back and must spell the requested words, else one retry, else nothing.
+ * 3. Verified: lettering is read back and must spell the requested words, else the next painter tries
+ *    (free Qwen seeds first, paid models only for paying customers), else nothing changes.
  */
 
-export const repaintOn = () => !!process.env.GEMINI_API_KEY;
-/**
- * Lettering needs the stronger text model (tested: Lite misspelled "SALES" as "SAOLES"; Nano Banana 2 got it
- * right with the crown and ring kept). Pixel edits are fine on the cheaper Lite model.
- */
-const PIXELS_MODEL = () => process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-lite-image";
-/**
- * Lettering attempts, in order. Tested on a drawn headline (KNOW YOUR WORTH → Knotfy YOUR SALES): Lite and
- * Nano Banana 2 kept bending SALES into WOLES/WORES around the ring-O; Nano Banana Pro got it right. Comma-separated override.
- */
-const LETTERING_MODELS = () => (process.env.GEMINI_LETTERING_MODELS || "gemini-3-pro-image,gemini-3-pro-image,gemini-3.1-flash-image").split(",").map((m) => m.trim()).filter(Boolean);
-export const REPAINT_COST = 5; // AI actions per repaint (on top of the edit itself)
+export const repaintOn = paintersOn;
 
 export type RepaintJob = {
   kind: "pixels" | "lettering";
@@ -46,29 +37,6 @@ const overlapRatio = (a: Box, b: Box) => {
   const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   return (ix * iy) / Math.max(1e-6, Math.min(a.w * a.h, b.w * b.h));
 };
-
-async function gemini(image: Buffer, prompt: string, model: string): Promise<Buffer | null> {
-  try {
-    const api = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
-    const res = await fetch(`${api}/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ inline_data: { mime_type: "image/png", data: image.toString("base64") } }, { text: prompt }] }],
-        generationConfig: { responseModalities: ["TEXT", "IMAGE"], temperature: 0.2 },
-      }),
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (!res.ok) { console.warn("[repaint] gemini", res.status, (await res.text()).slice(0, 300)); return null; }
-    const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data: string }; inline_data?: { data: string } }[] } }[] };
-    const part = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
-    const data = part?.inlineData?.data ?? part?.inline_data?.data;
-    return data ? Buffer.from(data, "base64") : null;
-  } catch (e) {
-    console.warn("[repaint] gemini failed", e);
-    return null;
-  }
-}
 
 /**
  * Quality gate for repainted lettering. Passes only when every requested word is there, spelled exactly,
@@ -92,34 +60,23 @@ async function letteringPasses(png: Buffer, expected: string) {
   return ok;
 }
 
-function promptFor(job: RepaintJob) {
-  if (job.kind === "lettering") {
-    return `This is a crop of a poster with stylised lettering that reads "${job.oldText ?? ""}". Replace that lettering with exactly "${job.newText}" ` +
-      `(same spelling, letter case and punctuation as given). Spelled letter by letter: ${(job.newText ?? "").split(/\s+/).filter(Boolean).map((w) => w.split("").join("-")).join(" / ")}. ` +
-      `Every letter must be a real, readable letter: decorations may sit on or around letters but must never replace one. Keep the same lettering style: letter shapes, weight, colours, decorations such as crowns, rings or outlines, ` +
-      `size, alignment and position. Keep the background exactly as it is. Add no other text.`;
-  }
-  return `Edit this image. Make only this change: ${job.instruction}. Keep everything else exactly as it is: composition, framing, perspective, colours, lighting, ` +
-    `textures and edges. Do not add any text, letters, logos or watermarks. Return the edited image with the same framing.`;
-}
-
 /**
  * Runs one repaint against the poster recipe and returns the new document (with the patch layer added,
  * replaced patches and lettering layers removed/hidden) or an explanation of why nothing changed.
  */
-export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, input: RepaintJob): Promise<{ ok: true; doc: PosterDoc; cached: boolean } | { ok: false; reason: string }> {
-  if (!repaintOn()) return { ok: false, reason: "Repainting isn't switched on yet." };
+export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, input: RepaintJob, opts: { paid: boolean }): Promise<{ ok: true; doc: PosterDoc; cached: boolean; costUsd: number; provider: string } | { ok: false; reason: string; costUsd: number }> {
+  if (!repaintOn()) return { ok: false, reason: "Repainting isn't switched on yet.", costUsd: 0 };
   let job = input;
   // Lettering: the area comes from the exact boxes of the lettering layers (plus a small margin), not the model's guess.
   const targets = job.kind === "lettering" ? doc.layers.filter((l) => l.type === "text" && l.lettering && (job.layers ?? []).includes(l.id)) : [];
-  if (job.kind === "lettering" && !targets.length) return { ok: false, reason: "There's no drawn lettering on this design to restyle." };
+  if (job.kind === "lettering" && !targets.length) return { ok: false, reason: "There's no drawn lettering on this design to restyle.", costUsd: 0 };
   if (targets.length) {
     const x0 = Math.min(...targets.map((l) => l.x)) - 1.5, y0 = Math.min(...targets.map((l) => l.y)) - 1.5;
     const x1 = Math.max(...targets.map((l) => l.x + l.w)) + 1.5, y1 = Math.max(...targets.map((l) => l.y + l.h)) + 1.5;
     job = { ...job, x: x0, y: y0, w: x1 - x0, h: y1 - y0, layers: targets.map((l) => l.id) };
   }
   const region: Box = { x: Math.max(0, job.x), y: Math.max(0, job.y), w: Math.min(100 - Math.max(0, job.x), job.w), h: Math.min(100 - Math.max(0, job.y), job.h) };
-  if (region.w < 1 || region.h < 1) return { ok: false, reason: "That area is too small to repaint." };
+  if (region.w < 1 || region.h < 1) return { ok: false, reason: "That area is too small to repaint.", costUsd: 0 };
 
   // Earlier patches this one fully replaces are dropped (and left out of the base).
   const replaced = new Set(doc.layers.filter((l) => l.type === "patch" && l.kind === job.kind && overlapRatio(l, region) > 0.7).map((l) => l.id));
@@ -132,12 +89,12 @@ export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, 
     // pasted back inside the lettering layers' own boxes, so no other old words can appear anywhere in the crop.
     const original = Buffer.from(await (await renderPoster(baseDoc, { size, scale: 1, original: true })).arrayBuffer());
     const mask = Buffer.alloc(W * H, 0);
-    const paint = (l: Box, v: number) => {
+    const fill = (l: Box, v: number) => {
       const x0 = Math.max(0, Math.round((l.x / 100) * W)), x1 = Math.min(W, Math.round(((l.x + l.w) / 100) * W));
       for (let y = Math.max(0, Math.round((l.y / 100) * H)); y < Math.min(H, Math.round(((l.y + l.h) / 100) * H)); y++) mask.fill(v, y * W + x0, y * W + x1);
     };
-    targets.forEach((l) => paint(l, 255));
-    doc.layers.forEach((l) => { if (l.type === "text" && !l.lettering && !l.hidden) paint(l, 0); }); // never other words
+    targets.forEach((l) => fill(l, 255));
+    doc.layers.forEach((l) => { if (l.type === "text" && !l.lettering && !l.hidden) fill(l, 0); }); // never other words
     // Two steps on purpose: sharp runs removeAlpha after joinChannel in one pipeline, which would drop the mask.
     const originalRgb = await sharp(original).removeAlpha().png().toBuffer();
     const originalMasked = await sharp(originalRgb).joinChannel(mask, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer();
@@ -151,29 +108,31 @@ export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, 
   crop.height = Math.min(H, px.y + px.h + pad) - crop.top;
   const cropPng = await sharp(base).extract(crop).png().toBuffer();
   if (process.env.POSTER_DEBUG_DIR) await import("node:fs/promises").then((fs) => fs.writeFile(`${process.env.POSTER_DEBUG_DIR}/${Date.now()}-${job.kind}-BASE.png`, cropPng)).catch(() => null);
-  const prompt = promptFor(job);
-  const key = createHash("sha256").update(cropPng).update(`${job.kind === "lettering" ? LETTERING_MODELS().join(",") : PIXELS_MODEL()}|${job.kind}|${prompt}`).digest("hex");
+  const key = createHash("sha256").update(cropPng).update(`${job.kind}|${job.instruction}|${job.oldText ?? ""}|${job.newText ?? ""}`).digest("hex");
 
   // Never pay twice for the same repaint.
-  let patch = await db.posterPatch.findFirst({ where: { key }, select: { id: true } });
+  let patch = await db.posterPatch.findFirst({ where: { key }, select: { id: true, provider: true } });
   const cached = !!patch;
+  let costUsd = 0;
   if (!patch) {
     const send = await sharp(cropPng).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).png().toBuffer();
     let result: Buffer | null = null;
+    let used = "";
     let answered = false;
-    const models = job.kind === "lettering" ? LETTERING_MODELS() : [PIXELS_MODEL(), PIXELS_MODEL()];
-    for (let attempt = 0; attempt < models.length && !result; attempt++) {
-      const out = await gemini(send, prompt, models[attempt]);
+    for (const painter of paintersFor(job.kind, opts.paid)) {
+      const out = await paint(painter, send, promptFor(painter, job));
       if (!out) continue;
       answered = true;
+      costUsd += painter.costUsd; // paid models charge us even when the result is rejected
       const fitted = await sharp(out).resize(crop.width, crop.height, { fit: "fill" }).removeAlpha().png().toBuffer();
-      if (process.env.POSTER_DEBUG_DIR) await import("node:fs/promises").then((fs) => fs.writeFile(`${process.env.POSTER_DEBUG_DIR}/${Date.now()}-${job.kind}.png`, fitted)).catch(() => null);
+      if (process.env.POSTER_DEBUG_DIR) await import("node:fs/promises").then((fs) => fs.writeFile(`${process.env.POSTER_DEBUG_DIR}/${Date.now()}-${job.kind}-${painter.id}.png`, fitted)).catch(() => null);
       // Rule 3: lettering must read back exactly.
       if (job.kind === "lettering" && job.newText && !(await letteringPasses(fitted, job.newText))) continue;
-      result = fitted;
+      result = fitted; used = painter.provider;
+      break;
     }
     if (!result) {
-      return { ok: false, reason: !answered ? "The image model didn't respond, so the poster stayed as it was. Nothing was charged; try again in a moment."
+      return { ok: false, costUsd, reason: !answered ? "The image model is busy right now, so the poster stayed as it was. Nothing was charged; try again in a few minutes."
         : job.kind === "lettering" ? "The new lettering didn't come out spelled right, so I kept the clean version. Nothing was charged." : "The image model couldn't make that change cleanly, so nothing was changed. Nothing was charged." };
     }
     // Rule 2: soft-edged mask: solid over the target, fading to nothing at the crop edge.
@@ -185,7 +144,7 @@ export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, 
     // extractChannel: sharp widens a blurred 1-channel image to 3 channels, which would misalign the mask rows.
     const mask = await sharp(solid, { raw: { width: crop.width, height: crop.height, channels: 1 } }).blur(feather / 2).extractChannel(0).raw().toBuffer();
     const rgba = await sharp(result).joinChannel(mask, { raw: { width: crop.width, height: crop.height, channels: 1 } }).png().toBuffer();
-    patch = await db.posterPatch.create({ data: { userId, key, kind: job.kind, prompt: (job.newText ?? job.instruction).slice(0, 300), provider: "gemini", data: new Uint8Array(rgba) }, select: { id: true } });
+    patch = await db.posterPatch.create({ data: { userId, key, kind: job.kind, prompt: (job.newText ?? job.instruction).slice(0, 300), provider: used, data: new Uint8Array(rgba) }, select: { id: true, provider: true } });
   }
 
   const layer: PatchLayer = {
@@ -198,11 +157,5 @@ export async function runRepaint(userId: string, doc: PosterDoc, size: SizeKey, 
   // Patches sit under the exact text: insert before the first text layer.
   const at = layers.findIndex((l) => l.type === "text");
   layers.splice(at < 0 ? layers.length : at, 0, layer);
-  return { ok: true, doc: { ...doc, layers }, cached };
-}
-
-/** Repaints a seller made this calendar month (cache hits are free and not counted). */
-export async function repaintsThisMonth(userId: string) {
-  const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
-  return db.posterPatch.count({ where: { userId, createdAt: { gte: start } } });
+  return { ok: true, doc: { ...doc, layers }, cached, costUsd, provider: cached ? "cache" : patch.provider };
 }

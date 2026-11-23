@@ -38,6 +38,7 @@ model User {
   lastSeenAt     DateTime?
   boosts         Boost[]
   posters        Poster[]
+  posterCredits  PosterCredit[]
   businessName String?
   currency     String   @default("NGN")
   weeklyReport Boolean  @default(true)
@@ -396,4 +397,31 @@ model PosterPatch {
 
   @@index([userId, createdAt])
   @@index([key])
+}
+
+/// Poster credits: 1 credit = one poster design or one change request. Plans include a monthly allowance;
+/// packs bought with Paystack never expire. Every use records what the AI actually cost us (USD), for margins.
+model PosterCredit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // use | buy | grant | cost (paid-model spend on a rejected attempt, no credit used)
+  source    String   @default("plan") // use: plan (monthly allowance) | pack (bought credits)
+  amount    Int      // credits, always positive
+  price     Int      @default(0) // kobo paid (buy)
+  costUsd   Float    @default(0) // AI spend for this use
+  provider  String   @default("") // qwen | gemini | openai | none
+  note      String   @default("")
+  reference String?  @unique // Paystack reference for buys (idempotent)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// Site-wide switches set from admin (e.g. posters = "on" | "off"). Missing key = default in lib/features.ts.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

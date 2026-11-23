@@ -6,6 +6,7 @@ import { newRef, stampMessage } from "./ref";
 import { waIntent, waScheme, waWeb } from "./whatsapp";
 import { access } from "./plans";
 import { iconUrl, previewAssets } from "./preview";
+import { RESERVED } from "./slug";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const NO_STORE = { "Cache-Control": "no-store, max-age=0", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
@@ -26,6 +27,11 @@ h1{font-size:20px;margin:0 0 4px;letter-spacing:-.02em}p{margin:0;color:#6a746e}
 }
 
 function notFound(slug: string) {
+  // Site sections (/dashboard/…, /admin/…) are never seller links: a missing page there is just "page not found".
+  if (RESERVED.has(slug.toLowerCase())) return new NextResponse(
+    shell("Page not found · Knotfy", `<div class="c"><div class="av">?</div><h1>Page not found</h1><p>This page may have moved, or the address has a typo.</p><a class="b" href="/dashboard">Go to my dashboard</a><div class="f"><a href="/">Knotfy home</a></div></div>`),
+    { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
+  );
   return new NextResponse(
     shell("Link not found", `<div class="c"><div class="av">?</div><h1>This link isn't active</h1><p><b>/${esc(slug)}</b> is paused or doesn't exist yet.</p><a class="b" href="/">Create your own WhatsApp link</a><div class="f">Knotfy</div></div>`),
     { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },

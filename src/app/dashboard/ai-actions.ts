@@ -7,8 +7,9 @@ import { draftReply, postByRules, replyByRules, winBack, winBackByRules, writePo
 import { fmtMoney } from "@/lib/money";
 import { editByAi, editByRules, pickByRules, pickTemplates, type Lang, type RepaintRequest } from "@/lib/posters/agent";
 import { applyOps, fillDoc } from "@/lib/posters/patch";
-import { REPAINT_COST, repaintOn, repaintsThisMonth, runRepaint } from "@/lib/posters/repaint";
-import { access, limitsFor } from "@/lib/plans";
+import { creditBalance, mayUsePaidModels, spendCredit } from "@/lib/posters/credits";
+import { featureFor } from "@/lib/features";
+import { repaintOn, runRepaint } from "@/lib/posters/repaint";
 import { emptyData, isSize, normalizeDoc, parseDoc, type PosterDoc, type SizeKey } from "@/lib/posters/schema";
 
 type Result<T> = { ok: true; data: T; left: number | null; note?: string } | { ok: false; error: string; upgrade?: boolean };
@@ -124,8 +125,15 @@ async function posterSetup(userId: string, fd: FormData) {
   return { b, link, url, photos, logo: rows.find((r) => r.kind === "logo")?.id ?? null };
 }
 
-export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: PosterOption[]; caption: string; ctx: PosterCtx }>> {
+/** Out of poster credits: the Studio shows the packs (and the upgrade, for plans with a bigger allowance). */
+const NO_CREDITS = "You've used all your poster credits. Get a pack to keep designing, or upgrade for more each month.";
+const SOON = "Poster designs are coming soon.";
+
+export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: PosterOption[]; caption: string; ctx: PosterCtx; creditsLeft: number }>> {
   const user = await requireUser();
+  if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
+  const bal = await creditBalance(user);
+  if (bal.left <= 0) return { ok: false, error: NO_CREDITS, upgrade: true };
   const s = await posterSetup(user.id, fd);
   if (!s) return { ok: false, error: "Create a link first." };
   const brief = String(fd.get("brief") ?? "").trim().slice(0, 600);
@@ -155,11 +163,16 @@ export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: Po
     const data = { ...emptyData(), ...p.copy, business_name: s.b.business, price: price || (lang === "pidgin" ? "DM for price" : "Ask for price"), old_price: oldPrice, link: s.url, photos: s.photos, logo: s.logo, extra: p.extra };
     return [{ templateId: t.id, name: t.name, why: p.why, sizes: t.sizes.length ? t.sizes : [t.size], doc: fillDoc(t.doc, data) }];
   });
-  return { ...r, data: { options, caption: r.data.caption, ctx: { linkId: s.link.id, photos: s.photos } } };
+  if (!options.length) return { ok: false, error: "Couldn't put a design together this time. Nothing was charged; try again." };
+  await spendCredit(user, { note: "design" });
+  return { ...r, data: { options, caption: r.data.caption, ctx: { linkId: s.link.id, photos: s.photos }, creditsLeft: bal.left - 1 } };
 }
 
-export async function aiPosterEdit(input: { doc: unknown; request: string; linkId: string; photos: string[]; size?: string }): Promise<Result<{ doc: PosterDoc; reply: string; applied: number; repaintsLeft: number | null }>> {
+export async function aiPosterEdit(input: { doc: unknown; request: string; linkId: string; photos: string[]; size?: string }): Promise<Result<{ doc: PosterDoc; reply: string; applied: number; creditsLeft: number }>> {
   const user = await requireUser();
+  if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
+  const bal = await creditBalance(user);
+  if (bal.left <= 0) return { ok: false, error: NO_CREDITS, upgrade: true };
   const request = String(input.request ?? "").trim().slice(0, 400);
   if (!request) return { ok: false, error: "Say what you'd like to change." };
   const link = await db.link.findFirst({ where: { id: String(input.linkId), userId: user.id }, select: { id: true } });
@@ -175,36 +188,38 @@ export async function aiPosterEdit(input: { doc: unknown; request: string; linkI
   let reply = out.applied ? r.data.reply : r.data.ops.length ? "I couldn't apply that change. Try saying it another way." : r.data.reply;
   let next = out.doc;
   let applied = out.applied;
-  let left = r.left;
+  const left = r.left;
 
   // Repaints: the image model changes only a boxed area of a fresh render of the recipe (see lib/posters/repaint.ts).
+  // Free Qwen first; paid models only as a backup for paying customers.
   const jobs: RepaintRequest[] = "repaints" in r.data ? (r.data.repaints as RepaintRequest[]).slice(0, 2) : [];
-  const cap = access(user).state === "trial" ? 0 : limitsFor(user).repaints;
-  let repaintsLeft: number | null = cap ? Math.max(0, cap - (await repaintsThisMonth(user.id))) : null;
+  let costUsd = 0;
+  let provider = "none";
   if (jobs.length) {
     const notes: string[] = [];
     if (!repaintOn()) notes.push("Repainting pictures isn't switched on yet, so the picture stayed as it is.");
-    else if (!cap) notes.push("Repainting pictures is part of Pro and Business, so the picture stayed as it is.");
     else {
       // Lettering must be described by the words in the uploaded artwork, not the seller's new words.
       const tpl = next.source ? await db.posterTemplate.findUnique({ where: { id: next.source }, select: { layers: true } }) : null;
       const original = tpl ? parseDoc(tpl.layers).layers : [];
       const size = isSize(input.size) ? input.size : next.size;
+      const paid = mayUsePaidModels(user, bal);
       for (const j of jobs) {
-        const q = await aiQuota(user);
-        if ((repaintsLeft ?? 0) <= 0) { notes.push(`You've used all ${cap} picture repaints this month.`); break; }
-        if (q.left < REPAINT_COST) { notes.push(`A picture repaint needs ${REPAINT_COST} AI actions and you have ${q.left} left.`); break; }
         const oldText = j.kind === "lettering" ? j.layers.map((id) => original.find((l) => l.id === id)).flatMap((l) => (l?.type === "text" ? [l.text] : [])).join(" ") : undefined;
-        const res = await runRepaint(user.id, next, size, { ...j, oldText, newText: j.newText || undefined });
+        const res = await runRepaint(user.id, next, size, { ...j, oldText, newText: j.newText || undefined }, { paid });
+        costUsd += res.costUsd;
         if (!res.ok) { notes.push(res.reason); continue; }
-        next = res.doc; applied++;
-        if (!res.cached) { await chargeAi(user.id, REPAINT_COST); repaintsLeft = Math.max(0, (repaintsLeft ?? 0) - 1); left = left === null ? null : Math.max(0, left - REPAINT_COST); }
+        next = res.doc; applied++; provider = res.provider;
       }
     }
     // A failed repaint must never be reported as done: if nothing else changed, the notes are the whole reply.
     if (notes.length) reply = out.applied || applied > out.applied ? `${reply} ${notes.join(" ")}`.trim() : notes.join(" ");
   }
-  return { ...r, left, data: { doc: next, reply, applied, repaintsLeft } };
+  // One credit per change request, only when something actually changed. Paid-model spend on rejected
+  // attempts is still recorded (as cost, not as a credit) so the margins in admin are honest.
+  if (applied > 0) await spendCredit(user, { note: `edit: ${request}`, costUsd, provider });
+  else if (costUsd > 0) await db.posterCredit.create({ data: { userId: user.id, kind: "cost", amount: 0, costUsd, provider: "rejected", note: `edit: ${request}`.slice(0, 200) } });
+  return { ...r, left, data: { doc: next, reply, applied, creditsLeft: bal.left - (applied > 0 ? 1 : 0) } };
 }
 
 /** Saves a finished poster so it has a stable image URL (Boost ad image, sharing). */
