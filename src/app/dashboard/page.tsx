@@ -239,14 +239,15 @@ export default async function Overview() {
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">
           <Card className="overflow-hidden">
             <SectionHead title="When buyers message you" sub={peak.n ? <>Busiest around <b className="font-medium text-ink-2">{DAYS[peak.d]} {BLOCKS[peak.b]}</b>. Post an hour before.</> : undefined} />
-            <div className="overflow-x-auto px-5 pb-5 sm:px-6">
-              <div className="grid min-w-[420px] grid-cols-[34px_repeat(8,1fr)] gap-1">
+            {/* Fits any phone width (no sideways scrolling that would steal the page's vertical swipe). */}
+            <div className="px-4 pb-5 sm:px-6">
+              <div className="grid grid-cols-[30px_repeat(8,minmax(0,1fr))] gap-[3px] sm:grid-cols-[34px_repeat(8,1fr)] sm:gap-1">
                 <span />
-                {BLOCKS.map((b) => <span key={b} className="text-center text-[10.5px] text-muted">{b}</span>)}
+                {BLOCKS.map((b) => <span key={b} className="truncate text-center text-[9.5px] text-muted sm:text-[10.5px]">{b}</span>)}
                 {heat.map((row, d) => (
                   <div key={d} className="contents">
-                    <span className="self-center text-[11.5px] text-muted">{DAYS[d]}</span>
-                    {row.map((n, b) => <span key={b} title={`${DAYS[d]} ${BLOCKS[b]}: ${n} chats`} className="h-7 rounded-[6px]" style={{ background: n ? `rgba(0,178,94,${0.1 + (n / heatMax) * 0.8})` : "rgba(0,0,0,.035)" }} />)}
+                    <span className="self-center text-[10.5px] text-muted sm:text-[11.5px]">{DAYS[d]}</span>
+                    {row.map((n, b) => <span key={b} title={`${DAYS[d]} ${BLOCKS[b]}: ${n} chats`} className="h-6 rounded-[5px] sm:h-7 sm:rounded-[6px]" style={{ background: n ? `rgba(0,178,94,${0.1 + (n / heatMax) * 0.8})` : "rgba(0,0,0,.035)" }} />)}
                   </div>
                 ))}
               </div>

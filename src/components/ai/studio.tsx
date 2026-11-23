@@ -49,9 +49,10 @@ export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: 
         {p.quota.on && p.quota.limit > 0 && <div className="rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]"><span className="tabular text-ink">{left}</span> of {p.quota.limit} AI actions left this month</div>}
       </div>
 
-      <div className="lg inline-flex rounded-full p-1">
+      {/* Phones: the three tabs share the full width on one line; wider screens: a compact pill. */}
+      <div className="lg flex w-full rounded-full p-1 sm:inline-flex sm:w-auto">
         {([["post", "Write a post"], ["poster", "Make a poster"], ["reply", "Answer a buyer"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`relative rounded-full px-5 py-2 text-[14px] transition ${tab === k ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-ink-2 hover:text-ink"}`}>{l}</button>
+          <button key={k} onClick={() => setTab(k)} className={`relative min-w-0 flex-1 whitespace-nowrap rounded-full px-2 py-2 text-[13px] transition min-[400px]:text-[13.5px] sm:flex-none sm:px-5 sm:text-[14px] ${tab === k ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-ink-2 hover:text-ink"}`}>{l}</button>
         ))}
       </div>
 
