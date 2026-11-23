@@ -9,6 +9,8 @@ import { Card } from "@/components/ui";
 import { CardKicker } from "@/components/dash/tint-icon";
 import { ListingForm } from "@/components/promote/listing-form";
 import { BoostBuilder } from "@/components/promote/boost-builder";
+import { SPOTLIGHT_PACKS } from "@/lib/spotlight";
+import { buySpotlight } from "./actions";
 
 export const metadata = { title: "Promote · Knotfy" };
 
@@ -24,7 +26,7 @@ const LISTING: Record<string, [string, string]> = {
   approved: ["Live on Explore", "bg-brand-soft text-brand-ink"], rejected: ["Not approved", "bg-danger-soft text-danger"],
 };
 
-export default async function PromotePage({ searchParams }: { searchParams: Promise<{ boost?: string; poster?: string }> }) {
+export default async function PromotePage({ searchParams }: { searchParams: Promise<{ boost?: string; poster?: string; spotlight?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
   const pro = access(user).features;
@@ -46,6 +48,8 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
         <p className="mt-3 max-w-2xl text-[15px] text-ink-2">Get found by people already searching, and Boost when you want a rush. Every chat we bring you is tagged, so you see exactly what it was worth.</p>
       </div>
 
+      {sp.spotlight === "paid" && <div className="rise rounded-2xl bg-brand-soft px-5 py-4 text-brand-ink"><b>You&apos;re at the top of Explore.</b> Your listing now shows first, marked Sponsored, on your category and city pages.</div>}
+      {sp.spotlight === "error" && <div className="rise rounded-2xl bg-warn-soft px-5 py-4 text-warn">Paystack didn&apos;t respond. Nothing was charged. Please try again.</div>}
       {sp.boost === "paid" && <div className="rise rounded-2xl bg-brand-soft px-5 py-4 text-brand-ink"><b>Boost paid.</b> It&apos;s in our review queue; we&apos;ll email you when it goes live (usually within 24 hours).</div>}
       {!pro && <div className="rounded-2xl bg-warn-soft px-5 py-4 text-sm text-warn"><b>Promote is part of Pro.</b> <Link href="/dashboard/billing" className="font-semibold underline">Renew or choose a plan</Link> to list your business and run Boosts.</div>}
 
@@ -69,6 +73,30 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
                 {!l.trustEnabled ? (
                   <p className="mt-3 text-[13.5px] text-ink-2">Turn on your <Link href={`/dashboard/links/${l.id}#trust`} className="font-medium text-brand">trust page</Link> first. It&apos;s what buyers from Explore see.</p>
                 ) : pro ? <ListingForm linkId={l.id} category={l.category} listing={l.listing} /> : null}
+                {l.listing === "approved" && (() => {
+                  const on = !!l.spotlightUntil && l.spotlightUntil > new Date();
+                  return (
+                    <div className="mt-4 rounded-[20px] bg-[#fff8eb] p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[14.5px] font-semibold">Top of Explore {on && <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-[11.5px] font-medium text-[#7a4b00]">On until {l.spotlightUntil!.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>}</p>
+                          <p className="mt-0.5 text-[12.5px] text-[#7a4b00]">Show first on {l.category ? categoryName(l.category) : "your category"}{l.city ? `, ${l.city.split(",").pop()?.trim()}` : ""} and Explore, marked Sponsored. Buyers who tap chat with you on WhatsApp.{on ? " Buying more adds days." : ""}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        {SPOTLIGHT_PACKS.map((p) => (
+                          <form key={p.id} action={buySpotlight}>
+                            <input type="hidden" name="pack" value={p.id} /><input type="hidden" name="linkId" value={l.id} />
+                            <button className="w-full rounded-2xl bg-white px-3 py-2.5 text-left shadow-[0_0_0_1px_rgba(122,75,0,.12)] transition hover:shadow-[0_0_0_1px_rgba(122,75,0,.3)]">
+                              <span className="block text-[14.5px] font-semibold">{fmtMoney(p.price, "NGN")}</span>
+                              <span className="block text-[12px] text-muted">{p.label}</span>
+                            </button>
+                          </form>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

@@ -60,12 +60,38 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const join = `/signup?src=profile&from=${encodeURIComponent(link.slug)}`;
   const chatHref = via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page?direct=1`;
 
+  // Structured data Google, Bing and AI assistants read: the business, its terms as Q&A, and where it sits on Knotfy.
+  const pageUrl = `${app}/p/${link.slug}`;
+  const city = link.city.split(",").pop()?.trim() ?? "";
+  const faq = [
+    [`How do I order from ${link.title}?`, `Tap "Chat on WhatsApp" on ${pageUrl.replace(/^https?:\/\//, "")} to message ${link.title} directly on WhatsApp.`],
+    link.deliveryAreas && [`Where does ${link.title} deliver?`, link.deliveryAreas],
+    link.deliveryTime && [`How long does delivery take?`, link.deliveryTime],
+    link.paymentMethods && [`How can I pay ${link.title}?`, link.paymentMethods],
+    link.refundPolicy && [`What is ${link.title}'s refund policy?`, link.refundPolicy],
+  ].filter(Boolean) as [string, string][];
   const jsonLd = {
-    "@context": "https://schema.org", "@type": "LocalBusiness", name: link.title, description: link.bio || undefined,
-    url: `${app}/p/${link.slug}`,
-    image: logo ? `${app}/api/photo/${logo}` : `${app}/api/preview/${link.id}`,
-    address: link.city ? { "@type": "PostalAddress", addressLocality: link.city } : undefined,
-    sameAs: socials.map((x) => PLATFORMS[x.p].url(x.h)),
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "LocalBusiness", "@id": `${pageUrl}#business`, name: link.title, description: link.bio || undefined, url: pageUrl,
+        image: [logo ? `${app}/api/photo/${logo}` : `${app}/api/preview/${link.id}`, ...photos.slice(0, 5).map((id) => `${app}/api/photo/${id}`)],
+        address: link.city ? { "@type": "PostalAddress", addressLocality: link.city, addressCountry: "NG" } : undefined,
+        areaServed: link.deliveryAreas || city || undefined,
+        paymentAccepted: link.paymentMethods || undefined,
+        knowsAbout: category || undefined,
+        sameAs: socials.map((x) => PLATFORMS[x.p].url(x.h)),
+        potentialAction: { "@type": "CommunicateAction", name: "Chat on WhatsApp", target: `${app}/${link.slug}/page` },
+      },
+      faq.length > 0 && { "@type": "FAQPage", "@id": `${pageUrl}#faq`, mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+      {
+        "@type": "BreadcrumbList", itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Knotfy Explore", item: `${app}/explore` },
+          ...(link.category && link.category !== "other" ? [{ "@type": "ListItem", position: 2, name: category, item: `${app}/explore/${link.category}` }] : []),
+          { "@type": "ListItem", position: link.category && link.category !== "other" ? 3 : 2, name: link.title, item: pageUrl },
+        ],
+      },
+    ].filter(Boolean),
   };
   const stats = [
     chats30 > 0 && { v: chats30.toLocaleString(), l: chats30 === 1 ? "buyer chatted this month" : "buyers chatted this month" },

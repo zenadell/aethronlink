@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { activatePayment, parseMeta } from "@/lib/billing";
 import { markBoostPaid } from "@/lib/boost";
 import { addPack } from "@/lib/posters/credits";
+import { activateSpotlight } from "@/lib/spotlight";
 import { planForCode, paystackConfigured, verifyTransaction } from "@/lib/paystack";
 import { isInterval, isTier } from "@/lib/plans";
 import { completeCardTrial } from "@/lib/trial";
@@ -28,6 +29,10 @@ export async function GET(req: NextRequest) {
     if (meta.kind === "boost" && meta.boostId) {
       await markBoostPaid(meta.boostId, t.reference);
       return NextResponse.redirect(`${app}/dashboard/promote?boost=paid`);
+    }
+    if (meta.kind === "spotlight" && meta.pack && meta.userId && meta.linkId) {
+      await activateSpotlight({ userId: meta.userId, linkId: meta.linkId, pack: meta.pack, reference: t.reference, paid: t.amount });
+      return NextResponse.redirect(`${app}/dashboard/promote?spotlight=paid`);
     }
     if (meta.kind === "poster_pack" && meta.pack && meta.userId) {
       await addPack(meta.userId, meta.pack, t.reference, t.amount);

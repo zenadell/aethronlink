@@ -18,9 +18,30 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
   const results = await Promise.all(list.map((b) => boostResults(b.channelId)));
   const channels = await db.channel.findMany({ where: { id: { in: list.map((b) => b.channelId ?? "") } }, select: { id: true, key: true } });
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  // Top of Explore sales (no ad spend: all revenue).
+  const promos = await db.explorePromo.findMany({ orderBy: { createdAt: "desc" }, take: 15 });
+  const promoLinks = await db.link.findMany({ where: { id: { in: promos.map((p) => p.linkId) } }, select: { id: true, title: true, slug: true } });
+  const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+  const promoMonth = await db.explorePromo.aggregate({ where: { createdAt: { gte: monthStart } }, _sum: { price: true }, _count: true });
 
   return (
     <div className="space-y-5">
+      <section className="glass-card rounded-[26px] p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[17px] font-semibold">Top of Explore sales</h2>
+          <span className="text-[13px] text-muted">This month: {promoMonth._count} · {naira(promoMonth._sum.price ?? 0)}</span>
+        </div>
+        {!promos.length ? <p className="mt-2 text-[13px] text-muted">None yet. Listed sellers can buy it on their Promote page (₦2,000 for 7 days, ₦6,000 for 30).</p> : (
+          <ul className="mt-3 divide-y divide-black/[.06] text-[13px]">
+            {promos.map((p) => { const l = promoLinks.find((x) => x.id === p.linkId); return (
+              <li key={p.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{l ? <a href={`${app}/p/${l.slug}`} target="_blank" className="font-medium text-ink">{l.title}</a> : "Removed link"} · {p.days} days</span>
+                <span className="text-muted">{naira(p.price)} · until {fmt(p.endsAt)}</span>
+              </li>
+            ); })}
+          </ul>
+        )}
+      </section>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-[34px] font-semibold leading-none tracking-[-0.04em]">Boosts</h1><p className="mt-2 text-[14px] text-muted">Launch each paid Boost in Meta Ads Manager using its tracked link, then mark it live here.</p></div>
         <div className="inline-flex rounded-full bg-white p-1 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">

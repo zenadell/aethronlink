@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CATEGORIES, categoryName } from "@/lib/categories";
-import { getListings, listingCities } from "@/lib/explore";
+import { citySlug, getListings, listingCities } from "@/lib/explore";
 import { Logo } from "@/components/ui";
 
 const chip = (on: boolean) => `whitespace-nowrap rounded-full px-4 py-2 text-[14px] transition ${on ? "bg-ink font-medium text-white" : "bg-white text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.08)] hover:text-ink hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)]"}`;
@@ -10,6 +10,11 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
   const base = category ? `/explore/${category}` : "/explore";
   const qs = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(); Object.entries(o).forEach(([k, v]) => v && p.set(k, v)); const s = p.toString(); return s ? `?${s}` : ""; };
   const heading = category ? `${categoryName(category)}${city ? ` in ${city}` : ""}` : city ? `Sellers in ${city}` : "Find trusted sellers on WhatsApp";
+  // City filters are real pages (/explore/fashion/lagos), so Google and AI assistants can find and cite them.
+  const placeHref = (c?: string, cat: string | undefined = category) => {
+    const k = cat === "all" ? undefined : cat;
+    return c ? `/explore/${k ?? "all"}/${citySlug(c)}` : k ? `/explore/${k}` : "/explore";
+  };
 
   return (
     <div className="min-h-dvh bg-[#f5f5f7]">
@@ -28,7 +33,9 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
         <div className="relative mx-auto max-w-[1180px] px-5">
           <p className="text-[15px] font-semibold text-brand">Knotfy Explore</p>
           <h1 className="mt-2 max-w-3xl text-[38px] font-semibold leading-[1.04] tracking-[-0.045em] text-ink sm:text-[56px]">{heading}</h1>
-          <p className="mt-3 max-w-xl text-[17px] text-muted">Real businesses with their delivery, payment and refund terms up front. Chat straight on WhatsApp.</p>
+          <p className="mt-3 max-w-xl text-[17px] text-muted">{items.length > 0 && (category || city)
+            ? `${items.length} trusted ${category ? categoryName(category).toLowerCase() : ""} seller${items.length === 1 ? "" : "s"}${city ? ` in ${city}` : ""}, each with delivery, payment and refund terms up front. Chat straight on WhatsApp.`.replace("  ", " ")
+            : "Real businesses with their delivery, payment and refund terms up front. Chat straight on WhatsApp."}</p>
           <form action={base} className="mt-7 flex max-w-xl items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-[0_0_0_1px_rgba(0,0,0,.08),0_14px_40px_-18px_rgba(0,0,0,.25)]">
             {city && <input type="hidden" name="city" value={city} />}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -40,8 +47,8 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
 
       <nav aria-label="Categories" className="sticky top-16 z-20 border-b border-black/[.05] bg-[#f5f5f7]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1180px] gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none]">
-          <Link href={`/explore${qs({ city })}`} className={chip(!category)}>All</Link>
-          {CATEGORIES.map((c) => <Link key={c.key} href={`/explore/${c.key}${qs({ city })}`} className={chip(category === c.key)}>{c.emoji} {c.name}</Link>)}
+          <Link href={placeHref(city, "all")} className={chip(!category)}>All</Link>
+          {CATEGORIES.map((c) => <Link key={c.key} href={placeHref(city, c.key)} className={chip(category === c.key)}>{c.emoji} {c.name}</Link>)}
         </div>
       </nav>
 
@@ -49,8 +56,8 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
         {cities.length > 0 && (
           <div className="mb-6 flex flex-wrap items-center gap-2 text-[13.5px]">
             <span className="text-muted">City:</span>
-            <Link href={`${base}${qs({ q })}`} className={`rounded-full px-3 py-1 ${!city ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>Anywhere</Link>
-            {cities.map((c) => <Link key={c} href={`${base}${qs({ city: c, q })}`} className={`rounded-full px-3 py-1 ${city === c ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{c}</Link>)}
+            <Link href={`${placeHref()}${qs({ q })}`} className={`rounded-full px-3 py-1 ${!city ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>Anywhere</Link>
+            {cities.map((c) => <Link key={c} href={`${placeHref(c)}${qs({ q })}`} className={`rounded-full px-3 py-1 ${city === c ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{c}</Link>)}
           </div>
         )}
 

@@ -11,6 +11,7 @@ import { BOOST_DAYS, BOOST_MIN, markBoostPaid, split } from "@/lib/boost";
 import { initialize, mockBilling, paystackConfigured, billingCallbackUrl } from "@/lib/paystack";
 import { askJSON, VOICE } from "@/lib/ai";
 import { fmtMoney } from "@/lib/money";
+import { activateSpotlight, spotlightPack } from "@/lib/spotlight";
 
 export type PromoteState = { error?: string; ok?: string } | undefined;
 const refId = customAlphabet("abcdefghijkmnpqrstuvwxyz23456789", 16);
@@ -93,4 +94,35 @@ export async function mockPayBoost(fd: FormData) {
   if (b) await markBoostPaid(b.id, String(fd.get("ref")));
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard/promote?boost=paid");
+}
+
+/* ── Top of Explore ── */
+
+/** Starts checkout for a Top of Explore pack. The spot switches on only after Paystack confirms payment. */
+export async function buySpotlight(fd: FormData) {
+  const user = await requireUser();
+  const pack = spotlightPack(fd.get("pack"));
+  const link = await db.link.findFirst({ where: { id: String(fd.get("linkId")), userId: user.id, listing: "approved" }, select: { id: true } });
+  if (!pack || !link) redirect("/dashboard/promote");
+  const reference = `al_spot_${refId()}`;
+  if (mockBilling()) redirect(`/dashboard/promote/spotlight?pack=${pack.id}&link=${link.id}&ref=${reference}`);
+  if (!paystackConfigured()) redirect("/dashboard/promote?spotlight=error");
+  let url = "";
+  try {
+    url = (await initialize({ email: user.email, amount: pack.price, reference, plan: null, metadata: { kind: "spotlight", pack: pack.id, linkId: link.id, userId: user.id }, callbackUrl: await billingCallbackUrl() })).authorization_url;
+  } catch (e) {
+    console.error(e);
+    redirect("/dashboard/promote?spotlight=error");
+  }
+  redirect(url);
+}
+
+/** Local test checkout only. */
+export async function mockPaySpotlight(fd: FormData) {
+  if (!mockBilling()) redirect("/dashboard/promote");
+  const user = await requireUser();
+  const pack = spotlightPack(fd.get("pack"));
+  if (pack) await activateSpotlight({ userId: user.id, linkId: String(fd.get("link")), pack: pack.id, reference: String(fd.get("ref")), paid: pack.price });
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/promote?spotlight=paid");
 }

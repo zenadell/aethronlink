@@ -7,6 +7,7 @@ import { audit, requireAdmin } from "@/lib/admin/guard";
 import { startImpersonation, stopImpersonation, getUserId } from "@/lib/auth";
 import { EXPLORE_CHANNEL } from "@/lib/categories";
 import { deliver } from "@/lib/mail";
+import { listingPaths, pingIndexNow } from "@/lib/indexnow";
 import { sendVerifyEmail } from "@/lib/mail/messages";
 import { access } from "@/lib/plans";
 import { askJSON } from "@/lib/ai";
@@ -118,6 +119,7 @@ export async function reviewListing(fd: FormData) {
     cta: approve ? { label: "See my listing", url: `${app()}/p/${link.slug}` } : { label: "Update and ask again", url: `${app()}/dashboard/promote` },
   }).catch(() => {});
   await audit(admin.id, approve ? "approve_listing" : "reject_listing", id, note);
+  if (approve) pingIndexNow(listingPaths(link)); // tell Bing (and ChatGPT search) about the new page now
   revalidatePath("/admin/moderation");
 }
 

@@ -85,6 +85,7 @@ model Link {
   category       String     @default("")
   listing        String     @default("none") // none | pending | approved | rejected
   listingNote    String     @default("")
+  spotlightUntil DateTime?  // "Top of Explore": shown first, marked Sponsored, until this time
   boosts         Boost[]
 
   // How the link looks when pasted on WhatsApp, Instagram, X… (Open Graph preview)
@@ -435,6 +436,22 @@ model EmailFailure {
   subject   String
   status    Int      @default(0)
   reason    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// "Top of Explore" purchases: a seller pays to sit at the top of their category and city pages.
+model ExplorePromo {
+  id        String   @id @default(cuid())
+  userId    String
+  linkId    String
+  pack      String   // s7 | s30
+  days      Int
+  price     Int      // kobo paid
+  reference String   @unique // Paystack reference (idempotent)
+  startsAt  DateTime
+  endsAt    DateTime
   createdAt DateTime @default(now())
 
   @@index([createdAt])

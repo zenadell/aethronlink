@@ -1,4 +1,5 @@
 "use server";
+import { listingPaths, pingIndexNow } from "@/lib/indexnow";
 import { cookies } from "next/headers";
 import { CATEGORIES } from "@/lib/categories";
 import { cleanHandle, MAX_SOCIALS, SOCIAL_KEYS, type Social } from "@/lib/socials";
@@ -258,6 +259,7 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
   }
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/p/${link.slug}`);
+  if (link.listing === "approved") pingIndexNow(listingPaths({ slug: link.slug, category: link.category, city: clip(fd.get("city"), 60) }));
   return { ok: "Saved" };
 }
 
