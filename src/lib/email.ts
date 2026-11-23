@@ -14,16 +14,21 @@ export async function sendEmail({ to, subject, html, headers, fromName }: { to: 
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: fromHeader(fromName), to, subject, html, ...(headers ? { headers } : {}) }),
     });
-    if (!res.ok) console.warn(`[email] Resend ${res.status} for "${subject}"`);
-    return { ok: res.ok, status: res.status };
+    if (res.ok) return { ok: true, status: res.status };
+    // Resend explains refusals (e.g. "The knotfy.com domain is not verified"): keep it, so admin can see why.
+    const body = await res.text().catch(() => "");
+    let reason = body.slice(0, 300);
+    try { reason = (JSON.parse(body) as { message?: string }).message ?? reason; } catch {}
+    console.warn(`[email] Resend ${res.status} for "${subject}": ${reason}`);
+    return { ok: false, status: res.status, reason };
   } catch (e) {
     console.warn("[email] send failed", e);
-    return { ok: false };
+    return { ok: false, status: 0, reason: e instanceof Error ? e.message : "Couldn't reach the email provider" };
   }
 }
 
 /** "Knotfy <hello@…>" by default; a person's name in front for founder emails ("Ezinna from Knotfy <hello@…>"). */
-function fromHeader(name?: string) {
+export function fromHeader(name?: string) {
   const base = process.env.EMAIL_FROM ?? "Knotfy <hello@jomiez.com>";
   if (!name) return base;
   const addr = base.match(/<([^>]+)>/)?.[1] ?? base;

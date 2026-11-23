@@ -425,3 +425,17 @@ model Setting {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+/// Emails the provider refused, with its reason (shown in Admin → Emails), so failures are never silent.
+model EmailFailure {
+  id        String   @id @default(cuid())
+  userId    String?
+  to        String
+  kind      String
+  subject   String
+  status    Int      @default(0)
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -9,7 +9,8 @@ import { MagnifyLens } from "@/components/landing/magnify-lens";
 import { AppOpenDemo, BanSwitchDemo, RefDemo, ReportDemo, TrustDemo } from "@/components/landing/bento";
 import { QrDemo } from "@/components/landing/qr-demo";
 import { AiShowcase } from "@/components/landing/ai-showcase";
-import { price, TIER_INFO, TIERS } from "@/lib/plans";
+import { highlightsFor, price, TIER_INFO, TIERS } from "@/lib/plans";
+import { featureOn } from "@/lib/features";
 
 export const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/^https?:\/\//, "");
 
@@ -28,10 +29,10 @@ export function Claim({ id }: { id?: string }) {
 
 const SECTORS = ["Fashion", "Cakes & pastries", "Hair & wigs", "Skincare", "Gadgets", "Food vendors", "Real estate", "Furniture", "Perfumes", "Thrift", "Shoes", "Event planners"];
 
-const PLANS = TIERS.map((t) => ({
+const plansFor = (postersLive: boolean) => TIERS.map((t) => ({
   name: TIER_INFO[t].name, price: price(t, "monthly").label, per: "/month",
   alt: `or ${price(t, "annually").label} a year (2 months free)`,
-  desc: TIER_INFO[t].tagline, featured: t === "pro", features: TIER_INFO[t].highlights,
+  desc: TIER_INFO[t].tagline, featured: t === "pro", features: highlightsFor(t, postersLive),
   cta: t === "pro" ? "Start 7-day free trial" : "Start free, pick later",
 }));
 
@@ -207,7 +208,8 @@ export function HowItWorks() {
   );
 }
 
-export function PricingSection({ bare = false }: { bare?: boolean } = {}) {
+export async function PricingSection({ bare = false }: { bare?: boolean } = {}) {
+  const PLANS = plansFor(await featureOn("posters"));
   return (
     <>
       <section className={`bg-[#f5f5f7] ${bare ? "pb-24 pt-14" : "py-32"}`}>

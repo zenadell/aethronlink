@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
-import { access, isInterval, isTier, price, TIER_INFO, TIERS } from "@/lib/plans";
+import { access, isInterval, isTier, price, TIER_INFO, TIERS, highlightsFor } from "@/lib/plans";
+import { featureOn } from "@/lib/features";
 import { Checkout } from "@/components/checkout";
 
 export const metadata = { title: "Checkout · Knotfy" };
@@ -14,7 +15,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const a = access(user);
   // Paid time is added after any time already owned (trial or current plan), never on top of it.
   const startsAt = a.state === "trial" || (a.state === "pro" && a.endsAt) ? a.endsAt : null;
-  const plans = TIERS.map((t) => ({ tier: t, name: TIER_INFO[t].name, tagline: TIER_INFO[t].tagline, highlights: TIER_INFO[t].highlights, monthly: price(t, "monthly"), yearly: price(t, "annually") }));
+  const postersLive = await featureOn("posters");
+  const plans = TIERS.map((t) => ({ tier: t, name: TIER_INFO[t].name, tagline: TIER_INFO[t].tagline, highlights: highlightsFor(t, postersLive), monthly: price(t, "monthly"), yearly: price(t, "annually") }));
   return (
     <Checkout
       plans={plans} initialTier={tier} initialInterval={interval} email={user.email}

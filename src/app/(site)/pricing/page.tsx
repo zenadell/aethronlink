@@ -1,6 +1,8 @@
 import { CTASection, PageHero, PricingSection } from "@/components/marketing/sections";
 import { BILLING_FAQ, FaqList, HeroNotes, PaysForItself, PlanCompare, TrustStrip } from "@/components/marketing/rich";
 
+export const revalidate = 600;
+
 export const metadata = {
   title: "Pricing · Knotfy",
   description: "Start free for 7 days. Starter ₦3,000, Pro ₦5,500 and Business ₦10,000 a month. Yearly plans get two months free.",

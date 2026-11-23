@@ -22,6 +22,11 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; highlights
   business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "1,500 AI actions a month", "40 poster credits a month", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
 };
 
+/** Plan highlights, with poster credits marked "coming soon" while the poster maker is switched off in admin. */
+export function highlightsFor(t: Tier, postersLive: boolean) {
+  return TIER_INFO[t].highlights.map((h) => (!postersLive && /poster credits/.test(h) ? `${h} (coming soon)` : h));
+}
+
 export const TRIAL_DAYS = 7;
 /** Poster credits during the free trial (1 credit = one design or one change). */
 export const TRIAL_POSTERS = 3;

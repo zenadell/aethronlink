@@ -1,14 +1,19 @@
 import { db } from "@/lib/db";
-import { segmentCounts } from "../actions";
+import { retryWelcomes, segmentCounts, sendTestEmail } from "../actions";
 import { Composer } from "@/components/admin/composer";
 
 export const dynamic = "force-dynamic";
 
-export default async function Emails() {
-  const [counts, kinds] = await Promise.all([
+export default async function Emails({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
+  const { test } = await searchParams;
+  const [counts, kinds, failures, missedWelcome] = await Promise.all([
     segmentCounts(),
     db.emailLog.groupBy({ by: ["kind"], where: { sentAt: { gte: new Date(Date.now() - 30 * 864e5) } }, _count: true }),
+    db.emailFailure.findMany({ orderBy: { createdAt: "desc" }, take: 12 }),
+    db.user.count({ where: { emailVerifiedAt: { gte: new Date(Date.now() - 7 * 864e5) }, emailLogs: { none: { kind: "welcome" } } } }),
   ]);
+  const sender = process.env.EMAIL_FROM ?? "Knotfy <hello@jomiez.com> (default)";
+  const live = !!process.env.RESEND_API_KEY;
   const unsub = await db.user.count({ where: { emailTips: false } });
   return (
     <div className="space-y-5">
@@ -17,6 +22,30 @@ export default async function Emails() {
         {kinds.sort((a, b) => b._count - a._count).map((k) => <span key={k.kind} className="rounded-full bg-white px-3 py-1.5 text-[12.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">{k.kind.replace(/_/g, " ")} <b className="tabular text-ink">{k._count}</b></span>)}
         {!kinds.length && <span className="text-[13px] text-muted">No emails sent in the last 30 days.</span>}
       </div>
+      <section className="glass-card rounded-[26px] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[17px] font-semibold">Delivery health</h2>
+            <p className="mt-1 break-all text-[13px] text-muted">Sending from <b className="text-ink">{sender}</b>{live ? " via Resend" : " (no RESEND_API_KEY: emails are only logged)"}. The domain in this address must be verified in Resend, or every email is refused.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <form action={sendTestEmail}><button className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Send me a test email</button></form>
+            {missedWelcome > 0 && <form action={retryWelcomes}><button className="h-10 rounded-full bg-brand px-4 text-[13px] font-semibold text-white">Resend {missedWelcome} missed welcome email{missedWelcome === 1 ? "" : "s"}</button></form>}
+          </div>
+        </div>
+        {test && <p className={`mt-3 rounded-2xl px-4 py-3 text-[13.5px] ${test.startsWith("failed") ? "bg-warn-soft text-warn" : "bg-brand-soft text-brand"}`}>Test email {test}</p>}
+        <h3 className="mt-5 text-[14px] font-semibold">Recent failures</h3>
+        {!failures.length ? <p className="mt-1 text-[13px] text-muted">None. Every email the provider was given went out.</p> : (
+          <ul className="mt-2 divide-y divide-black/[.06]">
+            {failures.map((f) => (
+              <li key={f.id} className="py-2.5 text-[13px]">
+                <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">{f.kind.replace(/_/g, " ")} · <span className="text-muted">{f.to}</span></span><span className="text-muted">{f.createdAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span></div>
+                <p className="mt-0.5 break-words text-warn">{f.status ? `${f.status}: ` : ""}{f.reason || "No reason given"}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Composer counts={counts} />
     </div>
   );

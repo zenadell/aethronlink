@@ -55,8 +55,14 @@
   --font-mono: var(--font-mono);
 }
 
-html { -webkit-text-size-adjust: 100%; background: var(--canvas); }
+html { -webkit-text-size-adjust: 100%; background: var(--canvas); overflow-x: clip; }
+/* iPhone Safari zooms the whole page in when a field under 16px is tapped, and stays zoomed and shifted
+   (most visible on wide phones like the iPhone Air). On touch screens every field is 16px, so it never zooms. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: 16px !important; }
+}
 body {
+  overflow-x: clip;
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;

@@ -72,7 +72,7 @@ export function PosterView({ doc, size, scale = 0.5, className = "", selected, o
 
   return (
     <div ref={ref} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerDown={() => editing && onSelect?.(null)}
-      className={`relative w-full touch-none select-none overflow-hidden rounded-[14px] bg-[#efece6] shadow-[0_0_0_1px_rgba(17,24,20,.07)] ${className}`} style={{ aspectRatio: `${SIZES[s].w} / ${SIZES[s].h}` }}>
+      className={`relative w-full ${onBox ? "touch-none" : ""} select-none overflow-hidden rounded-[14px] bg-[#efece6] shadow-[0_0_0_1px_rgba(17,24,20,.07)] ${className}`} style={{ aspectRatio: `${SIZES[s].w} / ${SIZES[s].h}` }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {url && <img src={url} alt="Poster preview" className="absolute inset-0 h-full w-full" draggable={false} />}
       {!url && !error && <div className="skel absolute inset-0 !rounded-none" />}

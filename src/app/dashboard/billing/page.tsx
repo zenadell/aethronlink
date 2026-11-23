@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { access, DAYS, GRACE_DAYS, isInterval, isTier, limitsFor, price, RESERVE_DAYS, TIER_INFO, TIERS, TRIAL_DAYS, tierName, type Tier } from "@/lib/plans";
+import { access, DAYS, GRACE_DAYS, isInterval, isTier, limitsFor, price, RESERVE_DAYS, TIER_INFO, TIERS, TRIAL_DAYS, tierName, type Tier, highlightsFor } from "@/lib/plans";
+import { featureOn } from "@/lib/features";
 import { fmtMoney } from "@/lib/money";
 import { mockBilling } from "@/lib/paystack";
 import { PlanCards } from "@/components/plan-cards";
@@ -69,7 +70,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   // How much of the current period is used (trial: 7 days; paid: the billing period).
   const total = acc.state === "trial" ? TRIAL_DAYS : DAYS[isInterval(user.planInterval) ? user.planInterval : "monthly"];
   const periodPct = (acc.state === "trial" || acc.state === "pro") && acc.endsAt ? Math.min(100, Math.max(4, Math.round(((total - acc.daysLeft) / total) * 100))) : null;
-  const plans = TIERS.map((t) => ({ tier: t, name: TIER_INFO[t].name, tagline: TIER_INFO[t].tagline, highlights: TIER_INFO[t].highlights, monthly: price(t, "monthly"), yearly: price(t, "annually") }));
+  const postersLive = await featureOn("posters");
+  const plans = TIERS.map((t) => ({ tier: t, name: TIER_INFO[t].name, tagline: TIER_INFO[t].tagline, highlights: highlightsFor(t, postersLive), monthly: price(t, "monthly"), yearly: price(t, "annually") }));
 
   return (
     <div className="space-y-6">

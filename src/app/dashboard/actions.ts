@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { normalizePhone } from "@/lib/phone";
+import { normalizePhone, phoneOwner, PHONE_TAKEN } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
@@ -56,6 +56,9 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     if (backup === primary) return { error: "Backup number must be different from your main number", fields: raw };
   }
   if (await db.link.findUnique({ where: { slug } })) return { error: `${BRAND_HOST}/${slug} is already taken`, fields: raw };
+  // One WhatsApp number = one Knotfy account (a second account can't reuse it for another trial or plan).
+  if ((await phoneOwner(primary, user.id))?.owner === "other") return { error: PHONE_TAKEN, fields: raw };
+  if (backup && (await phoneOwner(backup, user.id))?.owner === "other") return { error: "Your backup number is already on another Knotfy account. Use a different backup number.", fields: raw };
 
   // One free trial per WhatsApp number (a new email doesn't get a new trial). The trial itself starts
   // on the next screen, where the seller adds a card (7 days) or picks the short no-card trial.
@@ -96,6 +99,8 @@ export async function updateLink(_: FormState, fd: FormData): Promise<FormState>
     if (!backup) return { error: "The backup number doesn't look valid" };
     if (backup === primary) return { error: "Backup number must be different from your main number" };
   }
+  if (primary !== link.primaryPhone && (await phoneOwner(primary, user.id))?.owner === "other") return { error: PHONE_TAKEN };
+  if (backup && backup !== link.backupPhone && (await phoneOwner(backup, user.id))?.owner === "other") return { error: "Your backup number is already on another Knotfy account. Use a different backup number." };
   await db.link.update({
     where: { id: link.id },
     data: { title: p.data.title, primaryPhone: primary, ...(primary !== link.primaryPhone ? { phoneSince: new Date() } : {}), backupPhone: backup, useBackup: backup ? link.useBackup : false, message: p.data.message, stampRef: fd.get("stampRef") === "on" },

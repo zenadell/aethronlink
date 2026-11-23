@@ -33,7 +33,11 @@ export async function deliver(user: MailUser, kind: string, key: string, subject
     headers = { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
   }
   const res = await sendEmail({ to: user.email, subject, html: renderEmail(content), headers, fromName: opts.fromName });
-  if (!res.ok) await db.emailLog.delete({ where: { id: logId } }).catch(() => {});
+  if (!res.ok) {
+    // Release the claim so a later run can retry, and record why it failed (never silent).
+    await db.emailLog.delete({ where: { id: logId } }).catch(() => {});
+    await db.emailFailure.create({ data: { userId: user.id, to: user.email, kind, subject: subject.slice(0, 200), status: res.status ?? 0, reason: ("reason" in res ? String(res.reason ?? "") : "").slice(0, 500) } }).catch(() => {});
+  }
   return { sent: res.ok };
 }
 

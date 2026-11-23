@@ -173,4 +173,5 @@ export async function setPostersLive(fd: FormData): Promise<void> {
   await audit(admin.id, on ? "feature.on" : "feature.off", "posters", "Poster maker");
   revalidatePath("/admin/posters");
   revalidatePath("/dashboard/studio");
+  revalidatePath("/"); revalidatePath("/pricing"); // plan cards say "coming soon" while it's off
 }

@@ -268,7 +268,10 @@ export async function sendLinksPaused(u: MailUser & { trialEndsAt: Date | null }
 
 export async function runLifecycle() {
   const now = Date.now(), H = 36e5;
-  const out = { noLink: 0, noChats: 0, noSales: 0, tips: 0 };
+  const out = { welcome: 0, noLink: 0, noChats: 0, noSales: 0, tips: 0 };
+  // Catch-up: anyone confirmed in the last 7 days whose welcome email never went out (e.g. the provider refused it).
+  const missed = await db.user.findMany({ where: { emailVerifiedAt: { gte: new Date(now - 7 * 24 * H) }, emailLogs: { none: { kind: "welcome" } } }, select: { id: true, email: true, name: true, emailTips: true }, take: 200 });
+  for (const u of missed) if ((await sendWelcome(u).catch(() => null))?.sent) out.welcome++;
   out.tips = await runOnboardingTips(now);
   const sel = { id: true, email: true, name: true, emailTips: true } as const;
 

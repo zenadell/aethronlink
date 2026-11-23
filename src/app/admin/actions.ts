@@ -226,3 +226,25 @@ export async function setReviewStatus(fd: FormData) {
   revalidateTag("reviews");
   revalidatePath("/admin/reviews");
 }
+/* ── Email health ── */
+
+/** Sends a test email to the signed-in admin and reports exactly what the provider said. */
+export async function sendTestEmail(): Promise<void> {
+  const admin = await requireAdmin();
+  const { sendEmail } = await import("@/lib/email");
+  const res = await sendEmail({ to: admin.email, subject: "Knotfy test email", html: "<p>If you can read this, Knotfy emails are being delivered.</p>", fromName: "Knotfy" });
+  const msg = res.ok ? "sent" : `failed: ${"reason" in res ? res.reason : "unknown"}`;
+  if (!res.ok) await db.emailFailure.create({ data: { userId: admin.id, to: admin.email, kind: "test", subject: "Knotfy test email", status: "status" in res ? res.status ?? 0 : 0, reason: String("reason" in res ? res.reason : "").slice(0, 500) } });
+  redirect(`/admin/emails?test=${encodeURIComponent(msg)}`);
+}
+
+/** Retries welcome emails that never went out (people confirmed in the last 7 days). */
+export async function retryWelcomes(): Promise<void> {
+  const admin = await requireAdmin();
+  const { sendWelcome } = await import("@/lib/mail/messages");
+  const missed = await db.user.findMany({ where: { emailVerifiedAt: { gte: new Date(Date.now() - 7 * DAY) }, emailLogs: { none: { kind: "welcome" } } }, select: { id: true, email: true, name: true, emailTips: true }, take: 200 });
+  let sent = 0;
+  for (const u of missed) if ((await sendWelcome(u).catch(() => null))?.sent) sent++;
+  await audit(admin.id, "email.retry_welcome", null, `${sent} of ${missed.length}`);
+  redirect(`/admin/emails?test=${encodeURIComponent(`welcome emails sent: ${sent} of ${missed.length}`)}`);
+}

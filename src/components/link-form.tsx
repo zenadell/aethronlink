@@ -21,6 +21,20 @@ function useSlugCheck(slug: string) {
   return r;
 }
 
+/** Asks the server whether this number is free, already the seller's own, or on another account. */
+function usePhoneOwner(phone: string, country: string, valid: boolean) {
+  const [r, setR] = useState<{ ok: boolean; reason: string | null; key: string } | null>(null);
+  useEffect(() => {
+    if (!valid) { setR(null); return; }
+    const key = `${country}:${phone}`;
+    const t = setTimeout(async () => {
+      try { const j = await (await fetch(`/api/phone?n=${encodeURIComponent(phone)}&c=${country}`)).json(); setR({ ...j, key }); } catch {}
+    }, 350);
+    return () => clearTimeout(t);
+  }, [phone, country, valid]);
+  return r && r.key === `${country}:${phone}` ? r : null;
+}
+
 function phoneState(v: string, c: string) {
   if (!v.trim()) return null;
   const p = parsePhoneNumberFromString(v, c as CountryCode);
@@ -69,6 +83,7 @@ export function NewLinkForm({ initialSlug = "", welcome = false }: { initialSlug
   const [msg, setMsg] = useState(f.message ?? "Hi! I saw your post and I'd like to order.");
   const check = useSlugCheck(slug);
   const ps = phoneState(phone, country);
+  const owner = usePhoneOwner(phone, country, !!ps?.ok);
 
   useEffect(() => {
     if (!slugTouched) setSlug(title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32));
@@ -108,7 +123,10 @@ export function NewLinkForm({ initialSlug = "", welcome = false }: { initialSlug
             <div>
               <Label htmlFor="primaryPhone">WhatsApp number</Label>
               <Input id="primaryPhone" name="primaryPhone" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0803 123 4567" required />
-              {ps && <p className={`mt-1.5 text-xs ${ps.ok ? "text-brand" : "text-danger"}`}>{ps.ok ? `✓ ${ps.pretty}` : "Not a valid number yet"}</p>}
+              {ps && (owner && !owner.ok
+                ? <p className="mt-1.5 text-xs text-danger">{owner.reason}</p>
+                : <p className={`mt-1.5 text-xs ${ps.ok ? "text-brand" : "text-danger"}`}>{ps.ok ? `✓ ${ps.pretty}` : "Not a valid number yet"}</p>)}
+              {owner?.ok && owner.reason && <p className="mt-1 text-xs text-muted">{owner.reason}</p>}
             </div>
           </div>
           <div>
@@ -125,7 +143,7 @@ export function NewLinkForm({ initialSlug = "", welcome = false }: { initialSlug
         </section>
 
         {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}{state.upgrade && <> <Link href="/dashboard/billing" className="font-semibold underline underline-offset-2">See Pro plan →</Link></>}</p>}
-        <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>{pending ? "Creating…" : "Create my link"}</Button>
+        <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending || owner?.ok === false}>{pending ? "Creating…" : "Create my link"}</Button>
       </form>
 
       <aside className="lg:sticky lg:top-10 lg:self-start">

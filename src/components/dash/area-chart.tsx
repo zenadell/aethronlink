@@ -54,7 +54,7 @@ export function AreaChart({ data, symbol }: { data: P[]; symbol: string }) {
         <p className="text-[12.5px] text-muted">{hover !== null ? label(data[hover].date) : "Daily · line shows 5-day average"}</p>
       </div>
       <div className="relative">
-        <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full touch-none sm:h-[260px]" preserveAspectRatio="none" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+        <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full touch-pan-y sm:h-[260px]" preserveAspectRatio="none" onPointerDown={onMove} onPointerMove={onMove} onPointerLeave={() => setHover(null)} onPointerCancel={() => setHover(null)}>
           <defs>
             <linearGradient id={`fill-${mode}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor={color} stopOpacity=".2" /><stop offset=".7" stopColor={color} stopOpacity=".04" /><stop offset="1" stopColor={color} stopOpacity="0" />
