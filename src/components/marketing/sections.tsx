@@ -81,7 +81,7 @@ export function Hero() {
             </MagnifyLens>
           </div>
           <p className="rise rise-3 mx-auto mt-5 max-w-[700px] text-[19px] leading-[1.42] tracking-[-0.012em] text-muted sm:text-[23px]">
-            A professional WhatsApp link for your business, with a page buyers trust, tracking that shows what sells, an AI agent that does the busywork and ads we run for you.
+            Knotfy is the WhatsApp selling platform for Nigerian businesses: a professional WhatsApp link, a page buyers trust, tracking that shows what sells, an AI agent that does the busywork and ads we run for you.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
           <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · Cancel any time · Works with regular WhatsApp</p>
