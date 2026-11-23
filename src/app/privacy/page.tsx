@@ -1,7 +1,7 @@
 import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata = { title: "Privacy Policy · Knotfy" };
-const CONTACT = "hello@jomiez.com";
+const CONTACT = "hello@knotfy.com";
 
 export default function Privacy() {
   return (

@@ -1,18 +1,21 @@
 import { db } from "@/lib/db";
 import { retryWelcomes, segmentCounts, sendTestEmail } from "../actions";
 import { Composer } from "@/components/admin/composer";
+import { DirectComposer } from "@/components/admin/direct-composer";
+import { founder, team } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
-export default async function Emails({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
-  const { test } = await searchParams;
-  const [counts, kinds, failures, missedWelcome] = await Promise.all([
+export default async function Emails({ searchParams }: { searchParams: Promise<{ test?: string; to?: string }> }) {
+  const { test, to } = await searchParams;
+  const [counts, kinds, failures, missedWelcome, sent] = await Promise.all([
     segmentCounts(),
     db.emailLog.groupBy({ by: ["kind"], where: { sentAt: { gte: new Date(Date.now() - 30 * 864e5) } }, _count: true }),
     db.emailFailure.findMany({ orderBy: { createdAt: "desc" }, take: 12 }),
     db.user.count({ where: { emailVerifiedAt: { gte: new Date(Date.now() - 7 * 864e5) }, emailLogs: { none: { kind: "welcome" } } } }),
+    db.adminEmail.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
-  const sender = process.env.EMAIL_FROM ?? "Knotfy <hello@jomiez.com> (default)";
+  const sender = process.env.EMAIL_FROM ?? "Knotfy <hello@knotfy.com> (default)";
   const live = !!process.env.RESEND_API_KEY;
   const unsub = await db.user.count({ where: { emailTips: false } });
   return (
@@ -46,6 +49,29 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
           </ul>
         )}
       </section>
+      <DirectComposer prefillTo={(to ?? "").slice(0, 200)} sigs={{ team: team(), founder: founder() }} sender={sender.replace(" (default)", "")} />
+
+      <section className="glass-card rounded-[26px] p-5 sm:p-6">
+        <h2 className="text-[17px] font-semibold">Sent</h2>
+        {!sent.length ? <p className="mt-1 text-[13px] text-muted">Emails you write above appear here.</p> : (
+          <ul className="mt-2 divide-y divide-black/[.06]">
+            {sent.map((m) => (
+              <li key={m.id}>
+                <details className="group py-2.5">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2 text-[13.5px]">
+                    <span className="min-w-0"><b className="font-medium">{m.subject}</b> <span className="text-muted">to {m.to}</span>{m.status === "failed" && <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 text-[11.5px] text-danger">Not sent</span>}</span>
+                    <span className="text-[12.5px] text-muted">{m.createdAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} · {m.signedAs === "founder" ? "as founder" : "as team"}</span>
+                  </summary>
+                  <p className="mt-2 whitespace-pre-wrap rounded-2xl bg-white p-4 text-[13.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">{m.body}</p>
+                  {m.error && <p className="mt-1 text-[12.5px] text-danger">{m.error}</p>}
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <h2 className="pt-3 text-[20px] font-semibold tracking-[-0.02em]">Announcements</h2>
       <Composer counts={counts} />
     </div>
   );

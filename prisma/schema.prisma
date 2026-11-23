@@ -456,3 +456,20 @@ model ExplorePromo {
 
   @@index([createdAt])
 }
+
+/// One-to-one emails the founder/admin sends from Admin → Emails (replies, follow-ups), for the Sent history.
+model AdminEmail {
+  id        String   @id @default(cuid())
+  adminId   String
+  userId    String?  // when the recipient is a Knotfy user
+  to        String
+  subject   String
+  body      String
+  signedAs  String   @default("team") // team | founder
+  status    String   @default("sent") // sent | failed
+  error     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([to])
+}

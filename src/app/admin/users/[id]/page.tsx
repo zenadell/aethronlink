@@ -92,6 +92,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
             <Row k="Email tips" v={u.emailTips ? "On" : "Unsubscribed"} />
           </div>
           <div className="mt-4 space-y-2">
+            <Link href={`/admin/emails?to=${encodeURIComponent(u.email)}#write`} className={`${btn} flex w-full items-center justify-center bg-ink text-white`}>Email {u.name.split(" ")[0] || "this seller"}</Link>
             {!u.emailVerifiedAt && <form action={resendVerifyFor}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Resend confirmation email</button></form>}
             <form action={setRole}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="role" value={u.role === "admin" ? "user" : "admin"} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>{u.role === "admin" ? "Remove admin" : "Make admin"}</button></form>
             {u.suspendedAt
