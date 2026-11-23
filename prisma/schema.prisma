@@ -121,7 +121,7 @@ model LinkPhoto {
   id        String   @id @default(cuid())
   linkId    String
   link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
-  kind      String   // logo | photo
+  kind      String   // logo | photo | chat (sent in the Assistant; used for posters, not shown on the profile)
   data      Bytes
   position  Int      @default(0)
   createdAt DateTime @default(now())
@@ -472,4 +472,15 @@ model AdminEmail {
 
   @@index([createdAt])
   @@index([to])
+}
+
+/// Knotfy Assistant chat history (also used for the free-chat daily cap).
+model AssistantMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  role      String   // user | assistant
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

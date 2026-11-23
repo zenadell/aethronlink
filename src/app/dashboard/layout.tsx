@@ -19,6 +19,7 @@ import { Suspense } from "react";
 import { impersonating } from "@/lib/admin/guard";
 import { stopViewing } from "../admin/actions";
 import { Avatar } from "@/components/avatar";
+import { AssistantDock } from "@/components/assistant/dock";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
@@ -110,6 +111,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </main>
       </div>
       <TabBar />
+      {links.length > 0 && <AssistantDock />}
     </div>
   );
 }

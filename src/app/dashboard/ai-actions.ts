@@ -120,7 +120,9 @@ async function posterSetup(userId: string, fd: FormData) {
   const url = `${process.env.NEXT_PUBLIC_APP_URL}/${link.slug}${ch ? `/${ch.key}` : ""}`.replace(/^https?:\/\//, "");
   const rows = await db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } });
   const all = rows.filter((r) => r.kind === "photo").map((r) => r.id);
-  const chosen = String(fd.get("photos") ?? "").split(",").filter((id) => all.includes(id));
+  // Photos sent in the Assistant chat ("chat") can be chosen too; they never show on the profile.
+  const usable = rows.filter((r) => r.kind === "photo" || r.kind === "chat").map((r) => r.id);
+  const chosen = String(fd.get("photos") ?? "").split(",").filter((id) => usable.includes(id));
   const photos = [...chosen, ...all.filter((id) => !chosen.includes(id))];
   return { b, link, url, photos, logo: rows.find((r) => r.kind === "logo")?.id ?? null };
 }
@@ -178,7 +180,7 @@ export async function aiPosterEdit(input: { doc: unknown; request: string; linkI
   const link = await db.link.findFirst({ where: { id: String(input.linkId), userId: user.id }, select: { id: true } });
   if (!link) return { ok: false, error: "Link not found." };
   const rows = await db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } });
-  const owned = rows.filter((r) => r.kind === "photo").map((r) => r.id);
+  const owned = rows.filter((r) => r.kind === "photo" || r.kind === "chat").map((r) => r.id);
   const photos = [...(input.photos ?? []).filter((id) => owned.includes(id)), ...owned.filter((id) => !(input.photos ?? []).includes(id))];
   const ctx = { photos, logo: rows.find((r) => r.kind === "logo")?.id ?? null };
   const doc = normalizeDoc(input.doc);
