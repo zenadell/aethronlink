@@ -13,10 +13,11 @@ export const revalidate = 600;
 
 async function resolve(category: string, city: string) {
   if (category !== "all" && !CATEGORIES.some((c) => c.key === category)) return null;
-  const { cities } = await listingPlaces();
+  const { cities, pairs } = await listingPlaces();
   const known = cities.find((c) => c.slug === city);
+  const hasSellers = category === "all" ? !!known : pairs.some((p) => p.category === category && p.city === city);
   const name = known?.name ?? city.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  return { category: category === "all" ? undefined : category, city: name, known: !!known };
+  return { category: category === "all" ? undefined : category, city: name, known: hasSellers };
 }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const what = r.category ? categoryName(r.category) : "Trusted sellers";
   return {
     title: `${what} in ${r.city} on WhatsApp · Knotfy Explore`,
-    description: `${r.category ? `Trusted ${categoryName(r.category).toLowerCase()} sellers` : "Trusted sellers"} in ${r.city} you can chat with on WhatsApp. Delivery, payment and refund terms up front, and how long each has sold on Knotfy.`,
+    description: `${r.category ? `Trusted ${categoryName(r.category).toLowerCase()} sellers` : "Trusted sellers"} in ${r.city} you can chat with on WhatsApp, listed on Knotfy Explore. Knotfy is the platform Nigerian businesses use to sell on WhatsApp: a branded link, a trusted business page and sales tracking.`,
     alternates: { canonical: `${app}/explore/${p.category}/${p.city}` },
     robots: { index: r.known, follow: true },
   };

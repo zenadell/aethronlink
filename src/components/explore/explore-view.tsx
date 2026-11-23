@@ -36,6 +36,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
           <p className="mt-3 max-w-xl text-[17px] text-muted">{items.length > 0 && (category || city)
             ? `${items.length} trusted ${category ? categoryName(category).toLowerCase() : ""} seller${items.length === 1 ? "" : "s"}${city ? ` in ${city}` : ""}, each with delivery, payment and refund terms up front. Chat straight on WhatsApp.`.replace("  ", " ")
             : "Real businesses with their delivery, payment and refund terms up front. Chat straight on WhatsApp."}</p>
+          <p className="mt-2 max-w-xl text-[13.5px] text-faint">Part of <Link href="/" className="font-medium text-ink-2 underline-offset-2 hover:underline">Knotfy</Link>, the platform businesses use to sell on WhatsApp: a branded link, a trusted page and sales tracking.</p>
           <form action={base} className="mt-7 flex max-w-xl items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-[0_0_0_1px_rgba(0,0,0,.08),0_14px_40px_-18px_rgba(0,0,0,.25)]">
             {city && <input type="hidden" name="city" value={city} />}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>

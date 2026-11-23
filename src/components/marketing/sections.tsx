@@ -37,6 +37,8 @@ const plansFor = (postersLive: boolean) => TIERS.map((t) => ({
 }));
 
 export const FAQ: [string, string][] = [
+  ["What is Knotfy?", "Knotfy is a platform for businesses in Nigeria that sell on WhatsApp. Sellers get a branded link (knotfy.com/yourname) that opens their WhatsApp chat in one tap, a business page buyers trust, and tracking that shows which Instagram, TikTok or Status post brought each chat and sale. It also includes an AI agent that writes posts, replies and posters, a customer book, a weekly money report, and Instagram and Facebook ads run for the seller. Buyers can find trusted sellers by category and city on Knotfy Explore. Plans start at ₦3,000 a month, with a 7-day free trial."],
+  ["Who is Knotfy for?", "Small businesses and solo sellers who take orders on WhatsApp: fashion and bags, beauty and skincare, hair, food and cakes, gadgets, home and furniture, shortlets, events, services and more."],
   ["Is this an official WhatsApp product?", "No. Knotfy is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
   ["Will the ref code look weird to buyers?", "It's a small tag like “(ref IG-K7Q2)” at the end of their message. Buyers send it without thinking. You can turn it off per link if you prefer."],
@@ -248,8 +250,11 @@ export async function PricingSection({ bare = false }: { bare?: boolean } = {}) 
 }
 
 export function FAQSection() {
+  // The same questions as structured data, so Google and AI assistants quote Knotfy's own answer to "What is Knotfy?".
+  const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, "\\u003c") }} />
       <section className="mx-auto max-w-[760px] px-5 py-32 sm:px-8">
         <Reveal><h2 className="text-center text-[40px] font-semibold tracking-[-0.04em] sm:text-[56px]">Questions.</h2></Reveal>
         <div className="mt-12 divide-y divide-black/[.07] border-y border-black/[.07]">

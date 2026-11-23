@@ -3,7 +3,7 @@ import { ExploreView } from "@/components/explore/explore-view";
 
 export const metadata: Metadata = {
   title: "Explore trusted WhatsApp sellers · Knotfy",
-  description: "Find real businesses that sell on WhatsApp, with delivery, payment and refund terms up front. Fashion, food, beauty, gadgets, shortlets and more.",
+  description: "Knotfy Explore lists real businesses that sell on WhatsApp, with delivery, payment and refund terms up front. It's part of Knotfy, the platform Nigerian sellers use for a branded WhatsApp link, a trusted business page, sales tracking, an AI agent and ads.",
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ city?: string; q?: string }> }) {
