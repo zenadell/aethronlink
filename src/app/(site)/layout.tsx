@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/sections";
+import { BrandSchema } from "@/components/marketing/brand-schema";
 
 /**
  * Every public page: one header with real page links, one footer.
@@ -10,6 +11,7 @@ import { SiteFooter } from "@/components/marketing/sections";
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative overflow-x-clip bg-white">
+      <BrandSchema />
       <SiteHeader />
       <main>{children}</main>
       <SiteFooter />

@@ -16,7 +16,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...CATEGORIES.map((c) => ({ url: `${base}/explore/${c.key}`, changeFrequency: "daily" as const, priority: 0.7 })),
     ...places.cities.map((c) => ({ url: `${base}/explore/all/${c.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),
     ...places.pairs.map((p) => ({ url: `${base}/explore/${p.category}/${p.city}`, changeFrequency: "daily" as const, priority: 0.7 })),
-    ...listings.map((l) => ({ url: `${base}/p/${l.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    // lastModified tells Google which seller pages changed, so it re-reads those first (Google retired sitemap
+    // "pings"; Search Console reads this file regularly and Bing also gets an instant IndexNow ping).
+    ...listings.map((l) => ({ url: `${base}/p/${l.slug}`, lastModified: new Date(parseInt(l.v, 36)), changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${base}/llms.txt`, changeFrequency: "daily" as const, priority: 0.3 },
   ];
 }

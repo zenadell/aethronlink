@@ -8,6 +8,7 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com"),
   title: "Knotfy: the WhatsApp link, page, AI agent and ads for sellers",
+  applicationName: "Knotfy",
   description:
     "Knotfy gives every WhatsApp seller a professional link that opens their chat in one tap, a business page buyers trust, tracking that shows which post sold, an AI agent, and Instagram and Facebook ads run for them. 7-day free trial.",
   keywords: ["WhatsApp business link", "wa.me link alternative", "WhatsApp ads Nigeria", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "WhatsApp link with picture", "small business AI Nigeria", "sell on WhatsApp"],
