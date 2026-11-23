@@ -6,6 +6,7 @@ import { formatPhone } from "@/lib/phone";
 import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
 import { endAccess, extendTrial, grantPro, resendVerifyFor, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
+import { Avatar } from "@/components/avatar";
 
 export const dynamic = "force-dynamic";
 const fmt = (d: Date | null | undefined) => (d ? d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "–");
@@ -41,7 +42,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
       <div className="glass-card flex flex-wrap items-center justify-between gap-5 rounded-[26px] p-5 sm:p-6">
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {u.avatarUrl ? <img src={u.avatarUrl} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-[22px] font-semibold text-white">{u.name.charAt(0).toUpperCase()}</span>}
+          <Avatar name={u.name} src={u.avatarUrl} size={56} shape="squircle" />
           <div>
             <h1 className="flex flex-wrap items-center gap-2 text-[24px] font-semibold tracking-[-0.03em]">{u.businessName || u.name} <StateBadge state={a.state} days={a.daysLeft} />{u.role === "admin" && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Admin</span>}</h1>
             <p className="text-[13.5px] text-muted">{u.name} · {u.email} {u.emailVerifiedAt ? "· ✓ confirmed" : "· not confirmed"}{u.googleId ? " · Google" : ""}</p>

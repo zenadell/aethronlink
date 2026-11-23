@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { aiBoostCopy, createBoost, type PromoteState } from "@/app/dashboard/promote/actions";
 import { inputCls } from "../ui";
+import { Avatar } from "../avatar";
 
 type L = { id: string; title: string; city: string; img: string; trust: boolean };
 const PRESETS = [500000, 1000000, 2500000, 5000000];
@@ -97,7 +98,7 @@ export function BoostBuilder({ links, defaultCity, poster: initialPoster = null 
       <div className="space-y-4">
         <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06),0_20px_40px_-24px_rgba(0,0,0,.3)]">
           <div className="flex items-center gap-2.5 px-3.5 py-3">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-[13px] font-semibold text-white">{link?.title.charAt(0)}</span>
+            <Avatar name={link?.title ?? "Knotfy"} size={32} />
             <div className="leading-tight"><p className="text-[13px] font-semibold">{link?.title}</p><p className="text-[11px] text-muted">Sponsored</p></div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}

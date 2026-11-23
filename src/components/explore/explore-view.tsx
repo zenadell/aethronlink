@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import { citySlug, getListings, listingCities } from "@/lib/explore";
 import { Logo } from "@/components/ui";
+import { CategoryGlyph } from "@/components/category-icon";
 
 const chip = (on: boolean) => `whitespace-nowrap rounded-full px-4 py-2 text-[14px] transition ${on ? "bg-ink font-medium text-white" : "bg-white text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.08)] hover:text-ink hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)]"}`;
 
@@ -49,7 +50,7 @@ export async function ExploreView({ category, city, q }: { category?: string; ci
       <nav aria-label="Categories" className="sticky top-16 z-20 border-b border-black/[.05] bg-[#f5f5f7]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1180px] gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none]">
           <Link href={placeHref(city, "all")} className={chip(!category)}>All</Link>
-          {CATEGORIES.map((c) => <Link key={c.key} href={placeHref(city, c.key)} className={chip(category === c.key)}>{c.emoji} {c.name}</Link>)}
+          {CATEGORIES.map((c) => <Link key={c.key} href={placeHref(city, c.key)} className={`${chip(category === c.key)} inline-flex items-center gap-1.5`}><CategoryGlyph category={c.key} size={16} className={category === c.key ? "" : "opacity-80"} />{c.name}</Link>)}
         </div>
       </nav>
 

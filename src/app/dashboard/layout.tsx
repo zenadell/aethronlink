@@ -18,6 +18,7 @@ import { FirstRunGate, HideOnBillingFlows } from "@/components/first-run";
 import { Suspense } from "react";
 import { impersonating } from "@/lib/admin/guard";
 import { stopViewing } from "../admin/actions";
+import { Avatar } from "@/components/avatar";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
@@ -44,7 +45,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
   const shield = !main ? null : links.some((l) => l.useBackup) ? "backup" : links.some((l) => l.backupPhone) ? "ready" : "off";
 
-  const initial = name.charAt(0).toUpperCase();
 
   return (
     <div className="app relative min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
@@ -60,7 +60,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Link href="/dashboard" className="px-2.5 py-1"><Logo size={26} /></Link>
 
         <Link href="/dashboard/settings" className="mt-5 flex items-center gap-3 rounded-[14px] px-2.5 py-2 transition hover:bg-black/[.035]">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0f2a1e] text-[14px] font-semibold text-white">{initial}</span>
+          <Avatar name={name} size={38} ring />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13.5px] font-medium text-ink">{name}</span>
             <span className="block truncate text-[12px] text-muted">{planLabel}</span>
@@ -99,7 +99,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <div className="flex items-center gap-2">
               {!seller && acc.state !== "new" && <Link href="/dashboard/billing" className="hidden h-8 items-center rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)] sm:flex">{acc.state === "trial" ? "Choose a plan" : "Renew"}</Link>}
               {links.length > 0 && <span className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" variant="primary" className="!h-8 !gap-1 !px-3 !text-[13px]" /></span>}
-              <Link href="/dashboard/settings" aria-label="Account and settings" className="grid h-8 w-8 place-items-center rounded-full bg-[#0f2a1e] text-[13px] font-semibold text-white lg:hidden">{initial}</Link>
+              <Link href="/dashboard/settings" aria-label="Account and settings" className="rounded-full lg:hidden"><Avatar name={name} size={34} ring /></Link>
             </div>
           </div>
         </header>

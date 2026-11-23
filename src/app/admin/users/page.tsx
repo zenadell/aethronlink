@@ -2,6 +2,7 @@ import Link from "next/link";
 import { userRows } from "@/lib/admin/stats";
 import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
+import { Avatar } from "@/components/avatar";
 
 export const dynamic = "force-dynamic";
 const STATES = [["", "All"], ["trial", "Trial"], ["pro", "Pro"], ["grace", "Grace"], ["expired", "Paused"], ["new", "No link"], ["suspended", "Suspended"]] as const;
@@ -51,7 +52,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <Link href={`/admin/users/${r.id}`} className="grid grid-cols-[1fr_auto] items-center gap-3 px-5 py-3 transition hover:bg-black/[.025] lg:grid-cols-[1.6fr_100px_120px_120px_80px_100px_90px]">
                 <div className="flex min-w-0 items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {r.avatarUrl ? <img src={r.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#e9f7ef] to-[#d3f0e1] text-[13px] font-semibold text-brand-ink">{r.name.charAt(0).toUpperCase()}</span>}
+                  <Avatar name={r.name} src={r.avatarUrl} size={36} />
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium text-ink">{r.businessName || r.name} {r.role === "admin" && <span className="ml-1 rounded bg-ink px-1 text-[10px] text-white">ADMIN</span>}</p>
                     <p className="truncate text-[12px] text-muted">{r.email} · {r._count.links} link{r._count.links === 1 ? "" : "s"}</p>

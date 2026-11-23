@@ -247,3 +247,26 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 @keyframes nav-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 .nav-progress { animation: nav-progress 1s cubic-bezier(.4, 0, .2, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .nav-progress { animation-duration: 2.5s; } }
+
+/* ── Category icons (components/category-icon.tsx): one ink, neutral tile, one quiet motion ── */
+.cat-ico {
+  position: relative; display: inline-grid; place-items: center; flex-shrink: 0;
+  border-radius: 28%; color: #111814; background: #f3f3f1;
+  box-shadow: inset 0 0 0 1px rgba(17,24,20,.06);
+  transition: background .3s, color .3s, box-shadow .3s;
+}
+.cat-ico svg { transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+:where(button, a):hover .cat-ico svg { transform: translateY(-1.5px); }
+.cat-ico.is-on { color: #ffffff; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+@media (prefers-reduced-motion: reduce) { .cat-ico svg { transition: none; } }
+
+/* ── Avatar ring (components/avatar.tsx `ring`): a slim Knotfy-green band that slowly turns, Google-style ── */
+.av-ring { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 9999px; padding: var(--av-ring, 2px); isolation: isolate; }
+.av-ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+  background: conic-gradient(from 0deg, #00c46a, #0a9f5c 25%, #c8f7de 45%, #00c46a 60%, #087a45 80%, #00c46a);
+  animation: av-spin 6s linear infinite;
+}
+.av-ring > * { box-shadow: 0 0 0 var(--av-gap, 2px) #ffffff; }
+@keyframes av-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .av-ring::before { animation: none; } }

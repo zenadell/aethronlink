@@ -12,6 +12,7 @@ import { readSocials } from "@/lib/socials";
 import { IconShield } from "@/components/icons";
 import { deleteChannel, deleteLink, setBackup, setLanding, setStatus } from "../../actions";
 import { PreviewEditor } from "@/components/preview-editor";
+import { Avatar } from "@/components/avatar";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const l = await db.link.findUnique({ where: { id: (await params).id }, select: { title: true } });
@@ -91,11 +92,7 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
       </div>
 
       <Link href={`/dashboard/profile?link=${link.id}`} id="profile" className="flex items-center gap-3.5 rounded-[20px] bg-white p-3.5 pr-4 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)] transition hover:shadow-[0_0_0_1px_rgba(17,24,20,.14)]">
-        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-[#0f2a1e]">
-          {logoId
-            ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${logoId}`} alt="" className="h-full w-full object-cover" />
-            : <span className="grid h-full w-full place-items-center text-[18px] font-semibold text-white">{link.title.charAt(0).toUpperCase()}</span>}
-        </span>
+        <Avatar name={link.title} src={logoId ? `/api/photo/${logoId}` : null} size={48} />
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] font-medium text-ink">Profile page</span>
           <span className="block truncate text-[12.5px] text-muted">{photoCount} photo{photoCount === 1 ? "" : "s"} · {socialCount} social{socialCount === 1 ? "" : "s"}{link.bio ? " · bio" : ""}</span>

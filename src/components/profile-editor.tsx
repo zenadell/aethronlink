@@ -3,6 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { deletePhoto, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
+import { Avatar } from "./avatar";
 
 /* ── Image upload: resized in the browser (logo 400px square, photos 1080px long side) ── */
 async function toJpeg(file: File, kind: "logo" | "photo") {
@@ -83,9 +84,7 @@ export function ProfileHeader({ linkId, title, subtitle, logo, cover, previewHre
           <Upload linkId={linkId} kind="logo" render={(open, busy) => (
             <button type="button" onClick={open} disabled={busy} aria-label={logo ? "Change logo" : "Add logo"} className="relative -mt-10 h-[84px] w-[84px] shrink-0 rounded-full border-4 border-white bg-[#0f2a1e] shadow-[0_8px_20px_-10px_rgba(0,0,0,.5)]">
               <span className="block h-full w-full overflow-hidden rounded-full">
-                {logo
-                  ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${logo}`} alt="" className="h-full w-full object-cover" />
-                  : <span className="grid h-full w-full place-items-center text-[30px] font-semibold text-white">{title.charAt(0).toUpperCase()}</span>}
+                <Avatar name={title} src={logo ? `/api/photo/${logo}` : null} size={76} />
               </span>
               <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08),0_2px_6px_rgba(0,0,0,.15)]">{busy ? <Spinner /> : <Camera />}</span>
             </button>

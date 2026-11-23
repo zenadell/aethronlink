@@ -6,6 +6,7 @@ import { formatPhone } from "@/lib/phone";
 import { Card } from "@/components/ui";
 import { CardKicker } from "@/components/dash/tint-icon";
 import { WinBackButton } from "@/components/ai/win-back";
+import { Avatar } from "@/components/avatar";
 
 export const metadata = { title: "Customers · Knotfy" };
 const QUIET = 30;
@@ -84,7 +85,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               const last = c.sales[0];
               return (
                 <li key={c.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3.5 px-4 py-3.5 sm:grid-cols-[auto_1fr_110px_120px_auto] sm:px-6">
-                  <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-b from-[#ece9ff] to-[#ddd6ff] text-[14px] font-semibold text-[#5a3fe0]">{c.name.charAt(0).toUpperCase()}</div>
+                  <Avatar name={c.name} size={40} />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-1.5 text-[14.5px] font-medium text-ink">
                       <span className="truncate">{c.name}</span>

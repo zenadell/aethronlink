@@ -5,6 +5,7 @@ import { formatPhone } from "@/lib/phone";
 import { Badge, Card, LinkButton } from "@/components/ui";
 import { CopyButton } from "@/components/copy";
 import { IconPlus } from "@/components/icons";
+import { Avatar } from "@/components/avatar";
 
 export const metadata = { title: "Links · Knotfy" };
 
@@ -29,7 +30,7 @@ export default async function LinksPage() {
           {links.map((l) => (
             <Card key={l.id} className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 transition hover:border-line-strong sm:p-5">
               <Link href={`/dashboard/links/${l.id}`} className="flex min-w-0 flex-[1_1_220px] items-center gap-4">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-lg font-semibold text-white">{l.title.charAt(0).toUpperCase()}</div>
+                <Avatar name={l.title} size={44} shape="squircle" />
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-medium">{l.title}
                     {l.status === "paused" && <Badge tone="warn">Paused</Badge>}

@@ -8,6 +8,7 @@ import { PLATFORMS, readSocials } from "@/lib/socials";
 import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
+import { Avatar } from "@/components/avatar";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string }> };
 
@@ -123,10 +124,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
             {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
           </div>
           <div className="px-5 pb-6 text-center">
-            <div className="relative z-10 mx-auto -mt-11 h-[88px] w-[88px] overflow-hidden rounded-full border-4 border-white bg-[#0f2a1e] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)]">
-              {logo
-                ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${logo}`} alt={`${link.title} logo`} className="h-full w-full object-cover" />
-                : <span className="grid h-full w-full place-items-center text-[34px] font-semibold text-white">{link.title.charAt(0).toUpperCase()}</span>}
+            <div className="relative z-10 mx-auto -mt-11 grid h-[92px] w-[92px] place-items-center rounded-full bg-white shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)]">
+              <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring />
             </div>
             <h1 className="mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink">{link.title}</h1>
             {(category || link.city) && <p className="mt-1 text-[13.5px] text-muted">{[category, link.city].filter(Boolean).join(" · ")}</p>}

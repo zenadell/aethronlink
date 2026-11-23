@@ -13,7 +13,7 @@ export function ListingForm({ linkId, category, listing }: { linkId: string; cat
         <label htmlFor={`cat-${linkId}`} className="mb-1.5 block text-[13px] font-medium text-ink-2">What you sell</label>
         <select id={`cat-${linkId}`} name="category" defaultValue={category} className={inputCls}>
           <option value="">Choose a category…</option>
-          {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.emoji} {c.name}</option>)}
+          {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
         </select>
       </div>
       <button disabled={pending} className="h-12 rounded-full bg-ink px-5 text-[14px] font-medium text-white disabled:opacity-60">

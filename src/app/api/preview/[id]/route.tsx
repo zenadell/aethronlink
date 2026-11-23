@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { db } from "@/lib/db";
 import { categoryName } from "@/lib/categories";
+import { initialsOf, MONOGRAM } from "@/components/avatar";
 
 export const runtime = "nodejs";
 
@@ -31,15 +32,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   ]);
   const logoSrc = logo ? dataUrl(logo.data) : link.user.avatarUrl;
   const coverSrc = cover ? dataUrl(cover.data) : null;
-  const initial = link.title.trim().charAt(0).toUpperCase() || "K";
+  const initial = initialsOf(link.title);
   const meta = [link.category && link.category !== "other" ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ");
   const line = (link.previewText || link.bio || "Tap to chat on WhatsApp").slice(0, 120);
 
   const Logo = ({ size }: { size: number }) => (
-    <div style={{ width: size, height: size, borderRadius: size, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: "#0f2a1e", border: "6px solid #ffffff", boxShadow: "0 12px 30px rgba(0,0,0,.18)" }}>
+    <div style={{ width: size, height: size, borderRadius: size, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: logoSrc ? "#0f2a1e" : MONOGRAM.bg, border: "6px solid #ffffff", boxShadow: "0 12px 30px rgba(0,0,0,.18)" }}>
       {logoSrc
         ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={logoSrc} width={size} height={size} style={{ objectFit: "cover" }} alt="" />
-        : <div style={{ color: "#fff", fontSize: size * 0.45, fontWeight: 700 }}>{initial}</div>}
+        : <div style={{ color: "#fff", fontSize: size * (initial.length > 1 ? 0.34 : 0.42), fontWeight: 600, letterSpacing: -1 }}>{initial}</div>}
     </div>
   );
 

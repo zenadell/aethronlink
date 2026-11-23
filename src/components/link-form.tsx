@@ -6,6 +6,8 @@ import { createLink, type FormState } from "@/app/dashboard/actions";
 import { Button, Input, Label, inputCls } from "./ui";
 import { CountrySelect } from "./country-select";
 import { CATEGORIES } from "@/lib/categories";
+import { CategoryIcon } from "./category-icon";
+import { Avatar } from "./avatar";
 
 const HOST = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
 
@@ -55,7 +57,7 @@ function SellPicker({ value, onPick, onNext }: { value: string; onPick: (k: stri
           return (
             <button type="button" role="radio" aria-checked={on} key={c.key} onClick={() => onPick(c.key)}
               className={`relative flex min-h-[104px] flex-col items-start justify-between rounded-[20px] p-3.5 text-left transition active:scale-[.98] ${on ? "bg-[#0b3d26] text-white shadow-[0_14px_30px_-14px_rgba(5,60,35,.8)]" : "bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05)] hover:shadow-[0_0_0_1px_rgba(0,0,0,.14)]"}`}>
-              <span className="text-[26px] leading-none">{c.emoji}</span>
+              <CategoryIcon category={c.key} on={on} size={46} />
               <span className="text-[14px] font-semibold leading-tight">{c.name}</span>
               {on && <span className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-[#00c46a] text-[12px] font-bold text-[#06140c]">✓</span>}
             </button>
@@ -159,7 +161,7 @@ export function PhonePreview({ name, message, ok, pretty }: { name: string; mess
     <div className="mx-auto w-full max-w-[320px] rounded-[44px] bg-gradient-to-b from-[#e6e6ea] via-[#cfcfd4] to-[#b8b8be] p-[9px] shadow-[0_0_0_1px_rgba(0,0,0,.08),0_40px_80px_-30px_rgba(0,0,0,.35)]">
       <div className="overflow-hidden rounded-[36px] bg-[#f6f6f8]">
         <div className="flex items-center gap-2.5 border-b border-black/[.06] bg-white px-4 pb-3 pt-7 text-ink">
-          <div className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-b from-[#16c07a] to-[#0a9f5c] text-sm font-semibold text-white">{name.charAt(0).toUpperCase()}</div>
+          <Avatar name={name || "Knotfy"} size={32} />
           <div className="min-w-0"><p className="truncate text-[13.5px] font-medium">{name}</p><p className="text-[11px] text-brand">{ok ? pretty : "your number"}</p></div>
         </div>
         <div className="flex h-[300px] flex-col justify-end gap-2 p-3">
