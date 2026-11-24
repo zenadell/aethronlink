@@ -102,7 +102,7 @@ async function runLookup(c: Ctx, name: Lookup, days: number): Promise<string> {
 
 export type Turn = { role: "user" | "assistant"; text: string };
 
-export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean }) {
+export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean }) {
   if (!aiOn()) return { reply: "The assistant isn't switched on yet. Everything is still in your dashboard menu.", action: null as ProposedAction | null };
   const u = c.user;
   const today = new Date().toDateString();
@@ -111,7 +111,7 @@ ${KNOWLEDGE}
 You can look things up:\n${Object.entries(LOOKUPS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 You can propose ONE action, which the seller confirms before it runs:\n${Object.entries(ACTIONS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 Rules: only propose an action when they ask for it or clearly want it; fill only the fields you know (never invent prices, amounts or names). If something needed is missing (e.g. the amount for a sale), ask for it instead of proposing. When you propose, the reply says what will happen and what it costs. For anything you can't do, point them to the right dashboard page. Never claim something was done: actions run only after they confirm.
-In this chat: ${ctx.photos} photo(s) attached${ctx.hasPoster ? "; a poster is showing (edit_poster can change it)" : ""}.`;
+In this chat: ${ctx.photos} photo(s) attached${ctx.hasPoster ? "; a poster is showing (edit_poster can change it)" : ""}.${ctx.postersOn === false ? " Posters are COMING SOON: never propose design_poster or edit_poster; if asked, say poster design is coming soon." : ""}`;
   const convo = history.slice(-8).map((t) => `${t.role === "user" ? "Seller" : "Assistant"}: ${t.text}`).join("\n");
   const plan = await askJSON(Plan, system, `${convo}\nSeller: ${message}`, { effort: "low", maxTokens: 1500, name: "assistant-plan" });
   if (!plan) return { reply: "Sorry, I couldn't think that through just now. Try again in a moment.", action: null };

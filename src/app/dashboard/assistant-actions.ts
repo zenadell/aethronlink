@@ -6,6 +6,7 @@ import { findChannel, presetFor, think, type ActionKind, type ProposedAction, ty
 import { aiPosterDesign, aiPosterEdit, aiWritePost } from "./ai-actions";
 import { addChannel, logSale } from "./actions";
 import type { PosterDoc } from "@/lib/posters/schema";
+import { featureFor } from "@/lib/features";
 
 /**
  * Knotfy Assistant (server side). Chatting is free (capped per day so it can't run up unlimited AI
@@ -30,7 +31,8 @@ export async function assistantSend(input: { text: string; history: Turn[]; phot
   }
   await db.assistantMessage.create({ data: { userId: user.id, role: "user", text } });
   const history = (input.history ?? []).slice(-8).map((t) => ({ role: t.role === "assistant" ? "assistant" as const : "user" as const, text: String(t.text).slice(0, 1500) }));
-  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster });
+  const postersOn = await featureFor("posters", user);
+  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn });
   await db.assistantMessage.create({ data: { userId: user.id, role: "assistant", text: out.reply.slice(0, 4000) } });
   return { ok: true, reply: out.reply, action: out.action ? { ...out.action, cost: COST[out.action.kind] } : null };
 }
