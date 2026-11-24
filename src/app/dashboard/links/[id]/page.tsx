@@ -10,6 +10,7 @@ import { CopyButton } from "@/components/copy";
 import { AddChannelForm, SettingsForm } from "@/components/link-detail";
 import { readSocials } from "@/lib/socials";
 import { IconShield } from "@/components/icons";
+import { UrlSheet } from "@/components/status-sheet";
 import { deleteChannel, deleteLink, setBackup, setLanding, setStatus } from "../../actions";
 import { PreviewEditor } from "@/components/preview-editor";
 import { Avatar } from "@/components/avatar";
@@ -63,6 +64,7 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-6">
+      {created && <UrlSheet param="created" keepParam state="success" title="Your link is live!" body={<>Buyers can now reach you at <b className="break-all font-semibold text-ink">{base.replace(/^https?:\/\//, "")}/{link.slug}</b></>} actions={[{ label: "Close" }, { label: "View live", href: `/${link.slug}`, external: true, primary: true }]} />}
       {created && (
         <div className="rise relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#e6f6ee] to-white p-6 shadow-[0_0_0_1px_rgba(10,159,92,.12)] sm:p-7">
           <p className="relative text-[13px] font-semibold text-brand">Your link is live</p>

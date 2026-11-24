@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth";
+import { UrlSheet } from "@/components/status-sheet";
 import { db } from "@/lib/db";
 import { access, DAYS, GRACE_DAYS, isInterval, isTier, limitsFor, price, RESERVE_DAYS, TIER_INFO, TIERS, TRIAL_DAYS, tierName, type Tier, highlightsFor } from "@/lib/plans";
 import { featureOn } from "@/lib/features";
@@ -77,10 +78,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <div><p className="text-[13.5px] text-muted">Your plan and payments</p><h1 className="mt-1 text-ink">Plan & billing</h1></div>
 
-      {sp.paid && <div className="rise rounded-[18px] bg-[#e9f9ef] px-5 py-4 text-[14px] text-[#05663a]"><b>Payment received. You&apos;re on {planName}.</b> Your links are live and everything is unlocked. A receipt is on its way to your email.</div>}
+      {sp.paid && <UrlSheet param="paid" state="success" title="Payment received" body={<>You&apos;re on <b className="font-semibold text-ink">{planName}</b>. Your links are live and everything is unlocked. A receipt is on its way to your email.</>} actions={[{ label: "Close" }, { label: "Go to dashboard", href: "/dashboard", primary: true }]} />}
       {sp.trial === "used" && <div role="alert" className="rounded-[18px] bg-[#fff8eb] px-5 py-4 text-[14px] text-[#7a4b00]"><b>That WhatsApp number already used its free trial.</b> Your link is saved. Choose a plan below to switch it on.</div>}
       {sp.cancelled && <div className="rounded-[18px] bg-white px-5 py-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">{acc.state === "trial" ? <>Done. <b>You won&apos;t be charged.</b> Your free trial keeps running until {acc.endsAt && fmtDate(acc.endsAt)}, then your links pause until you choose a plan.</> : <>Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</>}</div>}
       {sp.error && ERRORS[sp.error] && <div role="alert" className="rounded-[18px] bg-danger-soft px-5 py-4 text-[14px] text-danger">{ERRORS[sp.error]}</div>}
+      {sp.error && ERRORS[sp.error] && <UrlSheet param="error" keepParam state="error" title="There is a problem" body={ERRORS[sp.error]} actions={[{ label: "Close" }, { label: "Try again", primary: true }]} />}
       {mockBilling() && <div className="rounded-[18px] border border-dashed border-warn/50 bg-warn-soft px-5 py-3 text-[13.5px] text-warn"><b>Test mode.</b> No Paystack keys are configured, so checkout uses a local test page and no money moves.</div>}
 
       {/* Current plan */}

@@ -4,6 +4,7 @@ import { deletePhoto, updateSocials, updateTrust, uploadPhoto, type FormState } 
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
 import { Avatar } from "./avatar";
+import { StatusSheet } from "./status-sheet";
 
 /* ── Image upload: resized in the browser (logo 400px square, photos 1080px long side) ── */
 async function toJpeg(file: File, kind: "logo" | "photo") {
@@ -193,7 +194,7 @@ export function SocialsEditor({ linkId, initial }: { linkId: string; initial: So
 }
 
 /* ── 4. About + promises: a grouped list, label above each value ── */
-type Details = { id: string; bio: string; city: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string };
+type Details = { id: string; slug?: string; bio: string; city: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -209,9 +210,15 @@ const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17
 export function DetailsForm({ link }: { link: Details }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
   const [dirty, setDirty] = useState(false);
+  const [sheet, setSheet] = useState(false);
   useEffect(() => { if (state?.ok) setDirty(false); }, [state]);
   return (
-    <form action={action} onChange={() => setDirty(true)} className="space-y-6">
+    <form action={action} onSubmit={() => setSheet(true)} onChange={() => setDirty(true)} className="space-y-6">
+      <StatusSheet open={sheet} onClose={() => setSheet(false)}
+        state={pending ? "working" : state?.error ? "error" : "success"}
+        title={pending ? "Publishing your page…" : state?.error ? "There is a problem" : "We are live! 🎉"}
+        body={pending ? "Performing a little internet magic." : state?.error ? state.error : "Your changes are published and buyers can see them now."}
+        actions={state?.error ? [{ label: "Close" }, { label: "Try again", primary: true }] : [{ label: "Close" }, ...(link.slug ? [{ label: "View live", href: `/p/${link.slug}`, external: true, primary: true }] : [])]} />
       <input type="hidden" name="id" value={link.id} />
       <input type="hidden" name="instagram" value={link.instagram} /><input type="hidden" name="tiktok" value={link.tiktok} />
       <section>

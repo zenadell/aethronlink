@@ -5,6 +5,7 @@ import { aiQuota } from "@/lib/ai";
 import { Studio } from "@/components/ai/studio";
 import { creditBalance, POSTER_PACKS } from "@/lib/posters/credits";
 import { featureOn } from "@/lib/features";
+import { UrlSheet } from "@/components/status-sheet";
 
 export const metadata = { title: "Your agent · Knotfy" };
 const DAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
@@ -38,6 +39,8 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   const initial = channels.find((c) => c.value.endsWith(`:${sp.channel}`))?.value ?? best?.value ?? channels[0]?.value ?? "";
 
   return (
+    <>
+    {sp.credits === "paid" && <UrlSheet param="credits" keepParam state="success" title="Credits added" body={<>You now have <b className="font-semibold text-ink">{credits.left} poster credits</b>. Packs never expire.</>} actions={[{ label: "Start designing", primary: true }]} />}
     <Studio
       channels={channels}
       initialChannel={initial}
@@ -52,5 +55,6 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       hasTrust={links.some((l) => l.trustEnabled)}
       trustHref={links[0] ? `/dashboard/links/${links[0].id}#trust` : "/dashboard/links"}
     />
+    </>
   );
 }
