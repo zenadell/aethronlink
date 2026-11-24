@@ -29,6 +29,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
   const uid = await getUserId();
   if (!uid) redirect("/login");
+  // A plan given from Admin that has run out: leave the "preview ended" notice and email (once) first.
+  const { noticeEndedGift } = await import("@/lib/gifts");
+  await noticeEndedGift(uid).catch(() => null);
   const [user, links, viewing, notice] = await Promise.all([
     requireUser(),
     getUserLinks(uid),
@@ -45,8 +48,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Bookkeeping only: write it after the page is sent so it never slows the dashboard down.
   if (!viewing && (!user.lastSeenAt || Date.now() - user.lastSeenAt.getTime() > 10 * 6e4)) after(() => db.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } }).catch(() => {}));
   const seller = acc.state === "pro";
-  const tierLabel = { starter: "Starter", pro: "Pro", business: "Business" }[user.tier as "starter" | "pro" | "business"] ?? "Pro";
-  const planLabel = { pro: `${tierLabel} plan`, trial: `Free trial · ${acc.daysLeft} day${acc.daysLeft === 1 ? "" : "s"} left`, grace: `${tierLabel} · ending`, expired: "Paused · renew to resume", new: "Trial starts with your first link", suspended: "Suspended" }[acc.state];
+  // The level they have right now (a given plan counts), not just the one they pay for.
+  const tierLabel = { starter: "Starter", pro: "Pro", business: "Business" }[(acc.tier ?? user.tier) as "starter" | "pro" | "business"] ?? "Pro";
+  const gifted = !!user.giftEndsAt && user.giftEndsAt.getTime() > Date.now();
+  const planLabel = { pro: gifted ? `Trying ${tierLabel}` : `${tierLabel} plan`, trial: `Free trial · ${acc.daysLeft} day${acc.daysLeft === 1 ? "" : "s"} left`, grace: `${tierLabel} · ending`, expired: "Paused · renew to resume", new: "Trial starts with your first link", suspended: "Suspended" }[acc.state];
   const name = user.businessName ?? user.name;
   const main = links[0];
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");

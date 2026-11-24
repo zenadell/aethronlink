@@ -12,7 +12,7 @@ export default async function Money() {
     overview(90),
     db.payment.findMany({ orderBy: { paidAt: "desc" }, take: 100, include: { user: { select: { id: true, name: true, businessName: true } } } }),
     db.boost.findMany({ where: { paidAt: { not: null } }, orderBy: { paidAt: "desc" }, take: 30, include: { user: { select: { id: true, name: true } } } }),
-    db.user.findMany({ where: { plan: "seller" }, select: { plan: true, planExpiresAt: true, planInterval: true, trialEndsAt: true, suspendedAt: true, autoRenew: true } }),
+    db.user.findMany({ where: { plan: "seller" }, select: { plan: true, planExpiresAt: true, planInterval: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, autoRenew: true } }),
     db.user.findMany({ where: { renewalFailedAt: { not: null } }, select: { id: true, name: true, email: true, renewalFailedAt: true } }),
     Promise.all([db.payment.aggregate({ _sum: { amount: true } }), db.boost.aggregate({ where: { paidAt: { not: null }, status: { not: "rejected" } }, _sum: { total: true, adSpend: true } })]),
   ]);

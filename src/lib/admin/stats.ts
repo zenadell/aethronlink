@@ -13,7 +13,7 @@ export async function overview(days = 30) {
   const now = Date.now();
   const since = new Date(now - days * DAY), prevSince = new Date(now - 2 * days * DAY);
   const [users, payments, boosts, links, chats30, chatsPrev, sales30] = await Promise.all([
-    db.user.findMany({ select: { id: true, createdAt: true, plan: true, planExpiresAt: true, planInterval: true, tier: true, autoRenew: true, trialEndsAt: true, suspendedAt: true, signupSource: true, signupCountry: true, signupRegion: true, signupCity: true, signupLat: true, signupLon: true, _count: { select: { links: true, payments: true } } } }),
+    db.user.findMany({ select: { id: true, createdAt: true, plan: true, planExpiresAt: true, planInterval: true, tier: true, autoRenew: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, signupSource: true, signupCountry: true, signupRegion: true, signupCity: true, signupLat: true, signupLon: true, _count: { select: { links: true, payments: true } } } }),
     db.payment.findMany({ where: { paidAt: { gte: prevSince } }, select: { amount: true, paidAt: true, userId: true } }),
     db.boost.findMany({ where: { paidAt: { gte: prevSince } }, select: { total: true, paidAt: true, status: true } }),
     db.link.count(),
@@ -100,7 +100,7 @@ export async function userRows(where: Parameters<typeof db.user.findMany>[0] ext
   const rows = await db.user.findMany({
     where, take, skip, orderBy: { createdAt: "desc" },
     select: {
-      id: true, name: true, email: true, businessName: true, createdAt: true, lastSeenAt: true, plan: true, planExpiresAt: true, planInterval: true, trialEndsAt: true, suspendedAt: true, role: true,
+      id: true, name: true, email: true, businessName: true, createdAt: true, lastSeenAt: true, plan: true, planExpiresAt: true, planInterval: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, role: true,
       signupSource: true, signupCity: true, signupCountry: true, avatarUrl: true,
       _count: { select: { links: true } },
       payments: { select: { amount: true } },

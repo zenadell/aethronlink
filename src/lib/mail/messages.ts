@@ -107,7 +107,7 @@ async function runOnboardingTips(now: number) {
   for (const tip of TIPS) {
     const users = await db.user.findMany({
       where: { emailTips: true, emailVerifiedAt: { lte: new Date(now - tip.day * 24 * H), gte: new Date(now - (tip.day + 3) * 24 * H) } },
-      select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, links: { select: { slug: true }, take: 1 } }, take: 500,
+      select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, links: { select: { slug: true }, take: 1 } }, take: 500,
     });
     for (const u of users) {
       if (tip.kind === "tip_1" && !u.links.length) continue; // they get the "claim your link" nudge instead
@@ -329,23 +329,36 @@ export async function runLifecycle() {
 
 /* ── Plan given by the Knotfy team ── */
 
-export async function sendPlanGranted(u: MailUser, p: { tier: string; days: number; until: Date }) {
+export async function sendPlanGranted(u: MailUser, p: { tier: string; length: string; until: string }) {
   const plan = p.tier === "business" ? "Business" : "Pro";
-  const until = p.until.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
-  return deliver(u, "plan_granted", String(Date.now()), `You've been upgraded to ${plan} 🎉`, {
-    preheader: `A gift from the Knotfy team: ${plan} until ${until}.`,
-    heading: `You're on ${plan} now`,
+  return deliver(u, "plan_granted", String(Date.now()), `You can try ${plan} now 🎉`, {
+    preheader: `A gift from the Knotfy team: ${plan} for ${p.length}.`,
+    heading: `Enjoy ${plan}, on us`,
     blocks: [
-      { type: "p", html: `Hi ${first(u.name)}, the Knotfy team has upgraded your account to <b>${plan}</b>, free, for ${p.days} days.` },
+      { type: "p", html: `Hi ${first(u.name)}, the Knotfy team has given you <b>${plan}</b>, free, for ${esc(p.length)}. Afterwards your account simply goes back to how it was; nothing to cancel and no charge.` },
       { type: "rows", items: [
         { label: "Plan", value: plan },
-        { label: "Active until", value: until },
+        { label: "Until", value: p.until },
         { label: "Cost to you", value: "Free" },
       ] },
       { type: "p", html: plan === "Business"
-        ? "You now have everything in Pro plus up to 25 links, more AI actions and poster credits, your own page design with no Knotfy branding, and a lower Boost fee."
-        : "You now have the AI redesign for posters, page design with 11 themes, Explore listing, the Monday money report and more AI actions and poster credits." },
+        ? "Try everything in Pro plus up to 25 links, more AI actions and poster credits, your own page design without Knotfy branding, and a lower Boost fee."
+        : "Try the AI redesign for posters, page design with 11 themes, Explore listing, the Monday money report and more AI actions and poster credits." },
     ],
     cta: { label: "Open my dashboard", url: `${appUrl()}/dashboard` },
+  });
+}
+
+/** The given plan has ended: a friendly note, and the way to keep it. */
+export async function sendGiftEnded(u: MailUser, p: { tier: string }) {
+  const plan = p.tier === "business" ? "Business" : "Pro";
+  return deliver(u, "gift_ended", String(Date.now()), `Your ${plan} preview has ended`, {
+    preheader: `Your account is back to how it was. Keep ${plan} any time.`,
+    heading: `Your ${plan} preview has ended`,
+    blocks: [
+      { type: "p", html: `Hi ${first(u.name)}, we hope you enjoyed ${plan}. Your account is back to how it was before, and nothing was charged.` },
+      { type: "p", html: `Liked it? You can keep ${plan} any time from your billing page.` },
+    ],
+    cta: { label: `Keep ${plan}`, url: `${appUrl()}/dashboard/billing` },
   });
 }

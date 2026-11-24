@@ -23,7 +23,7 @@ const REPLY_TO = () => process.env.EMAIL_REPLY_TO || "hello@knotfy.com";
 async function recipientContext(to: string) {
   const u = await db.user.findUnique({
     where: { email: to.toLowerCase() },
-    select: { id: true, name: true, businessName: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, tier: true, createdAt: true, links: { select: { slug: true, title: true }, take: 3 } },
+    select: { id: true, name: true, businessName: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true, createdAt: true, links: { select: { slug: true, title: true }, take: 3 } },
   });
   if (!u) return { user: null, text: `Recipient: ${to} (not a Knotfy user yet).` };
   const a = access(u);

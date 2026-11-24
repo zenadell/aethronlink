@@ -42,7 +42,7 @@ export const LIMITS: Record<Tier | "none", Limits> = {
 };
 
 const DAY = 864e5;
-export type BillingUser = { plan: string; planExpiresAt: Date | null; trialEndsAt?: Date | null; suspendedAt?: Date | null; tier?: string | null };
+export type BillingUser = { plan: string; planExpiresAt: Date | null; trialEndsAt?: Date | null; suspendedAt?: Date | null; tier?: string | null; giftTier?: string | null; giftEndsAt?: Date | null };
 
 export type AccessState = "pro" | "trial" | "grace" | "expired" | "new" | "suspended";
 export type Access = { state: AccessState; features: boolean; linksLive: boolean; endsAt: Date | null; daysLeft: number; paid: boolean; tier: Tier | null };
@@ -62,6 +62,14 @@ export function access(u: BillingUser, now = Date.now()): Access {
   const daysLeft = end ? Math.max(0, Math.ceil((end - now) / DAY)) : 0;
   const paidTier = asTier(u.tier);
   if (u.suspendedAt) return { state: "suspended", features: false, linksLive: false, endsAt, daysLeft, paid: paidEnd > now, tier: null };
+  // A plan given from Admin for a while: the higher of it and any paid plan, until it ends.
+  const giftEnd = u.giftEndsAt?.getTime() ?? 0;
+  if (giftEnd > now && isTier(u.giftTier)) {
+    const rank = { starter: 1, pro: 2, business: 3 } as const;
+    const tier = paidEnd > now && rank[paidTier] > rank[u.giftTier] ? paidTier : u.giftTier;
+    const until = Math.max(giftEnd, end);
+    return { state: "pro", features: true, linksLive: true, endsAt: new Date(until), daysLeft: Math.max(0, Math.ceil((until - now) / DAY)), paid: paidEnd > now, tier };
+  }
   if (paidEnd > now) return { state: "pro", features: true, linksLive: true, endsAt, daysLeft, paid: true, tier: paidTier };
   if (trialEnd > now) return { state: "trial", features: true, linksLive: true, endsAt, daysLeft, paid: false, tier: "pro" };
   if (end && end + GRACE_DAYS * DAY > now) return { state: "grace", features: true, linksLive: true, endsAt, daysLeft: 0, paid: paidEnd > 0, tier: paidEnd ? paidTier : "pro" };

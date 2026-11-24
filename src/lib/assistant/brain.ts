@@ -90,7 +90,7 @@ async function runLookup(c: Ctx, name: Lookup, days: number): Promise<string> {
     case "plan": {
       const a = access(u);
       const [q, cr] = await Promise.all([aiQuota(u), creditBalance(u)]);
-      const plan = a.state === "pro" ? `${tierName(u.tier)} plan, ${a.daysLeft} days left` : a.state === "trial" ? `free trial (Pro features), ${a.daysLeft} days left` : a.state === "grace" ? "plan ended, grace days" : a.state === "expired" ? "plan ended, links paused" : a.state === "new" ? "no plan yet (trial starts with the first link)" : a.state;
+      const plan = a.state === "pro" ? `${tierName(a.tier ?? u.tier)} plan${!a.paid || (a.tier && a.tier !== u.tier) ? " (given by the Knotfy team for a while; it goes back to their own plan after)" : ""}, ${a.daysLeft} days left` : a.state === "trial" ? `free trial (Pro features), ${a.daysLeft} days left` : a.state === "grace" ? "plan ended, grace days" : a.state === "expired" ? "plan ended, links paused" : a.state === "new" ? "no plan yet (trial starts with the first link)" : a.state;
       return `Plan: ${plan}. AI actions left this month: ${q.left} of ${q.limit}. Poster credits left: ${cr.left}.`;
     }
     case "sales": {

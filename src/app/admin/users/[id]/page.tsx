@@ -5,7 +5,7 @@ import { access } from "@/lib/plans";
 import { formatPhone } from "@/lib/phone";
 import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
-import { endAccess, extendTrial, grantPro, resendVerifyFor, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
+import { endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
 import { Avatar } from "@/components/avatar";
 
 export const dynamic = "force-dynamic";
@@ -62,10 +62,26 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
             <Row k="Access until" v={fmt(a.endsAt)} />
             <Row k="Trial ends" v={fmt(u.trialEndsAt)} />
             <Row k="Paid until" v={u.plan === "seller" ? `${fmt(u.planExpiresAt)}${u.autoRenew ? " · auto-renew" : ""}` : "–"} />
+            <Row k="Paid level" v={u.plan === "seller" ? (u.tier === "business" ? "Business" : u.tier === "starter" ? "Starter" : "Pro") : "–"} />
+            <Row k="Given plan" v={u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() ? `${u.giftTier === "business" ? "Business" : "Pro"} until ${u.giftEndsAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}` : "–"} />
             <Row k="Paid us in total" v={naira(u.payments.reduce((s, p) => s + p.amount, 0) + u.boosts.filter((b) => b.paidAt).reduce((s, b) => s + b.total, 0))} />
           </div>
           <div className="mt-4 space-y-2">
-            <form action={grantPro} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><select name="tier" aria-label="Plan to give" className="h-9 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="pro">Pro</option><option value="business">Business</option></select><select name="days" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select><button className={`${btn} bg-brand text-white`}>Give plan</button></form>
+            {u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && (
+              <form action={endGift}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End the given {u.giftTier === "business" ? "Business" : "Pro"} now (back to how they were)</button></form>
+            )}
+            <form action={grantPro} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={u.id} />
+              <select name="tier" aria-label="Plan to give" className="h-9 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="pro">Pro</option><option value="business">Business</option></select>
+              <select name="length" aria-label="For how long" defaultValue="7d" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="6h">6 hours</option><option value="1d">1 day</option><option value="3d">3 days</option><option value="7d">7 days</option><option value="14d">14 days</option><option value="30d">30 days</option><option value="90d">3 months</option></select>
+              <button className={`${btn} bg-brand text-white`}>Let them try</button>
+            </form>
+            <p className="px-1 text-[11.5px] text-muted">A given plan sits on top of what they pay for and ends by itself, so they go back exactly to how they were. They get an email and a notice.</p>
+            {u.plan === "seller" && (
+              <form action={setPlanTier} className="flex gap-2"><input type="hidden" name="id" value={u.id} />
+                <select name="tier" aria-label="Paid level" defaultValue={u.tier ?? "pro"} className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="starter">Starter</option><option value="pro">Pro</option><option value="business">Business</option></select>
+                <button className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Change paid level</button>
+              </form>
+            )}
             <form action={extendTrial} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><select name="days" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select><button className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Extend trial</button></form>
             <form action={endAccess}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="paid" value="1" /><button className={`${btn} w-full bg-white text-danger shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End access now (pause links)</button></form>
           </div>

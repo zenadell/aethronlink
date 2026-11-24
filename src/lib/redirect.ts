@@ -93,7 +93,7 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
   const link = await db.link.findUnique({
     where: { slug: slug.toLowerCase() },
     include: {
-      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true } },
+      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true } },
       ...(channelKey ? { channels: { where: { key: channelKey.toLowerCase() } } } : {}),
     },
   });

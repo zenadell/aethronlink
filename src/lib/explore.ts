@@ -18,7 +18,7 @@ export async function getListings(f: { category?: string; city?: string; q?: str
       ...(f.q ? { OR: [{ title: { contains: f.q } }, { bio: { contains: f.q } }, { city: { contains: f.q } }] } : {}),
     },
     include: {
-      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, createdAt: true, tier: true } },
+      user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, createdAt: true, tier: true } },
       boosts: { where: { status: "live" }, select: { id: true }, take: 1 },
       _count: { select: { handoffs: { where: { isBot: false, occurredAt: { gte: new Date(Date.now() - 30 * 864e5) } } } } },
     },

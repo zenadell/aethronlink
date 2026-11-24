@@ -47,6 +47,11 @@ model User {
   plan             String    @default("free") // free | seller
   planInterval     String?   // monthly | annually (weekly only on old payments)
   tier             String    @default("pro") // starter | pro | business (the paid tier)
+  // A temporary plan given from Admin (hours to months). It sits on top of the paid plan and simply
+  // expires, so the seller goes back exactly to how they were. Never changes plan/planExpiresAt.
+  giftTier       String?
+  giftEndsAt     DateTime?
+  giftNoticedAt  DateTime? // when the "your preview ended" notice was created
   planExpiresAt    DateTime? // access runs until this moment (+ grace)
   autoRenew        Boolean   @default(false)
   paystackCustomer String?   @unique

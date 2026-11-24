@@ -21,22 +21,59 @@ const back = (id: string) => revalidatePath(`/admin/users/${id}`);
 
 /* ── Users ── */
 
-/** Gives a seller a paid plan for free: sets the plan level (Pro or Business) and the end date, emails them and shows a notice in Knotfy. */
+/** How long a given plan lasts: from a few hours to 3 months. */
+const GIFT_LENGTHS = { "6h": 6 * 3600e3, "1d": DAY, "3d": 3 * DAY, "7d": 7 * DAY, "14d": 14 * DAY, "30d": 30 * DAY, "90d": 90 * DAY } as const;
+const giftWords = (ms: number) => (ms < DAY ? `${Math.round(ms / 3600e3)} hours` : `${Math.round(ms / DAY)} day${Math.round(ms / DAY) === 1 ? "" : "s"}`);
+const longDate = (d: Date, withTime: boolean) => d.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", ...(withTime ? { hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" } : {}) });
+
+/**
+ * Lets a seller try Pro or Business for a while (6 hours to 3 months). It sits on top of whatever
+ * they pay for and simply runs out: their own plan and paid dates are never touched, so when it ends
+ * they're back exactly where they were. Emails them and shows a notice in Knotfy.
+ */
 export async function grantPro(fd: FormData) {
   const admin = await requireAdmin();
-  const id = String(fd.get("id")), days = Math.min(400, Math.max(1, Number(fd.get("days")) || 0));
+  const id = String(fd.get("id"));
+  const len = String(fd.get("length") ?? "7d") as keyof typeof GIFT_LENGTHS;
+  const ms = GIFT_LENGTHS[len] ?? GIFT_LENGTHS["7d"];
   const tier = fd.get("tier") === "business" ? "business" : "pro";
   const u = await db.user.findUniqueOrThrow({ where: { id } });
-  const base = Math.max(Date.now(), u.planExpiresAt?.getTime() ?? 0);
-  const until = new Date(base + days * DAY);
-  // Before: only the end date changed, so a Starter seller stayed on Starter. The level is set now too.
-  await db.user.update({ where: { id }, data: { plan: "seller", tier, planInterval: u.planInterval ?? "monthly", planExpiresAt: until } });
+  // Giving the same level again adds time to a gift that's still running.
+  const running = u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && u.giftTier === tier ? u.giftEndsAt.getTime() : Date.now();
+  const until = new Date(running + ms);
+  await db.user.update({ where: { id }, data: { giftTier: tier, giftEndsAt: until, giftNoticedAt: null } });
   const plan = tier === "business" ? "Business" : "Pro";
-  await db.userNotice.create({ data: { userId: id, title: `You've been upgraded to ${plan} 🎉`, body: `A gift from the Knotfy team: ${plan}, free, until ${until.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. Enjoy everything in ${plan}.`, ctaLabel: "See my plan", ctaHref: "/dashboard/billing" } });
+  const short = ms < DAY;
+  await db.userNotice.create({ data: { userId: id, title: `You can try ${plan} now 🎉`, body: `A gift from the Knotfy team: ${plan}, free, until ${longDate(until, short)}. Enjoy everything in ${plan}; afterwards your account goes back to how it was.`, ctaLabel: "See what's included", ctaHref: "/dashboard/billing" } });
   const { sendPlanGranted } = await import("@/lib/mail/messages");
-  const mail = await sendPlanGranted(u, { tier, days, until }).catch(() => null);
+  const mail = await sendPlanGranted(u, { tier, length: giftWords(ms), until: longDate(until, short) }).catch(() => null);
   const emailed = !!mail && "sent" in mail && mail.sent;
-  await audit(admin.id, "grant_pro", id, `${plan} +${days} days · email ${emailed ? "sent" : "NOT sent (see Admin → Emails / Logs)"}`);
+  await audit(admin.id, "gift_plan", id, `${plan} for ${giftWords(ms)} (until ${until.toISOString()}) · email ${emailed ? "sent" : "NOT sent (see Admin → Logs)"}`);
+  back(id);
+  revalidatePath("/dashboard", "layout");
+}
+
+/** Ends a given plan now: the seller is back on their own plan at once (with a short notice). */
+export async function endGift(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id"));
+  const u = await db.user.findUniqueOrThrow({ where: { id }, select: { giftTier: true, giftEndsAt: true } });
+  if (!u.giftEndsAt || u.giftEndsAt.getTime() <= Date.now()) return;
+  await db.user.update({ where: { id }, data: { giftEndsAt: new Date() } });
+  await audit(admin.id, "gift_end", id, `${u.giftTier} ended early`);
+  back(id);
+  revalidatePath("/dashboard", "layout");
+}
+
+/** Changes the level of the plan a seller pays for (Starter / Pro / Business), keeping their dates. */
+export async function setPlanTier(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id"));
+  const tier = String(fd.get("tier"));
+  if (!["starter", "pro", "business"].includes(tier)) return;
+  const u = await db.user.findUniqueOrThrow({ where: { id }, select: { tier: true } });
+  await db.user.update({ where: { id }, data: { tier } });
+  await audit(admin.id, "plan_level", id, `${u.tier ?? "pro"} → ${tier}`);
   back(id);
   revalidatePath("/dashboard", "layout");
 }
@@ -170,13 +207,13 @@ export async function updateBoost(fd: FormData) {
 
 
 async function segmentUsers(seg: Segment) {
-  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true } });
+  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true } });
   return seg === "all" ? users : users.filter((u) => access(u).state === seg);
 }
 
 export async function segmentCounts() {
   await requireAdmin();
-  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true } });
+  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true } });
   const c: Record<string, number> = { all: users.length };
   for (const u of users) { const s = access(u).state; c[s] = (c[s] ?? 0) + 1; }
   return c;

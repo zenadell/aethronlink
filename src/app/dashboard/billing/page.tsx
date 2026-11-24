@@ -78,6 +78,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <div className="space-y-6">
       <div><p className="text-[13.5px] text-muted">Your plan and payments</p><h1 className="mt-1 text-ink">Plan & billing</h1></div>
 
+      {user.giftEndsAt && user.giftEndsAt.getTime() > Date.now() && (
+        <div className="rounded-[18px] bg-[#eef5ff] px-5 py-4 text-[14px] text-[#0a4fa8]">
+          <b>You&apos;re trying {user.giftTier === "business" ? "Business" : "Pro"}, a gift from the Knotfy team,</b> until {user.giftEndsAt.toLocaleString("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}. Afterwards your account goes back to how it was, with nothing to cancel. Like it? Choose a plan below to keep it.
+        </div>
+      )}
       {sp.paid && <UrlSheet param="paid" state="success" title="Payment received" body={<>You&apos;re on <b className="font-semibold text-ink">{planName}</b>. Your links are live and everything is unlocked. A receipt is on its way to your email.</>} actions={[{ label: "Close" }, { label: "Go to dashboard", href: "/dashboard", primary: true }]} />}
       {sp.trial === "used" && <div role="alert" className="rounded-[18px] bg-[#fff8eb] px-5 py-4 text-[14px] text-[#7a4b00]"><b>That WhatsApp number already used its free trial.</b> Your link is saved. Choose a plan below to switch it on.</div>}
       {sp.cancelled && <div className="rounded-[18px] bg-white px-5 py-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">{acc.state === "trial" ? <>Done. <b>You won&apos;t be charged.</b> Your free trial keeps running until {acc.endsAt && fmtDate(acc.endsAt)}, then your links pause until you choose a plan.</> : <>Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</>}</div>}

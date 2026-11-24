@@ -50,13 +50,13 @@ async function run(tool: Tool, days: number, query: string): Promise<Block> {
     }
     case "churn_risk": {
       const soon = new Date(Date.now() + days * DAY);
-      const us = await db.user.findMany({ where: { suspendedAt: null, OR: [{ trialEndsAt: { gte: new Date(), lte: soon } }, { plan: "seller", autoRenew: false, planExpiresAt: { gte: new Date(), lte: soon } }] }, select: { id: true, name: true, businessName: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, _count: { select: { payments: true } } }, take: 40 });
+      const us = await db.user.findMany({ where: { suspendedAt: null, OR: [{ trialEndsAt: { gte: new Date(), lte: soon } }, { plan: "seller", autoRenew: false, planExpiresAt: { gte: new Date(), lte: soon } }] }, select: { id: true, name: true, businessName: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, _count: { select: { payments: true } } }, take: 40 });
       const rows = us.filter((u) => access(u).state === "trial" ? u._count.payments === 0 : true).map((u) => { const a = access(u); return [u.businessName || u.name, `${a.state} · ends in ${a.daysLeft}d`] as [string, string]; });
       return { title: `Ending within ${days} days`, rows, link: us.map((u) => u.id) };
     }
     case "find_users": {
       const q = query.trim();
-      const us = q ? await db.user.findMany({ where: { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { businessName: { contains: q } }, { links: { some: { slug: { contains: q.toLowerCase() } } } }] }, take: 10, select: { id: true, name: true, email: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true } }) : [];
+      const us = q ? await db.user.findMany({ where: { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { businessName: { contains: q } }, { links: { some: { slug: { contains: q.toLowerCase() } } } }] }, take: 10, select: { id: true, name: true, email: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true } }) : [];
       return { title: `Users matching “${q}”`, rows: us.map((u) => [`${u.name} · ${u.email}`, access(u).state]), link: us.map((u) => u.id) };
     }
     case "payments": {

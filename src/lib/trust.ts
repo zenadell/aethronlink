@@ -20,7 +20,7 @@ export function duration(from: Date) {
 }
 
 export async function getTrustPage(slug: string) {
-  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true, trialEndsAt: true, suspendedAt: true, tier: true } } } });
+  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true } } } });
   if (!link || link.status !== "active" || !access(link.user).linksLive) return null;
   const since90 = new Date(Date.now() - 90 * 864e5), since30 = new Date(Date.now() - 30 * 864e5);
   const [sales90, chats30, img, photos] = await Promise.all([
