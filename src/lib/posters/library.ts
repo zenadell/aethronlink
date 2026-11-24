@@ -71,8 +71,8 @@ type Label = z.infer<typeof LabelSchema>;
 const LABEL_SYSTEM = `You label poster and flyer designs for a template library used by small online sellers in Nigeria (fashion, beauty, food, gadgets, home, hair, events, services). Be concise and accurate.`;
 
 async function labelWithGemini(thumb: Buffer): Promise<Label | null> {
-  const { geminiAvailable, pooledGeminiClient } = await import("../ai-keys");
-  if (!(await geminiAvailable())) return null;
+  const { geminiAvailable, plannerProvider, pooledGeminiClient } = await import("../ai-keys");
+  if ((await plannerProvider()) === "gpt" || !(await geminiAvailable())) return null; // GPT labels it instead (below)
   const client = pooledGeminiClient();
   const schema = z.toJSONSchema(LabelSchema) as Record<string, unknown>;
   delete schema.$schema;

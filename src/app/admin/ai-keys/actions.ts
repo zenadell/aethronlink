@@ -66,3 +66,14 @@ export async function testKeys(): Promise<{ ok: boolean; text: string }> {
     return { ok: false, text: s === 503 ? "Google is very busy right now (not your keys). Try again in a few minutes." : `Not working: ${String((e as Error).message ?? e).slice(0, 160)}` };
   }
 }
+
+/** Chooses which AI reads the design, plans and checks posters: GPT (OpenAI key) or Gemini (the keys here). */
+export async function setPlanner(v: "gpt" | "gemini") {
+  const admin = await requireAdmin();
+  const value = v === "gemini" ? "gemini" : "gpt";
+  await db.setting.upsert({ where: { key: "ai:planner" }, update: { value }, create: { key: "ai:planner", value } });
+  const { forgetPlannerCache } = await import("@/lib/ai-keys");
+  forgetPlannerCache();
+  await audit(admin.id, "ai.planner", null, value);
+  revalidatePath("/admin/ai-keys");
+}

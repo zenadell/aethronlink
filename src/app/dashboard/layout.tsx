@@ -23,15 +23,18 @@ import { impersonating } from "@/lib/admin/guard";
 import { stopViewing } from "../admin/actions";
 import { Avatar } from "@/components/avatar";
 import { AssistantDock } from "@/components/assistant/dock";
+import { NoticeSheet } from "@/components/notice-sheet";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
   const uid = await getUserId();
   if (!uid) redirect("/login");
-  const [user, links, viewing] = await Promise.all([
+  const [user, links, viewing, notice] = await Promise.all([
     requireUser(),
     getUserLinks(uid),
     impersonating(),
+    // A message from the Knotfy team (e.g. "You've been upgraded to Pro"), shown once.
+    db.userNotice.findFirst({ where: { userId: uid, readAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
   ]);
   const opts: ChannelOpt[] = links.flatMap((l) => [
     { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
@@ -115,6 +118,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </div>
       <TabBar />
       <AssistantDock />
+      {!viewing && <NoticeSheet notice={notice} />}
     </div>
   );
 }

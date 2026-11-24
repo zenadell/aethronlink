@@ -326,3 +326,26 @@ export async function runLifecycle() {
   }
   return out;
 }
+
+/* ── Plan given by the Knotfy team ── */
+
+export async function sendPlanGranted(u: MailUser, p: { tier: string; days: number; until: Date }) {
+  const plan = p.tier === "business" ? "Business" : "Pro";
+  const until = p.until.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+  return deliver(u, "plan_granted", String(Date.now()), `You've been upgraded to ${plan} 🎉`, {
+    preheader: `A gift from the Knotfy team: ${plan} until ${until}.`,
+    heading: `You're on ${plan} now`,
+    blocks: [
+      { type: "p", html: `Hi ${first(u.name)}, the Knotfy team has upgraded your account to <b>${plan}</b>, free, for ${p.days} days.` },
+      { type: "rows", items: [
+        { label: "Plan", value: plan },
+        { label: "Active until", value: until },
+        { label: "Cost to you", value: "Free" },
+      ] },
+      { type: "p", html: plan === "Business"
+        ? "You now have everything in Pro plus up to 25 links, more AI actions and poster credits, your own page design with no Knotfy branding, and a lower Boost fee."
+        : "You now have the AI redesign for posters, page design with 11 themes, Explore listing, the Monday money report and more AI actions and poster credits." },
+    ],
+    cta: { label: "Open my dashboard", url: `${appUrl()}/dashboard` },
+  });
+}

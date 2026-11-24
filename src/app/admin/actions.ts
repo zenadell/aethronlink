@@ -21,14 +21,24 @@ const back = (id: string) => revalidatePath(`/admin/users/${id}`);
 
 /* ── Users ── */
 
+/** Gives a seller a paid plan for free: sets the plan level (Pro or Business) and the end date, emails them and shows a notice in Knotfy. */
 export async function grantPro(fd: FormData) {
   const admin = await requireAdmin();
   const id = String(fd.get("id")), days = Math.min(400, Math.max(1, Number(fd.get("days")) || 0));
+  const tier = fd.get("tier") === "business" ? "business" : "pro";
   const u = await db.user.findUniqueOrThrow({ where: { id } });
   const base = Math.max(Date.now(), u.planExpiresAt?.getTime() ?? 0);
-  await db.user.update({ where: { id }, data: { plan: "seller", planInterval: u.planInterval ?? "monthly", planExpiresAt: new Date(base + days * DAY) } });
-  await audit(admin.id, "grant_pro", id, `+${days} days`);
+  const until = new Date(base + days * DAY);
+  // Before: only the end date changed, so a Starter seller stayed on Starter. The level is set now too.
+  await db.user.update({ where: { id }, data: { plan: "seller", tier, planInterval: u.planInterval ?? "monthly", planExpiresAt: until } });
+  const plan = tier === "business" ? "Business" : "Pro";
+  await db.userNotice.create({ data: { userId: id, title: `You've been upgraded to ${plan} 🎉`, body: `A gift from the Knotfy team: ${plan}, free, until ${until.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. Enjoy everything in ${plan}.`, ctaLabel: "See my plan", ctaHref: "/dashboard/billing" } });
+  const { sendPlanGranted } = await import("@/lib/mail/messages");
+  const mail = await sendPlanGranted(u, { tier, days, until }).catch(() => null);
+  const emailed = !!mail && "sent" in mail && mail.sent;
+  await audit(admin.id, "grant_pro", id, `${plan} +${days} days · email ${emailed ? "sent" : "NOT sent (see Admin → Emails / Logs)"}`);
   back(id);
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function extendTrial(fd: FormData) {

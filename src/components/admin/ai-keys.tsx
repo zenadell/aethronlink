@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addKey, moveKeyUp, removeKey, testKeys, toggleKey, wakeKey } from "@/app/admin/ai-keys/actions";
+import { addKey, moveKeyUp, removeKey, setPlanner, testKeys, toggleKey, wakeKey } from "@/app/admin/ai-keys/actions";
 
 type K = { id: string; label: string; last4: string; active: boolean; resting: boolean; restMins: number; lastError: string; lastOk: string | null; uses: number };
 const ago = (iso: string | null) => { if (!iso) return "never"; const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -58,5 +58,30 @@ export function KeysPanel({ keys, envLast4 }: { keys: K[]; envLast4: string | nu
         </form>
       </section>
     </>
+  );
+}
+
+/** GPT or Gemini for reading the design, planning and the quality check. */
+export function PlannerSwitch({ planner, openai }: { planner: "gpt" | "gemini"; openai: boolean }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  const opts = [
+    { v: "gpt" as const, name: "GPT (OpenAI)", hint: openai ? "Uses the OpenAI key in Vercel. Reliable; no daily limits." : "No OpenAI key in Vercel." },
+    { v: "gemini" as const, name: "Gemini", hint: "Uses the Gemini keys below. Free keys are slow and limited." },
+  ];
+  return (
+    <section className="glass-card rounded-[26px] p-5 sm:p-6">
+      <h2 className="text-[17px] font-semibold">Poster engine brain</h2>
+      <p className="mt-1 text-[13px] text-muted">The AI that reads the design, plans the changes and checks the result. Painting always uses GPT Image.</p>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {opts.map((o) => (
+          <button key={o.v} type="button" disabled={busy} onClick={() => start(async () => { await setPlanner(o.v); router.refresh(); })}
+            className={`rounded-2xl p-4 text-left transition ${planner === o.v ? "bg-ink text-white" : "bg-[#f5f5f2] text-ink-2 hover:bg-[#efefea]"}`}>
+            <span className="block text-[14.5px] font-semibold">{planner === o.v ? "● " : ""}{o.name}</span>
+            <span className={`mt-0.5 block text-[12.5px] ${planner === o.v ? "text-white/70" : "text-muted"}`}>{o.hint}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

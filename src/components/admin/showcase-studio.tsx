@@ -79,7 +79,7 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[12px] text-muted">Planning and the quality check always use your Gemini keys (Admin → AI keys).</p>
+        <p className="mt-2 text-[12px] text-muted">Reading the design, planning and the quality check use the engine brain chosen in Admin → AI keys (GPT by default).</p>
 
         <button type="button" onClick={go} disabled={!pick || working} className="mt-5 h-12 w-full rounded-full bg-brand text-[15px] font-semibold text-white disabled:opacity-50 sm:w-auto sm:px-8">{working ? "Generating…" : pick ? "Generate" : "Pick a design first"}</button>
       </section>

@@ -608,3 +608,17 @@ model AiJob {
 
   @@index([userId, createdAt])
 }
+
+/// Messages shown to a seller inside Knotfy (e.g. "You've been upgraded to Pro"), once, as a sheet.
+model UserNotice {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  ctaLabel  String    @default("")
+  ctaHref   String    @default("")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}

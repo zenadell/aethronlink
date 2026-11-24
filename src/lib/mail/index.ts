@@ -33,6 +33,10 @@ export async function deliver(user: MailUser, kind: string, key: string, subject
     headers = { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
   }
   const res = await sendEmail({ to: user.email, subject, html: renderEmail(content), headers, fromName: opts.fromName });
+  // Every email shows in Admin → Logs: sent, or refused and why (address shown partly hidden).
+  const { log } = await import("../syslog");
+  const masked = user.email.replace(/^(.{2}).*(@.*)$/, "$1•••$2");
+  log("email", res.ok ? "info" : "error", res.ok ? `“${subject.slice(0, 80)}” sent` : `“${subject.slice(0, 80)}” NOT sent`, { kind, to: masked, ...(res.ok ? {} : { status: res.status ?? null, reason: "reason" in res ? String(res.reason ?? "").slice(0, 300) : null }) });
   if (!res.ok) {
     // Release the claim so a later run can retry, and record why it failed (never silent).
     await db.emailLog.delete({ where: { id: logId } }).catch(() => {});

@@ -4,8 +4,8 @@ import { createLogLink, revokeLogLink } from "@/app/admin/logs/actions";
 import { CopyButton } from "../copy";
 
 type Line = { at: string; level: "info" | "warn" | "error"; area: string; jobId: string; message: string; ms: number | null; detail: unknown };
-const AREAS = ["", "showcase", "premium", "gemini", "paint", "request", "browser"];
-const AREA_NAME: Record<string, string> = { "": "Everything", showcase: "Showcase", premium: "AI redesign", gemini: "Gemini calls", paint: "Painting", request: "Server crashes", browser: "Error pages" };
+const AREAS = ["", "showcase", "premium", "gpt", "gemini", "paint", "email", "request", "browser"];
+const AREA_NAME: Record<string, string> = { "": "Everything", showcase: "Showcase", premium: "AI redesign", gpt: "GPT calls", gemini: "Gemini calls", paint: "Painting", email: "Emails", request: "Server crashes", browser: "Error pages" };
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const secs = (ms: number | null) => (ms == null ? "" : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 

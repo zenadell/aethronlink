@@ -16,16 +16,20 @@ import type { LearnedBrandProfile, PosterGenerationRecord, PosterTemplate, Templ
 export const PREMIUM_COST = 2; // poster credits for a new premium poster
 export const PREMIUM_EDIT_COST = 1; // per change asked for afterwards
 /** The AI redesign can run when there's a Gemini key (Admin → AI keys, or the Vercel setting). */
-export const premiumOn = async () => (await import("../ai-keys")).geminiAvailable();
+export const premiumOn = async () => {
+  const k = await import("../ai-keys");
+  // GPT plans, checks and paints with the OpenAI key; with Gemini chosen, the Gemini key pool plans and checks.
+  return (await k.plannerProvider()) === "gpt" ? !!process.env.OPENAI_API_KEY : k.geminiAvailable();
+};
 
 /**
- * One painter per plan, no jumping between models: Pro uses Gemini Flash-Lite Image (cheap; one more
- * try on the same model only if the quality check finds a broken poster). Business uses GPT Image 2.6
- * Sunburst for new posters and Flare for changes, in one go. Planning and the check use Gemini text.
+ * One painter per plan, in one go: Pro uses GPT Image 2.6 Flare (fast); Business uses GPT Image 2.6
+ * Sunburst for new posters (best text) and Flare for changes. Reading the design, planning and the
+ * quality check use GPT too (or Gemini, if chosen in Admin → AI keys).
  */
 export type PremiumTier = "pro" | "business";
 const PAINTER = {
-  pro: { create: "gemini-3.1-flash-lite-image", edit: "gemini-3.1-flash-lite-image", retries: 1 },
+  pro: { create: "gpt-image-2.6-flare", edit: "gpt-image-2.6-flare", retries: 0 },
   business: { create: "gpt-image-2.6-sunburst", edit: "gpt-image-2.6-flare", retries: 0 },
 } as const;
 

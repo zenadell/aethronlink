@@ -113,8 +113,10 @@ export async function withGemini<T>(call: (client: GoogleGenAI) => Promise<T>, m
 
 /** A drop-in for the engine: `client.interactions.create(...)` goes through the pool. */
 export function pooledGeminiClient(): GoogleGenAI {
-  return { interactions: { create: (params: unknown) => {
-    const p = params as { model?: string; system_instruction?: string; response_format?: { type?: string } };
+  return { interactions: { create: async (params: unknown) => {
+    const p = params as Params;
+    // Reading, planning and checking go to GPT unless Gemini is chosen in Admin → AI keys (painting is separate).
+    if (p?.response_format?.type !== "image" && (await plannerProvider()) === "gpt") return viaGpt(p);
     return withGemini((c) => c.interactions.create(params as never), String(p?.model ?? ""), purposeOf(p));
   } } } as unknown as GoogleGenAI;
 }
@@ -123,10 +125,50 @@ export function pooledGeminiClient(): GoogleGenAI {
 function purposeOf(p: { system_instruction?: string; response_format?: { type?: string } }) {
   const s = p?.system_instruction ?? "";
   if (p?.response_format?.type === "image") return "painting";
-  if (/Design Systems Architect|TemplateBlueprint/i.test(s)) return "reading the design";
   if (/Edit Planner|Creative Director/i.test(s)) return "planning";
+  if (/Design Systems Architect|TemplateBlueprint/i.test(s)) return "reading the design";
   if (/Quality Assurance|Quality, Seam|Regression Inspector/i.test(s)) return "quality check";
   if (/diff|revision|surgical/i.test(s)) return "planning a change";
   if (/label poster|template library/i.test(s)) return "labelling a design";
   return "";
+}
+
+/* ── Which AI plans and checks posters: GPT (OpenAI key) or Gemini (the key pool). Admin → AI keys. ── */
+
+let plannerCache: { at: number; v: "gpt" | "gemini" } | null = null;
+export async function plannerProvider(): Promise<"gpt" | "gemini"> {
+  if (plannerCache && Date.now() - plannerCache.at < 30_000) return plannerCache.v;
+  const row = await db.setting.findUnique({ where: { key: "ai:planner" } }).catch(() => null);
+  const v = row?.value === "gemini" ? "gemini" : "gpt"; // GPT by default
+  plannerCache = { at: Date.now(), v };
+  return v;
+}
+export const forgetPlannerCache = () => { plannerCache = null; };
+
+type Part = { type?: string; text?: string; data?: string; mime_type?: string };
+type Params = { model?: string; system_instruction?: string; input?: Part[] | string; response_format?: { type?: string; mime_type?: string; schema?: unknown } };
+
+/** Runs an engine step (reading the design, planning, quality check) on GPT, which can see images. */
+async function viaGpt(p: Params) {
+  const { default: OpenAI } = await import("openai");
+  const client = new OpenAI({ timeout: 90_000, maxRetries: 1 });
+  const model = process.env.PLANNER_MODEL || process.env.AI_MODEL || "gpt-6-luna";
+  const parts = typeof p.input === "string" ? [{ type: "text", text: p.input }] : p.input ?? [];
+  const content = parts.map((x) => (x.type === "image" && x.data
+    ? { type: "input_image" as const, image_url: `data:${x.mime_type || "image/png"};base64,${x.data}`, detail: "high" as const }
+    : { type: "input_text" as const, text: x.text ?? "" }));
+  const json = p.response_format?.mime_type === "application/json" && p.response_format.schema;
+  const name = purposeOf(p) || "engine step";
+  const t = Date.now();
+  try {
+    const res = await client.responses.create({
+      model, instructions: p.system_instruction ?? "", input: [{ role: "user", content }], max_output_tokens: 16000,
+      ...(json ? { text: { format: { type: "json_schema" as const, name: "result", schema: p.response_format!.schema as Record<string, unknown>, strict: false } } } : {}),
+    });
+    log("gpt", "info", `${name} ok (${model})`, { model, step: name, inputTokens: res.usage?.input_tokens ?? null, outputTokens: res.usage?.output_tokens ?? null }, Date.now() - t);
+    return { output_text: res.output_text, steps: [], usage: { total_input_tokens: res.usage?.input_tokens, total_output_tokens: res.usage?.output_tokens } };
+  } catch (e) {
+    log("gpt", "error", `${name} failed (${model})`, { model, step: name, error: errInfo(e) }, Date.now() - t);
+    throw e;
+  }
 }
