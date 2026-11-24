@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { db } from "../db";
 import { runStrictSurgicalRevision, runSystemControlledPosterPipeline } from "./engine/poster-engine";
 import { flush, forget, imageUrl, prime, setOwner, templateUrl } from "./engine/storage";
+import { errInfo, log } from "../syslog";
 import type { LearnedBrandProfile, PosterGenerationRecord, PosterTemplate, TemplateBlueprint } from "./engine/types";
 
 /**
@@ -74,8 +75,15 @@ async function brandFor(userId: string, linkId?: string): Promise<{ brand: Learn
 }
 
 export async function premiumCreate(p: { userId: string; templateId: string; prompt: string; linkId?: string; productPhotoId?: string | null; tier: PremiumTier }) {
-  try { return await create(p); } catch (e) {
-    console.warn("[premium] setup failed", e);
+  const t = Date.now();
+  log("premium", "info", "AI redesign started", { tier: p.tier, painter: PAINTER[p.tier].create, templateId: p.templateId, withPhoto: !!p.productPhotoId });
+  try {
+    const r = await create(p);
+    if (r.ok) log("premium", "info", "AI redesign finished", { qa: r.qa, costUsd: r.costUsd }, Date.now() - t);
+    else log("premium", "error", "AI redesign failed", { reason: r.error }, Date.now() - t);
+    return r;
+  } catch (e) {
+    log("premium", "error", "AI redesign crashed while setting up", { error: errInfo(e) }, Date.now() - t);
     return { ok: false as const, error: "The AI couldn't start this design. Nothing was charged; try again in a moment." };
   }
 }
@@ -102,7 +110,7 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
     await db.posterAiGeneration.create({ data: { id: rec.id, userId: p.userId, templateId: p.templateId, imageId, record: JSON.stringify(rec), costUsd } });
     return { ok: true as const, id: rec.id, image: imageUrl(imageId), costUsd, qa: rec.qaReport?.overallScore ?? null };
   } catch (e) {
-    console.warn("[premium] create failed", e);
+    log("premium", "error", "engine failed", { error: errInfo(e) });
     await flush(p.userId).catch(() => null);
     return { ok: false as const, error: "The AI couldn't finish this design. Nothing was charged; try again in a moment." };
   } finally {
@@ -112,6 +120,14 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
 }
 
 export async function premiumEdit(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier }) {
+  const t = Date.now();
+  log("premium", "info", "AI change started", { tier: p.tier, painter: PAINTER[p.tier].edit, request: p.instruction.slice(0, 120) });
+  const r = await editInner(p);
+  log("premium", r.ok ? "info" : "error", r.ok ? "AI change finished" : "AI change failed", r.ok ? { costUsd: r.costUsd } : { reason: r.error }, Date.now() - t);
+  return r;
+}
+
+async function editInner(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier }) {
   const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId } });
   if (!g) return { ok: false as const, error: "That poster wasn't found." };
   const template = await loadTemplate(g.templateId);
@@ -128,7 +144,7 @@ export async function premiumEdit(p: { userId: string; generationId: string; ins
     await db.posterAiGeneration.update({ where: { id: g.id }, data: { imageId, record: JSON.stringify(rec), costUsd: g.costUsd + costUsd } });
     return { ok: true as const, id: g.id, image: imageUrl(imageId), costUsd };
   } catch (e) {
-    console.warn("[premium] edit failed", e);
+    log("premium", "error", "engine failed on a change", { error: errInfo(e) });
     await flush(p.userId).catch(() => null);
     return { ok: false as const, error: "The AI couldn't make that change cleanly. Nothing was charged; try saying it another way." };
   } finally {
@@ -148,6 +164,14 @@ const KNOTFY_BRAND = (): LearnedBrandProfile => ({
 
 /** Runs the full engine on a library design with Knotfy's brand. Any phone or laptop screen gets the Knotfy app. */
 export async function knotfyShowcase(p: { userId: string; templateId: string; note: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
+  const t = Date.now();
+  log("showcase", "info", "showcase started", { painter: p.painter, templateId: p.templateId, note: p.note.slice(0, 120) });
+  const r = await showcaseInner(p);
+  log("showcase", r.ok ? "info" : "error", r.ok ? "showcase painted" : "showcase failed", r.ok ? { costUsd: r.costUsd } : { reason: r.error }, Date.now() - t);
+  return r;
+}
+
+async function showcaseInner(p: { userId: string; templateId: string; note: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
   const template = await loadTemplate(p.templateId).catch(() => null);
   if (!template) return { ok: false as const, error: "That design can't be remade (no original image)." };
   const { readFile } = await import("node:fs/promises");
@@ -172,7 +196,7 @@ Show this exact website: knotfy.com. Replace any phone number with the website. 
     const imageId = out.record.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
     return { ok: true as const, imageId, costUsd };
   } catch (e) {
-    console.warn("[showcase] failed", e);
+    log("showcase", "error", "engine failed", { error: errInfo(e) });
     await flush(p.userId).catch(() => null);
     const s = (e as { status?: number }).status;
     return { ok: false as const, error: s === 429 ? "Google's daily limit for your Gemini keys is used up. Add another key in Admin → AI keys, or try again tomorrow." : s === 402 || s === 403 ? "Your Gemini keys are out of credit. Add a key in Admin → AI keys." : s === 503 ? "Google is very busy right now. Try again in a few minutes." : "The engine couldn't finish this one. Try again, or pick another design." };

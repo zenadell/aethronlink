@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { aiPosterPremium, aiPosterPremiumEdit } from "@/app/dashboard/ai-actions";
+import { aiJobStatus, aiPosterPremiumEditStart, aiPosterPremiumStart } from "@/app/dashboard/ai-actions";
 import { inputCls } from "../ui";
 import { StatusSheet } from "../status-sheet";
 
@@ -17,8 +17,18 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
   const [busy, start] = useTransition();
   const [mode, setMode] = useState<"make" | "edit" | null>(null);
   const [sheet, setSheet] = useState<"working" | "success" | "error" | null>(null);
+  // The work runs in the background on the server; this checks on it every 4 seconds (up to 6 minutes).
+  const wait = async (started: { ok: true; jobId: string } | { ok: false; error: string; upgrade?: boolean }) => {
+    if (!started.ok) return started;
+    for (let i = 0; i < 90; i++) {
+      await new Promise((ok) => setTimeout(ok, 4000));
+      const st = await aiJobStatus(started.jobId).catch(() => null);
+      if (st && st.status === "done") { const { status: _s, ...out } = st; void _s; return out; }
+    }
+    return { ok: false as const, error: "This is taking unusually long. Check back in a minute; nothing is charged unless it finishes." };
+  };
   const make = () => { setError(null); setMode("make"); setSheet("working"); start(async () => {
-    const r = await aiPosterPremium({ templateId, linkId, brief, price, photoId });
+    const r = await wait(await aiPosterPremiumStart({ templateId, linkId, brief, price, photoId }));
     if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); setSheet("error"); return; }
     setRes({ id: r.id, image: r.image }); onCredits(r.creditsLeft); setSheet("success");
   }); };
@@ -26,7 +36,7 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
   const started = useRef(false);
   useEffect(() => { if (auto && !started.current) { started.current = true; make(); } });
   const edit = () => { if (!res || !ask.trim()) return; setError(null); setMode("edit"); start(async () => {
-    const r = await aiPosterPremiumEdit({ id: res.id, request: ask });
+    const r = await wait(await aiPosterPremiumEditStart({ id: res.id, request: ask }));
     if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
     setRes({ id: r.id, image: r.image }); setAsk(""); onCredits(r.creditsLeft);
   }); };

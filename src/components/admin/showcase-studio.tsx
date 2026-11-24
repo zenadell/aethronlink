@@ -29,8 +29,8 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
     try {
       const r = await startShowcase({ templateId: pick, note, painter });
       if (!r.ok) { setSheet({ state: "error", text: r.error }); return; }
-      // The job runs in the background; check on it every 5 seconds (up to 8 minutes).
-      for (let i = 0; i < 96; i++) {
+      // The job runs in the background; check on it every 5 seconds (up to 6 minutes).
+      for (let i = 0; i < 72; i++) {
         await new Promise((ok) => setTimeout(ok, 5000));
         const st = await showcaseStatus(r.id).catch(() => null);
         if (!st || st.status === "working") continue;

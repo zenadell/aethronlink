@@ -236,8 +236,11 @@ export async function savePoster(input: { doc: unknown; size: string; caption: s
 
 /* ── Premium AI redesign (the poster-maker engine): remakes the original uploaded design for the seller. ── */
 
-export async function aiPosterPremium(input: { templateId: string; linkId: string; brief: string; price?: string; photoId?: string | null }): Promise<{ ok: true; id: string; image: string; creditsLeft: number } | { ok: false; error: string; upgrade?: boolean }> {
-  const user = await requireUser();
+type PremiumOut = { ok: true; id: string; image: string; creditsLeft: number } | { ok: false; error: string; upgrade?: boolean };
+type PremiumUser = Awaited<ReturnType<typeof requireUser>>;
+
+/** Checks an AI redesign can run (plan, credits, switched on), then returns the work to do. */
+async function prepPremium(user: PremiumUser, input: { templateId: string; linkId: string; brief: string; price?: string; photoId?: string | null }): Promise<{ ok: false; error: string; upgrade?: boolean } | { ok: true; run: () => Promise<PremiumOut> }> {
   if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
   const { premiumCreate, premiumOn, PREMIUM_COST } = await import("@/lib/posters/premium");
   if (!(await premiumOn())) return { ok: false, error: "AI redesign isn't switched on yet." };
@@ -249,25 +252,92 @@ export async function aiPosterPremium(input: { templateId: string; linkId: strin
   const brief = String(input.brief ?? "").trim().slice(0, 600);
   const price = String(input.price ?? "").trim().slice(0, 40);
   if (!brief) return { ok: false, error: "Tell us what the poster is for." };
-  const r = await premiumCreate({ userId: user.id, templateId: String(input.templateId), linkId: link?.id, prompt: price ? `${brief}. Price: ${price}.` : brief, productPhotoId: input.photoId ?? null, tier: await premiumTierFor(user) });
-  if (!r.ok) return r;
-  // Charged only after it worked: one credit row per credit, carrying the real AI cost on the first.
-  for (let i = 0; i < PREMIUM_COST; i++) await spendCredit(user, { note: `premium: ${brief}`, costUsd: i === 0 ? r.costUsd : 0, provider: "premium" });
-  await db.posterTemplate.update({ where: { id: String(input.templateId) }, data: { uses: { increment: 1 } }, select: { id: true } }).catch(() => null);
-  return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_COST };
+  const tier = await premiumTierFor(user);
+  return { ok: true, run: async () => {
+    const r = await premiumCreate({ userId: user.id, templateId: String(input.templateId), linkId: link?.id, prompt: price ? `${brief}. Price: ${price}.` : brief, productPhotoId: input.photoId ?? null, tier });
+    if (!r.ok) return r;
+    // Charged only after it worked: one credit row per credit, carrying the real AI cost on the first.
+    for (let i = 0; i < PREMIUM_COST; i++) await spendCredit(user, { note: `premium: ${brief}`, costUsd: i === 0 ? r.costUsd : 0, provider: "premium" });
+    await db.posterTemplate.update({ where: { id: String(input.templateId) }, data: { uses: { increment: 1 } }, select: { id: true } }).catch(() => null);
+    return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_COST };
+  } };
 }
 
-export async function aiPosterPremiumEdit(input: { id: string; request: string }): Promise<{ ok: true; id: string; image: string; creditsLeft: number } | { ok: false; error: string; upgrade?: boolean }> {
-  const user = await requireUser();
+async function prepPremiumEdit(user: PremiumUser, input: { id: string; request: string }): Promise<{ ok: false; error: string; upgrade?: boolean } | { ok: true; run: () => Promise<PremiumOut> }> {
   const { premiumEdit, PREMIUM_EDIT_COST } = await import("@/lib/posters/premium");
   const bal = await creditBalance(user);
   if (bal.left < PREMIUM_EDIT_COST) return { ok: false, error: NO_CREDITS, upgrade: true };
   const request = String(input.request ?? "").trim().slice(0, 400);
   if (!request) return { ok: false, error: "Say what you'd like to change." };
-  const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request, tier: await premiumTierFor(user) });
-  if (!r.ok) return r;
-  await spendCredit(user, { note: `premium edit: ${request}`, costUsd: r.costUsd, provider: "premium" });
-  return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_EDIT_COST };
+  const tier = await premiumTierFor(user);
+  return { ok: true, run: async () => {
+    const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request, tier });
+    if (!r.ok) return r;
+    await spendCredit(user, { note: `premium edit: ${request}`, costUsd: r.costUsd, provider: "premium" });
+    return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_EDIT_COST };
+  } };
+}
+
+export async function aiPosterPremium(input: { templateId: string; linkId: string; brief: string; price?: string; photoId?: string | null }): Promise<PremiumOut> {
+  const user = await requireUser();
+  const p = await prepPremium(user, input);
+  return p.ok ? p.run() : p;
+}
+
+export async function aiPosterPremiumEdit(input: { id: string; request: string }): Promise<PremiumOut> {
+  const user = await requireUser();
+  const p = await prepPremiumEdit(user, input);
+  return p.ok ? p.run() : p;
+}
+
+/**
+ * Background versions: start the AI redesign (or a change) and return at once; the page polls
+ * aiJobStatus(). A slow Google day can't hit Vercel's time limit on the seller's screen, and every
+ * step is in Admin → Logs under the job's id.
+ */
+async function startJob(user: PremiumUser, kind: "premium" | "premium-edit", prep: { ok: false; error: string; upgrade?: boolean } | { ok: true; run: () => Promise<PremiumOut> }): Promise<{ ok: true; jobId: string } | { ok: false; error: string; upgrade?: boolean }> {
+  if (!prep.ok) return prep;
+  const job = await db.aiJob.create({ data: { userId: user.id, kind }, select: { id: true } });
+  const { after } = await import("next/server");
+  const { errInfo, log, withJob } = await import("@/lib/syslog");
+  after(() => withJob(job.id, async () => {
+    try {
+      const r = await prep.run();
+      await db.aiJob.update({ where: { id: job.id }, data: r.ok ? { status: "ready", result: JSON.stringify({ id: r.id, image: r.image, creditsLeft: r.creditsLeft }) } : { status: "failed", error: r.error, upgrade: !!r.upgrade } });
+    } catch (e) {
+      log("premium", "error", "background job crashed", { error: errInfo(e) });
+      await db.aiJob.update({ where: { id: job.id }, data: { status: "failed", error: "The AI couldn't finish this one. Nothing was charged; try again in a moment." } }).catch(() => null);
+    }
+  }));
+  return { ok: true, jobId: job.id };
+}
+
+export async function aiPosterPremiumStart(input: { templateId: string; linkId: string; brief: string; price?: string; photoId?: string | null }) {
+  const user = await requireUser();
+  return startJob(user, "premium", await prepPremium(user, input));
+}
+
+export async function aiPosterPremiumEditStart(input: { id: string; request: string }) {
+  const user = await requireUser();
+  return startJob(user, "premium-edit", await prepPremiumEdit(user, input));
+}
+
+/** Progress of a background AI job. One still running after 5½ minutes was cut off by the time limit. */
+export async function aiJobStatus(jobId: string): Promise<{ status: "working" } | ({ status: "done" } & PremiumOut)> {
+  const user = await requireUser();
+  const j = await db.aiJob.findFirst({ where: { id: String(jobId), userId: user.id } });
+  if (!j) return { status: "done", ok: false, error: "That job wasn't found." };
+  if (j.status === "working") {
+    if (Date.now() - j.createdAt.getTime() < 330_000) return { status: "working" };
+    const error = "This took too long and was stopped (Google may be busy). Nothing was charged; try again in a few minutes.";
+    await db.aiJob.update({ where: { id: j.id }, data: { status: "failed", error } });
+    const { log, withJob } = await import("@/lib/syslog");
+    await withJob(j.id, async () => log("premium", "error", "stopped by the time limit (no result after 5½ min)", { kind: j.kind }));
+    return { status: "done", ok: false, error };
+  }
+  if (j.status === "failed") return { status: "done", ok: false, error: j.error, upgrade: j.upgrade };
+  const r = JSON.parse(j.result) as { id: string; image: string; creditsLeft: number };
+  return { status: "done", ok: true, ...r };
 }
 
 /* ── Poster library: free matching and browsing (no AI); the AI only runs on the design the seller picks. ── */

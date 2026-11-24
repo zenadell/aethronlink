@@ -15,6 +15,7 @@ const ITEMS = [
   { href: "/admin/emails", label: "Emails", icon: I("M4 6h16v12H4zM4 7l8 6 8-6") },
   { href: "/admin/ai-keys", label: "AI keys", icon: I("M15 7a4 4 0 1 1-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 1 15 7zM16 10h.01") },
   { href: "/admin/ai", label: "AI assistant", icon: I("M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"), ai: true },
+  { href: "/admin/logs", label: "Logs", icon: I("M4 5h16v14H4zM7 9l3 3-3 3M12 15h5") },
   { href: "/admin/audit", label: "Audit log", icon: I("M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01") },
 ];
 

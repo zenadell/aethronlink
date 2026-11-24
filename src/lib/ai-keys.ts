@@ -2,6 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import { db } from "./db";
+import { errInfo, log } from "./syslog";
 
 /**
  * Gemini key pool, managed in Admin → AI keys. Keys are stored encrypted with AUTH_SECRET and used in
@@ -48,6 +49,8 @@ export async function geminiAvailable() {
 
 const statusOf = (e: unknown) => (e && typeof e === "object" && "status" in e ? Number((e as { status: unknown }).status) : 0);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Stops waiting on a call that hangs (it's treated like "busy", status 408). */
+const withTimeout = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(Object.assign(new Error(`No answer from Google in ${Math.round(ms / 1000)} s`), { status: 408 })), Math.max(5000, ms)))]);
 
 // A key with no credit for IMAGE models (e.g. a free key) still works for planning and checking, so
 // painting failures only skip that key for painting (in memory), and never rest it for everything.
@@ -62,32 +65,68 @@ async function rest(k: Key, e: unknown, minutes: number, model = "") {
 }
 
 /** Runs a Gemini call with the pool: busy → wait and retry; out of credit / limit → next key. */
-export async function withGemini<T>(call: (client: GoogleGenAI) => Promise<T>, model = ""): Promise<T> {
+export async function withGemini<T>(call: (client: GoogleGenAI) => Promise<T>, model = "", purpose = ""): Promise<T> {
   const all = await geminiKeys();
   const keys = isImageModel(model) ? all.filter((k) => (paintRest.get(k.key) ?? 0) < Date.now()) : all;
   if (!keys.length) throw Object.assign(new Error(isImageModel(model) ? "No Gemini key with credit for painting. Add one in Admin → AI keys." : "No Gemini key. Add one in Admin → AI keys."), { status: isImageModel(model) ? 402 : 0 });
+  // Time budget: Google can take ~45 s just to answer "busy". Each call gets at most CALL_MS, a busy
+  // reply gets one quick retry, and the whole step stops after STEP_MS with a clear "Google is busy"
+  // error, so a bad Google day fails in under 2 minutes instead of hanging until Vercel's limit.
+  const CALL_MS = isImageModel(model) ? 120_000 : 45_000;
+  const STEP_MS = isImageModel(model) ? 150_000 : 100_000;
+  const began = Date.now();
+  const timedOut = () => Date.now() - began > STEP_MS;
   let last: unknown = null;
+  let busyCount = 0;
   for (const k of keys) {
+    if (timedOut()) break;
     const client = new GoogleGenAI({ apiKey: k.key, apiVersion: "v1beta" });
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const who = { model: model || "gemini", step: purpose || undefined, key: `${k.label} ····${k.key.slice(-4)}` };
+    const name = purpose ? `${purpose} (${model || "gemini"})` : model || "gemini";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (timedOut()) break;
+      const t = Date.now();
       try {
-        const out = await call(client);
+        const out = await withTimeout(call(client), Math.min(CALL_MS, STEP_MS - (Date.now() - began) + 1000));
+        log("gemini", "info", `${name} ok`, { ...who, attempt: attempt + 1 }, Date.now() - t);
         if (k.id) void db.aiKey.update({ where: { id: k.id }, data: { lastOkAt: new Date(), uses: { increment: 1 } } }).catch(() => null);
         return out;
       } catch (e) {
         last = e;
         const s = statusOf(e);
-        if (s === 503 || s === 500 || s === 504) { if (attempt < 2) { await sleep(attempt ? 5000 : 2000); continue; } break; } // busy: wait, then try the next key
+        const busy = s === 503 || s === 500 || s === 504 || s === 408;
+        if (busy) busyCount++;
+        const what = s === 408 ? "no answer in time" : busy ? (attempt < 1 ? "busy, retrying once" : "busy, trying the next key") : s === 402 || s === 403 || s === 401 ? "no credit / not allowed, resting this key 60 min" : s === 429 ? "daily or rate limit hit, resting this key 10 min" : "request error";
+        log("gemini", busy ? "warn" : "error", `${name}: ${s || "error"} (${what})`, { ...who, attempt: attempt + 1, error: errInfo(e) }, Date.now() - t);
+        if (busy) { if (attempt < 1 && !timedOut()) { await sleep(2000); continue; } break; } // busy: one quick retry, then the next key
         if (s === 402 || s === 403 || s === 401) { await rest(k, e, 60, model); break; } // no credit / not allowed: rest an hour
         if (s === 429) { await rest(k, e, 10, model); break; } // rate limited: rest 10 minutes
         throw e; // a real error in the request itself: another key won't help
       }
     }
   }
+  const gaveUp = timedOut() || busyCount > 0;
+  log("gemini", "error", `${purpose || model || "gemini"}: gave up after ${Math.round((Date.now() - began) / 1000)} s`, { keysTried: keys.length, googleBusy: busyCount, error: errInfo(last) }, Date.now() - began);
+  if (gaveUp && statusOf(last) !== 429 && statusOf(last) !== 402) throw Object.assign(new Error("Google's AI is very busy right now. Try again in a few minutes."), { status: 503 });
   throw last;
 }
 
 /** A drop-in for the engine: `client.interactions.create(...)` goes through the pool. */
 export function pooledGeminiClient(): GoogleGenAI {
-  return { interactions: { create: (params: unknown) => withGemini((c) => c.interactions.create(params as never), String((params as { model?: string })?.model ?? "")) } } as unknown as GoogleGenAI;
+  return { interactions: { create: (params: unknown) => {
+    const p = params as { model?: string; system_instruction?: string; response_format?: { type?: string } };
+    return withGemini((c) => c.interactions.create(params as never), String(p?.model ?? ""), purposeOf(p));
+  } } } as unknown as GoogleGenAI;
+}
+
+/** A readable name for an engine step, from the instructions it sends (for the log). */
+function purposeOf(p: { system_instruction?: string; response_format?: { type?: string } }) {
+  const s = p?.system_instruction ?? "";
+  if (p?.response_format?.type === "image") return "painting";
+  if (/Design Systems Architect|TemplateBlueprint/i.test(s)) return "reading the design";
+  if (/Edit Planner|Creative Director/i.test(s)) return "planning";
+  if (/Quality Assurance|Quality, Seam|Regression Inspector/i.test(s)) return "quality check";
+  if (/diff|revision|surgical/i.test(s)) return "planning a change";
+  if (/label poster|template library/i.test(s)) return "labelling a design";
+  return "";
 }

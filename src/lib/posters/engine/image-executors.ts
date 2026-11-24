@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { pooledGeminiClient } from "../../ai-keys";
+import { errInfo, log } from "../../syslog";
 import {
   ImageExecutorModelId,
   SupportedAspectRatio,
@@ -142,7 +143,22 @@ export interface ImageExecutionResult {
  *
  * Returns raw edited pixels, exact latency, token breakdown, and exact USD cost.
  */
-export async function executeImageEditWithModel(params: {
+/** Knotfy: every paint is logged (model, size, time, cost, or the exact error) in Admin → Logs. */
+export async function executeImageEditWithModel(params: Parameters<typeof paintImage>[0]): Promise<ImageExecutionResult> {
+  const t = Date.now();
+  const what = { model: params.imageModel, size: params.imageSize, aspect: params.aspectRatio, withPhoto: !!params.referenceAssetBase64 };
+  log("paint", "info", `${params.imageModel} painting…`, what);
+  try {
+    const r = await paintImage(params);
+    log("paint", "info", `${params.imageModel} done`, { ...what, costUsd: r.imageModelCostUsd }, Date.now() - t);
+    return r;
+  } catch (e) {
+    log("paint", "error", `${params.imageModel} failed`, { ...what, error: errInfo(e) }, Date.now() - t);
+    throw e;
+  }
+}
+
+async function paintImage(params: {
   imageModel: ImageExecutorModelId;
   baseImageBase64: string;
   baseImageMimeType: string;

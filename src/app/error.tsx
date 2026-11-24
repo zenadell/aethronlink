@@ -4,7 +4,14 @@ import Link from "next/link";
 
 /** Shown when a page crashes, instead of the framework's default error screen. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { console.error(error); }, [error]);
+  useEffect(() => {
+    console.error(error);
+    // Report it to Knotfy's log (Admin → Logs): crashes in the browser never reach the server otherwise.
+    try {
+      const body = JSON.stringify({ message: String(error?.message ?? "").slice(0, 400), code: error?.digest ?? null, path: location.pathname, stack: String(error?.stack ?? "").split("\n").slice(0, 4).join(" | ").slice(0, 600) });
+      if (!navigator.sendBeacon?.("/api/logs/client", new Blob([body], { type: "application/json" }))) void fetch("/api/logs/client", { method: "POST", body, keepalive: true });
+    } catch { /* never make an error page worse */ }
+  }, [error]);
   return (
     <main className="grid min-h-dvh place-items-center bg-[#f6f6f3] px-4 py-10">
       <div className="glass-card w-full max-w-md rounded-[28px] p-8 text-center">

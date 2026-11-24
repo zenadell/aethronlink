@@ -8,6 +8,7 @@ import { audit, requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { askJSON } from "@/lib/ai";
 import { renderPost } from "@/lib/marketing/image";
+import { errInfo, log, step, withJob } from "@/lib/syslog";
 
 const Words = z.object({
   kicker: z.string().describe("2-3 words above the headline, e.g. 'FREE 7 DAYS'"),
@@ -33,30 +34,33 @@ export async function startShowcase(input: { templateId: string; note: string; p
   const note = String(input.note ?? "").slice(0, 500);
   const templateId = String(input.templateId);
   const row = await db.showcase.create({ data: { templateId, note, painter, status: "working" }, select: { id: true } });
-  after(async () => {
+  // Everything inside is logged under this showcase's id (Admin → Logs).
+  after(() => withJob(row.id, async () => {
     try {
       const { knotfyShowcase } = await import("@/lib/posters/premium");
       const pro = await knotfyShowcase({ userId: admin.id, templateId, note, painter });
       if (!pro.ok) { await db.showcase.update({ where: { id: row.id }, data: { status: "failed", error: pro.error } }); return; }
-      const starter = await db.posterAiImage.create({ data: { userId: admin.id, mime: "image/png", data: await starterVersion(note) }, select: { id: true } });
+      const starter = await step("showcase", "Starter version", async () => db.posterAiImage.create({ data: { userId: admin.id, mime: "image/png", data: await starterVersion(note) }, select: { id: true } }));
       await db.showcase.update({ where: { id: row.id }, data: { status: "ready", proImageId: pro.imageId, starterImageId: starter.id, costUsd: pro.costUsd } });
+      log("showcase", "info", "showcase ready", { costUsd: pro.costUsd });
       await audit(admin.id, "showcase.generate", row.id, `${painter} · $${pro.costUsd.toFixed(3)}`);
     } catch (e) {
-      console.error("[showcase] failed", e);
+      log("showcase", "error", "showcase crashed", { error: errInfo(e) });
       await db.showcase.update({ where: { id: row.id }, data: { status: "failed", error: `Couldn't generate this one: ${String((e as Error)?.message ?? e).slice(0, 160)}` } }).catch(() => null);
     }
-  });
+  }));
   return { ok: true, id: row.id };
 }
 
-/** Progress of a background generation. One still "working" after 7 minutes was cut off. */
+/** Progress of a background generation. One still "working" after 5½ minutes was cut off by Vercel's time limit. */
 export async function showcaseStatus(id: string): Promise<{ status: "working" | "ready" | "failed"; error: string }> {
   await requireAdmin();
   const r = await db.showcase.findUnique({ where: { id }, select: { status: true, error: true, createdAt: true } });
   if (!r) return { status: "failed", error: "That generation wasn't found." };
-  if (r.status === "working" && Date.now() - r.createdAt.getTime() > 7 * 60_000) {
-    const error = "It took too long and was stopped. Try again (Google may be busy).";
+  if (r.status === "working" && Date.now() - r.createdAt.getTime() > 330_000) {
+    const error = "It took longer than Vercel allows and was stopped, usually because Google is busy. Try again in a few minutes.";
     await db.showcase.update({ where: { id }, data: { status: "failed", error } });
+    await withJob(id, async () => log("showcase", "error", "stopped by the time limit (no result after 5½ min)"));
     return { status: "failed", error };
   }
   if (r.status === "ready") revalidatePath("/admin/posters/showcase");

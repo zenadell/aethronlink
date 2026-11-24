@@ -577,3 +577,34 @@ model Showcase {
 
   @@index([published, createdAt])
 }
+
+/// Knotfy's own operations log (Admin → Logs): AI jobs step by step, which key/model, timings and errors,
+/// plus server crashes with the code shown on the error page. Kept 14 days.
+model SysLog {
+  id      String   @id @default(cuid())
+  at      DateTime @default(now())
+  level   String   @default("info") // info | warn | error
+  area    String   // showcase | premium | gemini | paint | request | job
+  jobId   String   @default("")
+  message String
+  detail  String   @default("") // JSON (never secrets: keys appear only as their last 4 characters)
+  ms      Int?
+
+  @@index([at])
+  @@index([jobId, at])
+}
+
+/// Long AI work run in the background (the page polls), so Vercel's time limit can't break the page.
+model AiJob {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   // premium | premium-edit
+  status    String   @default("working") // working | ready | failed
+  error     String   @default("")
+  upgrade   Boolean  @default(false)
+  result    String   @default("") // JSON: { id, image, creditsLeft }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
