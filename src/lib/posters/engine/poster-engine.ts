@@ -900,7 +900,7 @@ export async function runSystemControlledPosterPipeline(params: {
     : "";
 
   const attemptHistory: GenerationAttempt[] = [];
-  let activePrompt = `${basePlan.compiledExecutorPrompt}${referencePromptAddendum}`;
+  let activePrompt = `${basePlan.compiledExecutorPrompt}${referencePromptAddendum}${request.painterRule ? `\n\n=== NON-NEGOTIABLE ===\n${request.painterRule}` : ""}`;
   let bestAttempt: GenerationAttempt | null = null;
   let bestBuffer: Buffer | null = null;
   let bestModelUsed: ImageExecutorModelId = activeModel;

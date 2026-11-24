@@ -167,6 +167,8 @@ export interface UserPosterRequest {
   referenceAssetBase64?: string;
   referenceAssetMimeType?: string;
   referenceAssetLabel?: string;
+  /** Extra rule given word-for-word to the image model too (not only to the planner). */
+  painterRule?: string;
   /** Optional real brand logo overlay (base64 + mimeType) */
   brandLogoBase64?: string;
   brandLogoMimeType?: string;

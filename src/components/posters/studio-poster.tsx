@@ -196,7 +196,9 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
                 );
               })}
             </div>
-          ) : <p className="rounded-2xl bg-[#f6f6f3] p-3 text-[12.5px] text-muted">No product photos yet. <Link href="/dashboard/profile" className="font-medium text-brand">Add photos to your profile</Link> and they&apos;ll appear on your posters.</p>}
+          ) : null}
+          {lib.photos.length > 0 && credits.premium && <p className="mt-2 text-[12px] text-muted">{order.length ? "The AI redesign puts photo 1 in place of the design's main picture." : "No photo chosen: the AI redesign keeps the design's own picture and changes only the words, name, logo and link."}</p>}
+          {!lib.photos.length && <p className="rounded-2xl bg-[#f6f6f3] p-3 text-[12.5px] text-muted">No product photos yet. <Link href="/dashboard/profile" className="font-medium text-brand">Add photos to your profile</Link> and they&apos;ll appear on your posters.</p>}
         </div>
         <div>
           <Label>Words on the poster</Label>
@@ -217,7 +219,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}
         {hasTemplates && <LibraryPicker brief={form.brief} linkId={linkId} chosen={chosen} pro={credits.pro} onLocked={() => setUpsell({ mine: null })} onChoose={setChosen} />}
         <ProUpsell open={!!upsell} mine={upsell?.mine} showcase={credits.showcase} onClose={() => setUpsell(null)} />
-        {premium && <PremiumRedesign key={`${premium.id}-${premium.run}`} auto templateId={premium.id} linkId={linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
+        {premium && <PremiumRedesign key={`${premium.id}-${premium.run}`} auto templateId={premium.id} linkId={linkId} brief={form.brief} price={form.price} photoId={order[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
         {signature && <SignatureResult key={signature.run} form={signature.form} mode={signature.mode} onDone={offerPro} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
         <StatusSheet open={busy} state="working" onClose={() => {}} title="Designing your posters…" body="Your agent is picking designs and writing your words." />
         {premium || signature ? null : busy ? (
@@ -241,7 +243,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
               ))}
             </div>
 
-            {credits.premium && <PremiumRedesign key={opt.templateId} templateId={opt.templateId} linkId={design.ctx.linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
+            {credits.premium && <PremiumRedesign key={opt.templateId} templateId={opt.templateId} linkId={design.ctx.linkId} brief={form.brief} price={form.price} photoId={order[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
 
             <div className="glass-card rounded-[26px] p-4 sm:p-5">
               <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">

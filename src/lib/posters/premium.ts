@@ -32,6 +32,14 @@ export type PremiumTier = "pro" | "business";
 /** The painter must never keep the template's own brand: its logo, icon and name are replaced. */
 const brandRule = (name: string, hasLogo: boolean) => `Remove the ORIGINAL brand completely: its logo, icon, monogram, emblem and name, wherever they appear. Do not draw any logo or icon for the new brand. Where the original brand name was, write "${name}" as plain text in the same style.${hasLogo ? " Keep the top-right corner clear and plain: the real logo is added there afterwards." : ""}`;
 
+/**
+ * The design's artwork stays as it is. Only the words, brand name, logo and contact change, unless the
+ * seller chose one of their photos: then that photo takes the place of the main picture and nothing else.
+ */
+const keepArtwork = (withPhoto: boolean) => withPhoto
+  ? "The seller chose their own photo: put it in place of the design's main subject picture only (same position, size, framing and lighting). Keep every other picture, object, decoration, background, colour and layout exactly as in the original."
+  : "KEEP ALL THE ARTWORK EXACTLY AS IN THE ORIGINAL: every picture, person, object, product, decoration, background, colour and layout stays the same, in the same place. Do NOT add, remove or replace any picture or person, and do not invent a new main image. Change ONLY the words (headline, message, price, details), the brand name, the logo and the contact/link to fit the seller's request.";
+
 /** Knotfy's mark (green circle, two linked squares), drawn sharp at any size from its vector shape. */
 const knotfyMarkPng = (px: number) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#00c46a"/><g transform="translate(43 43) scale(0.57)" fill="none"><rect x="28" y="28" width="98" height="98" rx="22" stroke="#06140c" stroke-width="26"/><rect x="74" y="74" width="98" height="98" rx="22" stroke="#06140c" stroke-width="26"/><path d="M104 74H148" stroke="#00c46a" stroke-width="40"/><path d="M100 74H152" stroke="#06140c" stroke-width="26"/><path d="M52 126H96" stroke="#00c46a" stroke-width="40"/><path d="M48 126H100" stroke="#06140c" stroke-width="26"/></g></svg>`)).png().toBuffer();
 const PAINTER = {
@@ -109,8 +117,8 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
       template,
       request: {
         // The seller's link is the only contact shown: the model must never invent a website or number.
-        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.\n${brandRule(brand.companyName, !!logo)}`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries,
-        ...(photo ? { referenceAssetBase64: b64(photo.data), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "product photo" } : {}),
+        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.\n${brandRule(brand.companyName, !!logo)}\n${keepArtwork(!!photo)}`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries, painterRule: keepArtwork(!!photo),
+        ...(photo ? { referenceAssetBase64: b64(photo.data), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "photo chosen by the seller (it replaces ONLY the design's main subject picture)" } : {}),
         ...(logo ? { brandLogoBase64: logo, brandLogoMimeType: "image/jpeg" } : {}),
       },
     });
