@@ -9,6 +9,8 @@ import { CopyButton } from "../copy";
 import { inputCls, Label } from "../ui";
 import { downloadPoster, PosterView } from "./poster-view";
 import { PremiumRedesign } from "./premium-redesign";
+import { LibraryPicker } from "./library-picker";
+import type { LibraryItem } from "@/lib/posters/library";
 
 type Ch = { value: string; label: string; key: string; url: string };
 type Photos = Record<string, { photos: string[]; logo: string | null }>;
@@ -83,6 +85,9 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
   const [editing, startEdit] = useTransition();
   const [working, setWorking] = useState<"download" | "boost" | null>(null);
   const [form, setForm] = useState({ brief: "", price: "", oldPrice: "" });
+  // A design picked from the library: layered ones are filled in (1 credit); library originals get the AI redesign (2).
+  const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  const [premium, setPremium] = useState<{ id: string; run: number } | null>(null);
   const results = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [chat, editing]);
@@ -96,8 +101,15 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
 
   const toggle = (id: string) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const submit = (fd: FormData) => {
-    fd.set("channel", channel); fd.set("lang", lang); fd.set("photos", order.join(","));
     setError(null); setNote(null);
+    if (chosen?.kind === "library") {
+      setDesign(null); setPremium((p) => ({ id: chosen.id, run: (p?.run ?? 0) + 1 }));
+      results.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    setPremium(null);
+    fd.set("channel", channel); fd.set("lang", lang); fd.set("photos", order.join(","));
+    if (chosen) fd.set("template", chosen.id);
     start(async () => {
       const r = await aiPosterDesign(fd);
       if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
@@ -173,9 +185,9 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
           </div>
         </div>
         <button type="submit" disabled={busy || !hasTemplates} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition active:scale-[.98] disabled:opacity-50">
-          {busy ? "Designing…" : "Design 3 posters"}
+          {busy ? "Designing…" : chosen ? "Make my poster" : "Design 3 posters"}
         </button>
-        <p className="text-center text-[12px] text-faint">{!hasTemplates ? "Poster designs are coming soon." : `Uses 1 poster credit. Each change uses 1 more. ${creditsLeft} left.`}</p>
+        <p className="text-center text-[12px] text-faint">{!hasTemplates ? "Poster designs are coming soon." : chosen?.kind === "library" ? `The AI remakes “${chosen.name}” for you: 2 poster credits, about 1–2 minutes. ${creditsLeft} left.` : `Uses 1 poster credit. Each change uses 1 more. ${creditsLeft} left.`}</p>
       </form>
 
       <div ref={results} className="@container min-w-0 scroll-mt-4 space-y-4">
@@ -183,13 +195,15 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         {credits.justPaid && <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">Payment received. Your poster credits are ready.</p>}
         {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text}</p>}
         {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}
-        {busy ? (
+        {hasTemplates && <LibraryPicker brief={form.brief} linkId={linkId} chosen={chosen} onChoose={setChosen} />}
+        {premium && <PremiumRedesign key={`${premium.id}-${premium.run}`} auto templateId={premium.id} linkId={linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
+        {premium ? null : busy ? (
           <div className="grid grid-cols-3 gap-3">{[0, 1, 2].map((i) => <div key={i} className="skel aspect-square" />)}</div>
         ) : !design || !opt || !doc ? (
-          <div className="glass-card grid min-h-[380px] place-items-center rounded-[26px] p-10 text-center">
+          <div className="glass-card grid min-h-[260px] place-items-center rounded-[26px] p-10 text-center">
             <div>
-              <p className="font-display text-[19px] font-semibold">Pro designs, filled with your details</p>
-              <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-muted">Describe the post. You&apos;ll get 3 designs with your name, price, photos and tracked link. Then just say what to change.</p>
+              <p className="font-display text-[19px] font-semibold">Your poster appears here</p>
+              <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-muted">Describe the post, then pick a design above, or press Design 3 posters and your agent picks for you. Then just say what to change.</p>
             </div>
           </div>
         ) : (

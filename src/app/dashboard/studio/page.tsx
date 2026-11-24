@@ -17,7 +17,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     db.link.findMany({ where: { userId: user.id }, include: { channels: true, photos: { select: { id: true, kind: true }, orderBy: { position: "asc" } } }, orderBy: { createdAt: "asc" } }),
     getOverview(user.id, 30),
     aiQuota(user),
-    db.posterTemplate.count({ where: { status: "live" } }),
+    db.posterTemplate.count({ where: { OR: [{ status: "live" }, { status: "library", tags: { not: "" } }] } }),
     creditBalance(user),
     featureOn("posters"),
   ]);

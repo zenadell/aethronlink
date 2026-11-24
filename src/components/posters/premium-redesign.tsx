@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { aiPosterPremium, aiPosterPremiumEdit } from "@/app/dashboard/ai-actions";
 import { inputCls } from "../ui";
@@ -9,7 +9,7 @@ import { inputCls } from "../ui";
  * artwork for this seller (words, logo, product photo, link), checks it and retries. 2 credits,
  * then 1 credit per change. Takes a minute or two.
  */
-export function PremiumRedesign({ templateId, linkId, brief, price, photoId, creditsLeft, onCredits }: { templateId: string; linkId: string; brief: string; price: string; photoId: string | null; creditsLeft: number; onCredits: (n: number) => void }) {
+export function PremiumRedesign({ templateId, linkId, brief, price, photoId, creditsLeft, onCredits, auto }: { auto?: boolean; templateId: string; linkId: string; brief: string; price: string; photoId: string | null; creditsLeft: number; onCredits: (n: number) => void }) {
   const [res, setRes] = useState<{ id: string; image: string } | null>(null);
   const [error, setError] = useState<{ text: string; upgrade?: boolean } | null>(null);
   const [ask, setAsk] = useState("");
@@ -20,6 +20,9 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
     if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
     setRes({ id: r.id, image: r.image }); onCredits(r.creditsLeft);
   }); };
+  // Started from "Make my poster": run once as soon as it appears (the seller already confirmed the cost).
+  const started = useRef(false);
+  useEffect(() => { if (auto && !started.current) { started.current = true; make(); } });
   const edit = () => { if (!res || !ask.trim()) return; setError(null); setMode("edit"); start(async () => {
     const r = await aiPosterPremiumEdit({ id: res.id, request: ask });
     if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }

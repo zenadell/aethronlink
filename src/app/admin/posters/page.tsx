@@ -13,9 +13,9 @@ export const maxDuration = 300;
 export const metadata = { title: "Poster templates · Admin" };
 
 export default async function PostersAdmin() {
-  const rows = await db.posterTemplate.findMany({ orderBy: [{ status: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, category: true, sizes: true, mode: true, status: true, updatedAt: true } });
+  const rows = await db.posterTemplate.findMany({ where: { status: { not: "library" } }, orderBy: [{ status: "desc" }, { createdAt: "desc" }], select: { id: true, name: true, category: true, sizes: true, mode: true, status: true, updatedAt: true } });
   const live = rows.filter((r) => r.status === "live").length;
-  const [m, isLive] = await Promise.all([posterMonthStats(), featureOn("posters")]);
+  const [m, isLive, inLibrary] = await Promise.all([posterMonthStats(), featureOn("posters"), db.posterTemplate.count({ where: { status: "library" } })]);
   const rate = Number(process.env.NGN_PER_USD) || 1550; // for the margin estimate only
   const costNgn = Math.round(m.costUsd * rate);
   const revenueNgn = Math.round(m.packRevenue / 100);
@@ -50,6 +50,14 @@ export default async function PostersAdmin() {
         </form>
         </div>
       </section>
+
+      <Link href="/admin/posters/library" className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-[26px] p-5 transition hover:shadow-[0_0_0_1.5px_var(--brand)] sm:p-6">
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold">Poster library · {inLibrary.toLocaleString("en")} designs</h2>
+          <p className="mt-1 text-[13px] text-muted">Bulk import: drop hundreds of posters or a ZIP, or paste a Pinterest board link. Labelled automatically.</p>
+        </div>
+        <span className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-semibold text-white">Open library →</span>
+      </Link>
 
       <section className="glass-card rounded-[26px] p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

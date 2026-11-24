@@ -363,13 +363,21 @@ model PosterTemplate {
   licenceNote        String    @default("")
   licenceConfirmedAt DateTime?
   notes              String    @default("") // what the reference rebuild changed
-  status             String    @default("draft") // draft | live
+  status             String    @default("draft") // draft | live | library
   createdById        String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  @@index([status, createdAt])
   blueprint   String    @default("") // AI engine: text slots, palette, locked elements (worked out on first premium use)
+  // Library (bulk imports): status "library" = an original design sellers can pick for an AI redesign.
+  tags        String    @default("") // AI labels, JSON: occasions, styles, colours, words, description
+  hash        String    @default("") // picture fingerprint, so the same design isn't imported twice
+  thumb       Bytes?    // small preview for the browse grid
+  origin      String    @default("upload") // upload | pinterest | starter
+  uses        Int       @default(0) // times sellers picked it (helps rank the top picks)
+
+  @@index([status, createdAt])
+  @@index([hash])
 }
 
 /** A seller's finished poster (filled + edited template). Immutable: every save is a new row, so its image caches forever. */

@@ -144,8 +144,9 @@ export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: Po
   const oldPrice = formatPrice(String(fd.get("oldPrice") ?? ""), s.b.currency);
   if (!brief) return { ok: false, error: "Tell us what the poster is for." };
 
-  const rows = await db.posterTemplate.findMany({ where: { status: "live" }, select: { id: true, name: true, category: true, sizes: true, layers: true }, orderBy: { createdAt: "desc" }, take: 60 });
-  if (!rows.length) return { ok: false, error: "Poster designs are coming soon. Check back in a day or two." };
+  const only = String(fd.get("template") ?? "");
+  const rows = await db.posterTemplate.findMany({ where: { status: "live", ...(only ? { id: only } : {}) }, select: { id: true, name: true, category: true, sizes: true, layers: true }, orderBy: { createdAt: "desc" }, take: 60 });
+  if (!rows.length) return { ok: false, error: only ? "That design isn't available any more. Pick another one." : "Pick a design from the library above, then press Make my poster." };
   const templates = rows.map((t) => {
     const doc = parseDoc(t.layers);
     const roles = [...new Set(doc.layers.filter((l) => !l.hidden && l.role !== "decoration").map((l) => l.role))];
@@ -167,6 +168,7 @@ export async function aiPosterDesign(fd: FormData): Promise<Result<{ options: Po
   });
   if (!options.length) return { ok: false, error: "Couldn't put a design together this time. Nothing was charged; try again." };
   await spendCredit(user, { note: "design" });
+  if (only) await db.posterTemplate.update({ where: { id: only }, data: { uses: { increment: 1 } }, select: { id: true } }).catch(() => null);
   return { ...r, data: { options, caption: r.data.caption, ctx: { linkId: s.link.id, photos: s.photos }, creditsLeft: bal.left - 1 } };
 }
 
@@ -249,6 +251,7 @@ export async function aiPosterPremium(input: { templateId: string; linkId: strin
   if (!r.ok) return r;
   // Charged only after it worked: one credit row per credit, carrying the real AI cost on the first.
   for (let i = 0; i < PREMIUM_COST; i++) await spendCredit(user, { note: `premium: ${brief}`, costUsd: i === 0 ? r.costUsd : 0, provider: "premium" });
+  await db.posterTemplate.update({ where: { id: String(input.templateId) }, data: { uses: { increment: 1 } }, select: { id: true } }).catch(() => null);
   return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_COST };
 }
 
@@ -263,4 +266,29 @@ export async function aiPosterPremiumEdit(input: { id: string; request: string }
   if (!r.ok) return r;
   await spendCredit(user, { note: `premium edit: ${request}`, costUsd: r.costUsd, provider: "premium" });
   return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_EDIT_COST };
+}
+
+/* ── Poster library: free matching and browsing (no AI); the AI only runs on the design the seller picks. ── */
+async function libraryUser() {
+  const user = await requireUser();
+  return (await featureFor("posters", user)) ? user : null;
+}
+
+/** The 3 library designs that best fit the seller's description and business category. Free. */
+export async function libraryPicks(input: { brief: string; linkId?: string }) {
+  const user = await libraryUser();
+  if (!user) return [];
+  const { topPicks } = await import("@/lib/posters/library");
+  const { CATEGORIES } = await import("@/lib/posters/schema");
+  const link = await db.link.findFirst({ where: { userId: user.id, ...(input.linkId ? { id: input.linkId } : {}) }, select: { category: true }, orderBy: { createdAt: "asc" } });
+  const cat = link && (CATEGORIES as readonly string[]).includes(link.category) ? link.category : null;
+  return topPicks(String(input.brief ?? "").slice(0, 600), cat);
+}
+
+/** Browse the whole library: newest and most used first, with a category and search words. Free. */
+export async function libraryBrowse(input: { category?: string; q?: string; skip?: number }) {
+  const user = await libraryUser();
+  if (!user) return { items: [], total: 0 };
+  const { browse } = await import("@/lib/posters/library");
+  return browse({ category: input.category, q: String(input.q ?? "").slice(0, 80), skip: Math.max(0, Number(input.skip) || 0), take: 24 });
 }
