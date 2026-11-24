@@ -567,8 +567,10 @@ model Showcase {
   templateId     String
   note           String   @default("") // what the founder asked it to say
   painter        String   @default("gpt-image-2.6-sunburst")
-  proImageId     String   // PosterAiImage (served at /api/poster-ai/<id>)
-  starterImageId String   // PosterAiImage
+  status         String   @default("ready") // working | ready | failed (made in the background)
+  error          String   @default("")
+  proImageId     String   @default("") // PosterAiImage (served at /api/poster-ai/<id>)
+  starterImageId String   @default("") // PosterAiImage
   published      Boolean  @default(false)
   costUsd        Float    @default(0)
   createdAt      DateTime @default(now())

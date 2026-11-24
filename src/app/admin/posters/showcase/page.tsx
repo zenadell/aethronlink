@@ -10,7 +10,7 @@ export const metadata = { title: "Showcase · Admin" };
 export default async function ShowcasePage() {
   const [designs, rows] = await Promise.all([
     db.posterTemplate.findMany({ where: { status: { in: ["library", "live"] }, sourceImage: { not: null } }, select: { id: true, name: true, category: true, status: true }, orderBy: { createdAt: "desc" }, take: 300 }),
-    db.showcase.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
+    db.showcase.findMany({ where: { status: "ready" }, orderBy: { createdAt: "desc" }, take: 40 }),
   ]);
   const saved: Saved[] = rows.map((r) => ({ id: r.id, note: r.note, painter: r.painter, pro: `/api/poster-ai/${r.proImageId}`, starter: `/api/poster-ai/${r.starterImageId}`, published: r.published, costUsd: r.costUsd, createdAt: r.createdAt.toISOString(), design: designs.find((d) => d.id === r.templateId)?.name ?? "A library design" }));
   return (

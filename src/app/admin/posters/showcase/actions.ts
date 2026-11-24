@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import * as z from "zod/v4";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { audit, requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { askJSON } from "@/lib/ai";
@@ -22,28 +23,44 @@ async function starterVersion(note: string) {
   return new Uint8Array(await png.arrayBuffer());
 }
 
-/** Generates a Pro (full engine) + Starter (Signature) pair from a library design and saves it. */
-export async function generateShowcase(input: { templateId: string; note: string; painter: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+/**
+ * Starts a Pro (full engine) + Starter (Signature) pair in the background and returns at once, so the
+ * page never waits on one long request (Vercel cuts those off). The page polls showcaseStatus().
+ */
+export async function startShowcase(input: { templateId: string; note: string; painter: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const admin = await requireAdmin();
-  // Never crash the page: any failure comes back as a message on the sheet.
-  try { return await generate(admin.id, input); } catch (e) {
-    console.error("[showcase] failed", e);
-    return { ok: false, error: `Couldn't generate this one: ${String((e as Error)?.message ?? e).slice(0, 160)}` };
-  }
-}
-
-async function generate(adminId: string, input: { templateId: string; note: string; painter: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const admin = { id: adminId };
   const painter = input.painter === "gemini-3.1-flash-lite-image" ? "gemini-3.1-flash-lite-image" : "gpt-image-2.6-sunburst";
   const note = String(input.note ?? "").slice(0, 500);
-  const { knotfyShowcase } = await import("@/lib/posters/premium");
-  const pro = await knotfyShowcase({ userId: admin.id, templateId: String(input.templateId), note, painter });
-  if (!pro.ok) return pro;
-  const starter = await db.posterAiImage.create({ data: { userId: admin.id, mime: "image/png", data: await starterVersion(note) }, select: { id: true } });
-  const row = await db.showcase.create({ data: { templateId: String(input.templateId), note, painter, proImageId: pro.imageId, starterImageId: starter.id, costUsd: pro.costUsd }, select: { id: true } });
-  await audit(admin.id, "showcase.generate", row.id, `${painter} · $${pro.costUsd.toFixed(3)}`);
-  revalidatePath("/admin/posters/showcase");
+  const templateId = String(input.templateId);
+  const row = await db.showcase.create({ data: { templateId, note, painter, status: "working" }, select: { id: true } });
+  after(async () => {
+    try {
+      const { knotfyShowcase } = await import("@/lib/posters/premium");
+      const pro = await knotfyShowcase({ userId: admin.id, templateId, note, painter });
+      if (!pro.ok) { await db.showcase.update({ where: { id: row.id }, data: { status: "failed", error: pro.error } }); return; }
+      const starter = await db.posterAiImage.create({ data: { userId: admin.id, mime: "image/png", data: await starterVersion(note) }, select: { id: true } });
+      await db.showcase.update({ where: { id: row.id }, data: { status: "ready", proImageId: pro.imageId, starterImageId: starter.id, costUsd: pro.costUsd } });
+      await audit(admin.id, "showcase.generate", row.id, `${painter} · $${pro.costUsd.toFixed(3)}`);
+    } catch (e) {
+      console.error("[showcase] failed", e);
+      await db.showcase.update({ where: { id: row.id }, data: { status: "failed", error: `Couldn't generate this one: ${String((e as Error)?.message ?? e).slice(0, 160)}` } }).catch(() => null);
+    }
+  });
   return { ok: true, id: row.id };
+}
+
+/** Progress of a background generation. One still "working" after 7 minutes was cut off. */
+export async function showcaseStatus(id: string): Promise<{ status: "working" | "ready" | "failed"; error: string }> {
+  await requireAdmin();
+  const r = await db.showcase.findUnique({ where: { id }, select: { status: true, error: true, createdAt: true } });
+  if (!r) return { status: "failed", error: "That generation wasn't found." };
+  if (r.status === "working" && Date.now() - r.createdAt.getTime() > 7 * 60_000) {
+    const error = "It took too long and was stopped. Try again (Google may be busy).";
+    await db.showcase.update({ where: { id }, data: { status: "failed", error } });
+    return { status: "failed", error };
+  }
+  if (r.status === "ready") revalidatePath("/admin/posters/showcase");
+  return { status: r.status as "working" | "ready" | "failed", error: r.error };
 }
 
 /** Puts this pair in the upgrade pop-up (only one is published at a time). */

@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { generateShowcase, publishShowcase, removeShowcase, unpublishShowcase } from "@/app/admin/posters/showcase/actions";
+import { publishShowcase, removeShowcase, showcaseStatus, startShowcase, unpublishShowcase } from "@/app/admin/posters/showcase/actions";
 import { StatusSheet } from "../status-sheet";
 
 export type Saved = { id: string; note: string; painter: string; pro: string; starter: string; published: boolean; costUsd: number; createdAt: string; design: string };
@@ -19,14 +19,29 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
   const [note, setNote] = useState("");
   const [painter, setPainter] = useState(PAINTERS[0].id);
   const [sheet, setSheet] = useState<{ state: "working" | "success" | "error"; text?: string } | null>(null);
-  const [busy, start] = useTransition();
+  const [, start] = useTransition();
   const list = useMemo(() => designs.filter((d) => !q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase())), [designs, q]);
   const live = saved.find((s) => s.published);
-  const go = () => { if (!pick) return; setSheet({ state: "working" }); start(async () => {
-    const r = await generateShowcase({ templateId: pick, note, painter });
-    if (!r.ok) { setSheet({ state: "error", text: r.error }); return; }
-    setSheet({ state: "success" }); router.refresh();
-  }); };
+  const [working, setWorking] = useState(false);
+  const go = async () => {
+    if (!pick || working) return;
+    setWorking(true); setSheet({ state: "working" });
+    try {
+      const r = await startShowcase({ templateId: pick, note, painter });
+      if (!r.ok) { setSheet({ state: "error", text: r.error }); return; }
+      // The job runs in the background; check on it every 5 seconds (up to 8 minutes).
+      for (let i = 0; i < 96; i++) {
+        await new Promise((ok) => setTimeout(ok, 5000));
+        const st = await showcaseStatus(r.id).catch(() => null);
+        if (!st || st.status === "working") continue;
+        if (st.status === "failed") { setSheet({ state: "error", text: st.error }); return; }
+        setSheet({ state: "success" }); router.refresh(); return;
+      }
+      setSheet({ state: "error", text: "It's taking unusually long. Refresh this page in a minute to see if it finished." });
+    } catch {
+      setSheet({ state: "error", text: "Lost connection while generating. Refresh this page in a minute to see if it finished." });
+    } finally { setWorking(false); }
+  };
   const act = (fn: () => Promise<unknown>) => start(async () => { await fn(); router.refresh(); });
 
   return (
@@ -66,7 +81,7 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
         </div>
         <p className="mt-2 text-[12px] text-muted">Planning and the quality check always use your Gemini keys (Admin → AI keys).</p>
 
-        <button type="button" onClick={go} disabled={!pick || busy} className="mt-5 h-12 w-full rounded-full bg-brand text-[15px] font-semibold text-white disabled:opacity-50 sm:w-auto sm:px-8">{busy ? "Generating…" : pick ? "Generate" : "Pick a design first"}</button>
+        <button type="button" onClick={go} disabled={!pick || working} className="mt-5 h-12 w-full rounded-full bg-brand text-[15px] font-semibold text-white disabled:opacity-50 sm:w-auto sm:px-8">{working ? "Generating…" : pick ? "Generate" : "Pick a design first"}</button>
       </section>
 
       {saved.length > 0 && (
@@ -92,7 +107,7 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
 
       <StatusSheet open={!!sheet} state={sheet?.state ?? "working"} onClose={() => setSheet(null)}
         title={sheet?.state === "working" ? "Generating the showcase…" : sheet?.state === "error" ? "There is a problem" : "Your showcase is ready"}
-        body={sheet?.state === "working" ? "Planning, painting, checking and retrying if needed. About 1–3 minutes; keep this page open." : sheet?.state === "error" ? sheet.text : "It's saved below. Press Publish to put it in the upgrade pop-up."}
+        body={sheet?.state === "working" ? "Planning, painting and checking. About 1–3 minutes. It runs in the background; keep this page open to see it finish." : sheet?.state === "error" ? sheet.text : "It's saved below. Press Publish to put it in the upgrade pop-up."}
         actions={sheet?.state === "error" ? [{ label: "Close", primary: true }] : [{ label: "See it", primary: true }]} />
     </>
   );
