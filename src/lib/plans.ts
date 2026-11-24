@@ -17,9 +17,9 @@ export function price(tier: Tier, interval: Interval) {
 export const monthlyValue = (tier: Tier, interval: Interval) => (interval === "monthly" ? MONTHLY[tier] : Math.round((MONTHLY[tier] * 10) / 12));
 
 export const TIER_INFO: Record<Tier, { name: string; tagline: string; highlights: string[] }> = {
-  starter: { name: "Starter", tagline: "One business, done properly.", highlights: ["1 link, up to 5 channels", "Picture previews on WhatsApp", "Ban switch + backup number", "Trust page", "Customer book", "30 AI actions a month", "10 poster credits a month"] },
-  pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "20 poster credits a month", "Listed in Knotfy Explore + Google", "Monday money report", "Profile page with photos and socials", "CSV export"] },
-  business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "1,500 AI actions a month", "40 poster credits a month", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
+  starter: { name: "Starter", tagline: "One business, done properly.", highlights: ["1 link, up to 5 channels", "Picture previews on WhatsApp", "Ban switch + backup number", "Trust page", "Customer book", "30 AI actions a month", "10 poster credits a month (Signature designs)"] },
+  pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "20 poster credits a month + AI redesign", "Page design: 11 themes, fonts, announcement bar", "Listed in Knotfy Explore + Google", "Monday money report", "Profile page with photos and socials", "CSV export"] },
+  business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "1,500 AI actions a month", "40 poster credits a month + AI redesign", "Remove Knotfy branding from your page", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
 };
 
 /** Plan highlights, with poster credits marked "coming soon" while the poster maker is switched off in admin. */
@@ -42,7 +42,7 @@ export const LIMITS: Record<Tier | "none", Limits> = {
 };
 
 const DAY = 864e5;
-type BillingUser = { plan: string; planExpiresAt: Date | null; trialEndsAt?: Date | null; suspendedAt?: Date | null; tier?: string | null };
+export type BillingUser = { plan: string; planExpiresAt: Date | null; trialEndsAt?: Date | null; suspendedAt?: Date | null; tier?: string | null };
 
 export type AccessState = "pro" | "trial" | "grace" | "expired" | "new" | "suspended";
 export type Access = { state: AccessState; features: boolean; linksLive: boolean; endsAt: Date | null; daysLeft: number; paid: boolean; tier: Tier | null };
@@ -81,3 +81,9 @@ export function effectivePlan(u: BillingUser) {
 export const isTier = (v: unknown): v is Tier => v === "starter" || v === "pro" || v === "business";
 export const isInterval = (v: unknown): v is Interval => v === "monthly" || v === "annually";
 export const tierName = (t?: string | null) => TIER_INFO[asTier(t)].name;
+
+/** Pro and Business (and the free trial, which has Pro features): the AI redesign of library posters. Starter gets Signature posters. */
+export function hasProPosters(u: BillingUser) {
+  const a = access(u);
+  return a.features && (a.tier === "pro" || a.tier === "business");
+}

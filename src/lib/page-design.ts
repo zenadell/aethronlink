@@ -1,0 +1,106 @@
+import { access, type BillingUser } from "./plans";
+
+/**
+ * Seller page customisation. Pro (and the free trial): theme, light/dark, font, buttons, button text,
+ * an announcement, cover style, which sections show and their order. Business also: remove the
+ * Knotfy branding and a gradient background. Curated choices only, so every page stays premium and
+ * readable. If the plan lapses the page falls back to the default look; the choices are kept.
+ */
+
+export const PAGE_THEMES = {
+  knotfy: { name: "Knotfy", accent: "#00a85a", btn: "#00c46a", btnInk: "#06140c", tint: "#f7f7f5", dark: "#06140c" },
+  emerald: { name: "Emerald", accent: "#00a85a", btn: "#00c46a", btnInk: "#06140c", tint: "#f0f8f3", dark: "#06140c" },
+  gold: { name: "Gold", accent: "#a8812c", btn: "#d9b45f", btnInk: "#14100a", tint: "#faf6ec", dark: "#14100a" },
+  rose: { name: "Rose", accent: "#d63b62", btn: "#ff7a95", btnInk: "#1a0a10", tint: "#fdf1f4", dark: "#1a0a10" },
+  royal: { name: "Royal", accent: "#3b63e6", btn: "#3b63e6", btnInk: "#ffffff", tint: "#eff3fe", dark: "#090f22" },
+  sunset: { name: "Sunset", accent: "#e0681c", btn: "#ff8f45", btnInk: "#180c05", tint: "#fef4ec", dark: "#180c05" },
+  violet: { name: "Violet", accent: "#7c4ddb", btn: "#9b6cff", btnInk: "#ffffff", tint: "#f5f0fe", dark: "#110a1f" },
+  ocean: { name: "Ocean", accent: "#1452d9", btn: "linear-gradient(135deg, #0436a8, #1f6bff)", btnInk: "#ffffff", tint: "#eef3ff", dark: "#01102f", gradient: "linear-gradient(170deg, #01102f 0%, #0436a8 60%, #1f6bff 100%)" },
+  jade: { name: "Jade", accent: "#0a8a4e", btn: "linear-gradient(135deg, #064d2c, #0a8a4e)", btnInk: "#ffffff", tint: "#edf7f1", dark: "#020f08", gradient: "linear-gradient(170deg, #020f08 0%, #064d2c 60%, #0a8a4e 100%)" },
+  sunrise: { name: "Sunrise", accent: "#c0245e", btn: "linear-gradient(135deg, #8f1157, #ff5a3c)", btnInk: "#ffffff", tint: "#fdf1f3", dark: "#22073a", gradient: "linear-gradient(170deg, #22073a 0%, #8f1157 55%, #ff5a3c 100%)" },
+  aurora: { name: "Aurora", accent: "#0b8a7e", btn: "linear-gradient(135deg, #075a63, #12b89a)", btnInk: "#ffffff", tint: "#ecf7f5", dark: "#021320", gradient: "linear-gradient(170deg, #021320 0%, #075a63 55%, #12b89a 100%)" },
+  plum: { name: "Plum", accent: "#6c2bd9", btn: "linear-gradient(135deg, #3f0f7a, #6c2bd9)", btnInk: "#ffd36b", tint: "#f4effd", dark: "#12031f", gradient: "linear-gradient(170deg, #12031f 0%, #3f0f7a 60%, #6c2bd9 100%)" },
+} as const;
+export type PageTheme = keyof typeof PAGE_THEMES;
+
+export const PAGE_FONTS = { modern: "Modern", elegant: "Elegant", bold: "Bold", classic: "Classic" } as const;
+export type PageFont = keyof typeof PAGE_FONTS;
+export const BUTTONS = { pill: "Pill", rounded: "Rounded", square: "Square" } as const;
+export type ButtonStyle = keyof typeof BUTTONS;
+export const SECTIONS = { socials: "Social links", gallery: "Photos", confirm: "What Knotfy can confirm", promises: "Your promises", safety: "Buying safely" } as const;
+export type Section = keyof typeof SECTIONS;
+const SECTION_KEYS = Object.keys(SECTIONS) as Section[];
+
+export type PageDesign = {
+  theme: PageTheme; mode: "light" | "dark"; font: PageFont; button: ButtonStyle;
+  cta: string; announcement: string; cover: "photo" | "plain"; stats: boolean;
+  order: Section[]; hidden: Section[];
+  // Business only
+  hideBranding: boolean; gradientBg: boolean;
+};
+
+export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
+
+const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
+
+/** Reads and cleans a saved design (anything unknown falls back to the default). */
+export function parseDesign(raw: string | null | undefined): PageDesign {
+  let j: Partial<PageDesign> = {};
+  try { j = raw ? (JSON.parse(raw) as Partial<PageDesign>) : {}; } catch { j = {}; }
+  const order = Array.isArray(j.order) ? j.order.filter((s): s is Section => SECTION_KEYS.includes(s as Section)) : [];
+  return {
+    theme: pick(j.theme, Object.keys(PAGE_THEMES) as PageTheme[], "knotfy"),
+    mode: j.mode === "dark" ? "dark" : "light",
+    font: pick(j.font, Object.keys(PAGE_FONTS) as PageFont[], "modern"),
+    button: pick(j.button, Object.keys(BUTTONS) as ButtonStyle[], "pill"),
+    cta: String(j.cta ?? "").slice(0, 28),
+    announcement: String(j.announcement ?? "").slice(0, 90),
+    cover: j.cover === "plain" ? "plain" : "photo",
+    stats: j.stats !== false,
+    order: [...new Set([...order, ...SECTION_KEYS])],
+    hidden: Array.isArray(j.hidden) ? j.hidden.filter((s): s is Section => SECTION_KEYS.includes(s as Section)) : [],
+    hideBranding: !!j.hideBranding, gradientBg: !!j.gradientBg,
+  };
+}
+
+/** Which customisation a seller can use now. Trial counts as Pro. */
+export function pageTier(u: BillingUser): "none" | "pro" | "business" {
+  const a = access(u);
+  if (!a.features) return "none";
+  return a.tier === "business" ? "business" : a.tier === "pro" ? "pro" : "none";
+}
+
+/** The design that actually shows: the saved one, limited to what the seller's plan allows today. */
+export function effectiveDesign(raw: string, u: BillingUser): PageDesign {
+  const tier = pageTier(u);
+  if (tier === "none") return DEFAULT_DESIGN;
+  const d = parseDesign(raw);
+  return tier === "business" ? d : { ...d, hideBranding: false, gradientBg: false };
+}
+
+/** CSS variables the seller page reads. */
+export function designVars(d: PageDesign): Record<string, string> {
+  const t = PAGE_THEMES[d.theme];
+  const dark = d.mode === "dark";
+  const radius = d.button === "pill" ? "999px" : d.button === "rounded" ? "18px" : "10px";
+  const card = d.button === "square" ? "14px" : "24px";
+  const hex = (c: string, a: number) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  return {
+    "--pg-bg": dark ? (d.gradientBg && "gradient" in t ? t.gradient : t.dark) : d.gradientBg ? `linear-gradient(180deg, ${t.tint} 0%, #ffffff 60%)` : t.tint,
+    "--pg-fade": dark ? t.dark : t.tint,
+    "--pg-card": dark ? "rgba(255,255,255,.06)" : "#ffffff",
+    "--pg-card-2": dark ? "rgba(255,255,255,.04)" : "#fafaf8",
+    "--pg-ink": dark ? "#ffffff" : "#111814",
+    "--pg-ink-2": dark ? "rgba(255,255,255,.8)" : "rgba(17,24,20,.78)",
+    "--pg-muted": dark ? "rgba(255,255,255,.56)" : "rgba(17,24,20,.55)",
+    "--pg-line": dark ? "rgba(255,255,255,.1)" : "rgba(17,24,20,.07)",
+    "--pg-accent": dark && t.accent.startsWith("#") ? hex(t.accent, 1) : t.accent,
+    "--pg-soft": dark ? hex(t.accent, 0.18) : hex(t.accent, 0.1),
+    "--pg-accent-ink": dark ? "#ffffff" : t.accent,
+    "--pg-btn": t.btn,
+    "--pg-btn-ink": t.btnInk,
+    "--pg-btn-shadow": t.btn.startsWith("#") ? `0 14px 34px -12px ${hex(t.btn, 0.75)}` : "0 14px 34px -14px rgba(0,0,0,.55)",
+    "--pg-radius": radius,
+    "--pg-card-radius": card,
+  };
+}

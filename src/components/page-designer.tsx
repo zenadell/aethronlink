@@ -1,0 +1,138 @@
+"use client";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { savePageDesign } from "@/app/dashboard/profile/design-actions";
+import { BUTTONS, PAGE_FONTS, PAGE_THEMES, SECTIONS, type PageDesign, type PageTheme, type Section } from "@/lib/page-design";
+import { StatusSheet } from "./status-sheet";
+
+const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]";
+const chip = (on: boolean) => `rounded-full px-3.5 py-1.5 text-[13px] transition ${on ? "bg-ink font-medium text-white" : "bg-black/[.05] text-ink-2 hover:bg-black/[.08]"}`;
+const FONT_SAMPLE: Record<keyof typeof PAGE_FONTS, React.CSSProperties> = {
+  modern: { fontWeight: 700 }, elegant: { fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 700 },
+  bold: { fontFamily: "Impact, 'Arial Narrow', sans-serif", textTransform: "uppercase", letterSpacing: ".02em" }, classic: { fontFamily: "Georgia, serif" },
+};
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="px-4 py-3.5">
+      <div className="flex items-baseline justify-between gap-2"><p className="text-[13px] font-medium text-ink">{label}</p>{hint && <span className="text-[11.5px] text-muted">{hint}</span>}</div>
+      <div className="mt-2.5">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Page design (Pro and Business): curated themes, light/dark, fonts, buttons, button text, an
+ * announcement, cover style and sections. Starter sees it locked with the way to upgrade.
+ */
+export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string }) {
+  const router = useRouter();
+  const [d, setD] = useState(initial);
+  const [saved, setSaved] = useState(JSON.stringify(initial));
+  const [busy, start] = useTransition();
+  const [sheet, setSheet] = useState<{ state: "working" | "success" | "error"; text?: string; upgrade?: boolean } | null>(null);
+  const locked = tier === "none";
+  const biz = tier === "business";
+  const dirty = JSON.stringify(d) !== saved;
+  const set = <K extends keyof PageDesign>(k: K, v: PageDesign[K]) => setD((x) => ({ ...x, [k]: v }));
+  const move = (s: Section, by: -1 | 1) => setD((x) => {
+    const o = [...x.order]; const i = o.indexOf(s); const j = i + by;
+    if (j < 0 || j >= o.length) return x;
+    [o[i], o[j]] = [o[j], o[i]];
+    return { ...x, order: o };
+  });
+  const save = () => { setSheet({ state: "working" }); start(async () => {
+    const r = await savePageDesign(linkId, d);
+    if (!r.ok) { setSheet({ state: "error", text: r.error, upgrade: r.upgrade }); return; }
+    setSaved(JSON.stringify(d)); setSheet({ state: "success" }); router.refresh();
+  }); };
+
+  return (
+    <section className="relative">
+      <div className="mb-2 flex items-baseline justify-between px-1">
+        <h2 className="text-[13px] font-medium text-muted">Page design</h2>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${locked ? "bg-black/[.06] text-ink-2" : "bg-brand-soft text-brand"}`}>{locked ? "🔒 Pro" : biz ? "Business" : "Pro"}</span>
+      </div>
+      <div className={`${group} divide-y divide-black/[.05] ${locked ? "pointer-events-none select-none opacity-55" : ""}`} aria-disabled={locked}>
+        <Row label="Colour theme" hint={PAGE_THEMES[d.theme].name}>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(PAGE_THEMES) as PageTheme[]).map((k) => (
+              <button key={k} type="button" onClick={() => set("theme", k)} aria-label={PAGE_THEMES[k].name} title={PAGE_THEMES[k].name}
+                className={`h-9 w-9 rounded-full transition ${d.theme === k ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-black/10 hover:scale-105"}`} style={{ background: PAGE_THEMES[k].btn }} />
+            ))}
+          </div>
+        </Row>
+        <Row label="Look">
+          <div className="flex flex-wrap gap-1.5">
+            {(["light", "dark"] as const).map((m) => <button key={m} type="button" onClick={() => set("mode", m)} className={chip(d.mode === m)}>{m === "light" ? "Light" : "Dark"}</button>)}
+          </div>
+        </Row>
+        <Row label="Font for your name">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(PAGE_FONTS) as (keyof typeof PAGE_FONTS)[]).map((f) => <button key={f} type="button" onClick={() => set("font", f)} className={chip(d.font === f)} style={FONT_SAMPLE[f]}>{PAGE_FONTS[f]}</button>)}
+          </div>
+        </Row>
+        <Row label="Buttons and cards">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]).map((b) => <button key={b} type="button" onClick={() => set("button", b)} className={`${chip(d.button === b)} ${b === "rounded" ? "!rounded-[10px]" : b === "square" ? "!rounded-[4px]" : ""}`}>{BUTTONS[b]}</button>)}
+          </div>
+        </Row>
+        <Row label="Button text" hint="Leave empty for “Chat on WhatsApp”">
+          <input value={d.cta} onChange={(e) => set("cta", e.target.value.slice(0, 28))} placeholder="Order on WhatsApp" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+        </Row>
+        <Row label="Announcement" hint="Shows at the top of your page">
+          <input value={d.announcement} onChange={(e) => set("announcement", e.target.value.slice(0, 90))} placeholder="🎄 Christmas sale: 20% off until Friday" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+        </Row>
+        <Row label="Top of the page">
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => set("cover", "photo")} className={chip(d.cover === "photo")}>Cover photo</button>
+            <button type="button" onClick={() => set("cover", "plain")} className={chip(d.cover === "plain")}>Logo only</button>
+            <button type="button" onClick={() => set("stats", !d.stats)} className={chip(d.stats)}>{d.stats ? "✓ " : ""}Show numbers</button>
+          </div>
+        </Row>
+        <Row label="Sections" hint="Order and show or hide">
+          <ul className="space-y-1.5">
+            {d.order.map((s, i) => {
+              const off = d.hidden.includes(s);
+              return (
+                <li key={s} className="flex items-center gap-2 rounded-xl bg-[#f6f6f3] px-3 py-2">
+                  <span className={`flex-1 text-[13.5px] ${off ? "text-muted line-through" : "text-ink"}`}>{SECTIONS[s]}</span>
+                  <button type="button" onClick={() => move(s, -1)} disabled={i === 0} aria-label={`Move ${SECTIONS[s]} up`} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:bg-black/[.06] disabled:opacity-30">↑</button>
+                  <button type="button" onClick={() => move(s, 1)} disabled={i === d.order.length - 1} aria-label={`Move ${SECTIONS[s]} down`} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:bg-black/[.06] disabled:opacity-30">↓</button>
+                  <button type="button" onClick={() => set("hidden", off ? d.hidden.filter((x) => x !== s) : [...d.hidden, s])} className="rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.08)]">{off ? "Show" : "Hide"}</button>
+                </li>
+              );
+            })}
+          </ul>
+        </Row>
+        <Row label="Business extras" hint={biz ? "" : "Business plan"}>
+          <div className={`flex flex-wrap gap-1.5 ${biz ? "" : "pointer-events-none opacity-50"}`}>
+            <button type="button" onClick={() => set("hideBranding", !d.hideBranding)} className={chip(d.hideBranding)}>{d.hideBranding ? "✓ " : ""}Remove Knotfy branding</button>
+            <button type="button" onClick={() => set("gradientBg", !d.gradientBg)} className={chip(d.gradientBg)}>{d.gradientBg ? "✓ " : ""}Gradient background</button>
+          </div>
+          {!biz && <p className="mt-2 text-[12px] text-muted">{locked ? "" : <><Link href="/dashboard/billing" className="font-medium text-brand">Upgrade to Business</Link> to remove the Knotfy branding and use a gradient background.</>}</p>}
+        </Row>
+      </div>
+
+      {locked ? (
+        <div className="absolute inset-x-3 top-14 rounded-[22px] bg-white/95 p-5 text-center shadow-[0_20px_50px_-20px_rgba(0,0,0,.35)] backdrop-blur">
+          <p className="text-[16px] font-semibold tracking-[-0.01em]">Make your page your own</p>
+          <p className="mx-auto mt-1 max-w-[320px] text-[13.5px] text-muted">11 colour themes in light or dark, your own fonts and buttons, an announcement bar and your sections in your order. With Pro.</p>
+          <Link href="/dashboard/billing" className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[14px] font-semibold text-white">Upgrade to Pro</Link>
+        </div>
+      ) : (
+        <div className={dirty || busy ? "sticky bottom-[76px] z-10 mt-3 lg:bottom-4" : "mt-3"}>
+          <div className="flex gap-2">
+            <button type="button" onClick={save} disabled={busy || !dirty} className="h-12 flex-1 rounded-full bg-ink text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.6)] transition hover:bg-black disabled:bg-transparent disabled:text-muted disabled:shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">{busy ? "Publishing…" : dirty ? "Publish design" : "Design published"}</button>
+            <a href={previewHref} target="_blank" className="grid h-12 place-items-center rounded-full bg-white px-5 text-[14px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)]">Preview ↗</a>
+          </div>
+        </div>
+      )}
+      <StatusSheet open={!!sheet} state={sheet?.state ?? "working"} onClose={() => setSheet(null)}
+        title={sheet?.state === "working" ? "Publishing your page…" : sheet?.state === "error" ? "There is a problem" : "We are live! 🎉"}
+        body={sheet?.state === "working" ? "Performing a little internet magic." : sheet?.state === "error" ? sheet.text : "Your new design is live. Buyers see it now."}
+        actions={sheet?.state === "error" ? (sheet.upgrade ? [{ label: "Close" }, { label: "Upgrade", href: "/dashboard/billing", primary: true }] : [{ label: "Close", primary: true }]) : [{ label: "Close" }, { label: "View live", href: previewHref, external: true, primary: true }]} />
+    </section>
+  );
+}

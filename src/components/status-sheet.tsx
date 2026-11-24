@@ -51,7 +51,7 @@ function Warning() {
   );
 }
 
-export function StatusSheet({ open, state, title, body, actions = [], onClose }: { open: boolean; state: SheetState; title: string; body?: React.ReactNode; actions?: SheetAction[]; onClose: () => void }) {
+export function StatusSheet({ open, state, title, body, actions = [], onClose, icon }: { open: boolean; state: SheetState; title: string; body?: React.ReactNode; actions?: SheetAction[]; onClose: () => void; icon?: React.ReactNode }) {
   const [shown, setShown] = useState(open);
   useEffect(() => { if (open) setShown(true); }, [open]);
   useEffect(() => {
@@ -78,9 +78,9 @@ export function StatusSheet({ open, state, title, body, actions = [], onClose }:
       <div onTransitionEnd={() => { if (!open) setShown(false); }}
         className={`relative w-full max-w-[420px] rounded-t-[34px] bg-white px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-3 text-center shadow-[0_-10px_40px_-12px_rgba(0,0,0,.25)] transition-transform duration-[420ms] ease-[cubic-bezier(.2,.9,.25,1)] sm:rounded-[34px] sm:pb-7 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,.35)] ${open ? "translate-y-0 sm:scale-100" : "translate-y-full sm:translate-y-6 sm:scale-95 sm:opacity-0"}`}>
         <div className="mx-auto mb-6 h-[5px] w-10 rounded-full bg-black/[.12] sm:hidden" />
-        <div key={state} className="flex justify-center">{state === "working" ? <Plane /> : state === "success" ? <Badge /> : <Warning />}</div>
+        {icon ? <div className="mx-auto max-w-[340px]">{icon}</div> : <div key={state} className="flex justify-center">{state === "working" ? <Plane /> : state === "success" ? <Badge /> : <Warning />}</div>}
         <p className="mt-5 text-[20px] font-semibold tracking-[-0.02em] text-ink">{title}</p>
-        {body && <div className="mx-auto mt-1.5 max-w-[300px] text-[14px] leading-relaxed text-muted">{body}</div>}
+        {body && <div className={`mx-auto mt-1.5 text-[14px] leading-relaxed text-muted ${icon ? "max-w-[340px]" : "max-w-[300px]"}`}>{body}</div>}
         {state === "working" ? (
           <div className="mt-6 flex justify-center"><span className="inline-flex h-11 items-center gap-2.5 rounded-full bg-ink px-5 text-[14px] font-semibold text-white">Please wait<span className="kn-spin h-4 w-4 rounded-full border-2 border-white/30 border-t-white" /></span></div>
         ) : (

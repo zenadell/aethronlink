@@ -14,7 +14,7 @@ type Item = { id: string; image: string };
  * picked or three for them to choose from, then changed by asking. 1 poster credit to make (one or
  * three), 1 per change. The paper-plane sheet shows while it works.
  */
-export function SignatureResult({ form, mode, creditsLeft, onCredits }: { form: FormData; mode: "one" | "three"; creditsLeft: number; onCredits: (n: number) => void }) {
+export function SignatureResult({ form, mode, creditsLeft, onCredits, onDone }: { form: FormData; mode: "one" | "three"; creditsLeft: number; onCredits: (n: number) => void; onDone?: (image: string) => void }) {
   const [items, setItems] = useState<Item[]>([]);
   const [sel, setSel] = useState(0);
   const [caption, setCaption] = useState("");
@@ -45,6 +45,9 @@ export function SignatureResult({ form, mode, creditsLeft, onCredits }: { form: 
     setItems((xs) => xs.map((x, i) => (i === sel ? { id: r.id, image: r.image } : x))); setAsk(""); setReply(r.reply ?? null); onCredits(r.creditsLeft); setSheet(null);
   }); };
   useEffect(() => { if (!started.current) { started.current = true; make(); } });
+  // Tell the Studio when the first poster is in (Starter sees the Pro offer after closing this sheet).
+  const told = useRef(false);
+  useEffect(() => { if (items[0] && sheet === null && !told.current) { told.current = true; onDone?.(items[0].image); } }, [items, sheet, onDone]);
 
   return (
     <div className="space-y-4">

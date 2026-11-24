@@ -9,6 +9,8 @@ import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
 import { Avatar } from "@/components/avatar";
+import { designVars, effectiveDesign, type Section } from "@/lib/page-design";
+import { pageFontClass } from "@/lib/page-fonts";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string }> };
 
@@ -33,8 +35,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-3 py-3">
-      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e9f9ef] text-[#05663a]">{icon}</span>
-      <span className="text-[14px] leading-snug text-ink-2">{children}</span>
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--pg-soft)] text-[var(--pg-accent-ink)]">{icon}</span>
+      <span className="text-[14px] leading-snug text-[var(--pg-ink-2)]">{children}</span>
     </li>
   );
 }
@@ -100,42 +102,116 @@ export default async function ProfilePage({ params, searchParams }: P) {
     { v: duration(link.user.createdAt), l: "on Knotfy" },
   ].filter(Boolean) as { v: string; l: string }[];
 
-  return (
-    <div className="min-h-dvh overflow-x-clip bg-[#f7f7f5] pb-36">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      {/* Knotfy bar: who made this page, and a way in for buyers who sell too */}
-      <div className="sticky top-0 z-30 px-3 pt-3">
-        <div className="mx-auto flex h-12 max-w-[480px] items-center justify-between rounded-full bg-white/80 pl-3.5 pr-1.5 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_10px_30px_-18px_rgba(17,24,20,.35)] backdrop-blur-xl">
-          <Link href={`/?src=profile&from=${link.slug}`} aria-label="Knotfy home" className="flex items-center gap-2">
-            <Logo size={22} />
-            <span className="hidden text-[12px] text-muted min-[380px]:inline">· WhatsApp pages</span>
-          </Link>
-          <Link href={join} className="flex h-9 items-center gap-1.5 rounded-full bg-[#06140c] px-4 text-[13px] font-semibold text-white transition hover:bg-black active:scale-[.97]">
-            Join Knotfy
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </Link>
+  // The seller's own look (Pro/Business); everyone else gets the default Knotfy look.
+  const d = effectiveDesign(link.design, link.user);
+  const card = "rounded-[var(--pg-card-radius)] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line)]";
+  const headStyle: React.CSSProperties = d.font === "modern" ? {} : { fontFamily: d.font === "bold" ? "var(--pg-head), Impact, sans-serif" : "var(--pg-head), Georgia, serif", fontWeight: d.font === "elegant" ? 700 : 400, letterSpacing: d.font === "bold" ? "0.01em" : "-0.01em", ...(d.font === "bold" ? { textTransform: "uppercase" } : {}) };
+  const blocks: Record<Section, React.ReactNode> = {
+    socials: socials.length > 0 && (
+      <section key="socials" className="mt-3 space-y-2">
+        {socials.map((x) => (
+          <a key={`${x.p}:${x.h}`} href={PLATFORMS[x.p].url(x.h)} target="_blank" rel="noopener nofollow" className={`flex items-center gap-3.5 px-3.5 py-3 transition active:scale-[.99] ${card}`}>
+            <span className="shrink-0 rounded-[12px] shadow-[0_0_0_1px_var(--pg-line)]"><SocialIcon p={x.p} size={38} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-medium text-[var(--pg-ink)]">{PLATFORMS[x.p].name}</span>
+              <span className="block truncate text-[13px] text-[var(--pg-muted)]">{PLATFORMS[x.p].show(x.h)}</span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pg-muted)]" aria-hidden><path d="M7 17 17 7M9 7h8v8" /></svg>
+          </a>
+        ))}
+      </section>
+    ),
+    gallery: photos.length > 0 && (
+      <section key="gallery" className="mt-5">
+        <h2 className="px-1 text-[13px] font-medium text-[var(--pg-muted)]">From {link.title}</h2>
+        <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {photos.map((id) => (
+            <div key={id} className="aspect-[4/5] w-[62%] shrink-0 snap-start overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04] sm:w-[46%]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/photo/${id}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </div>
+          ))}
         </div>
-      </div>
-      <main className="mx-auto max-w-[480px] px-4 pt-3">
-        {/* Header card */}
-        <section className="overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.06),0_20px_50px_-30px_rgba(17,24,20,.35)]">
-          <div className="relative h-40 overflow-hidden bg-[#eeeeea] sm:h-48">
-            {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt="" className="h-full w-full object-cover" />}
-            {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
+      </section>
+    ),
+    confirm: (
+      <section key="confirm" className={`mt-5 px-5 py-2 ${card}`}>
+        <h2 className="pt-3 text-[13px] font-medium text-[var(--pg-muted)]">What Knotfy can confirm</h2>
+        <ul className="divide-y divide-[var(--pg-line)]">
+          <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>Selling with Knotfy for <b className="font-medium text-[var(--pg-ink)]">{duration(link.user.createdAt)}</b></Fact>
+          <Fact icon={I("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")}>
+            Same WhatsApp number for <b className="font-medium text-[var(--pg-ink)]">{duration(link.phoneSince)}</b>
+            <span className="mt-0.5 block font-mono text-[12.5px] text-[var(--pg-muted)]">{maskPhone(phone)}</span>
+          </Fact>
+          {sales90 >= 3 && <Fact icon={I("M5 12.5l4.5 4.5L19 7.5")}><b className="font-medium text-[var(--pg-ink)]">{sales90.toLocaleString()} sales</b> recorded in the last 90 days<span className="block text-[12px] text-[var(--pg-muted)]">Logged by the seller</span></Fact>}
+        </ul>
+      </section>
+    ),
+    promises: policies.length > 0 && (
+      <section key="promises" className={`mt-3 p-5 ${card}`}>
+        <h2 className="text-[13px] font-medium text-[var(--pg-muted)]">The seller&apos;s promises</h2>
+        <dl className="mt-3 space-y-4">
+          {policies.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-[13px] font-medium text-[var(--pg-ink)]">{k}</dt>
+              <dd className="mt-0.5 whitespace-pre-line text-[14.5px] leading-relaxed text-[var(--pg-ink-2)]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ),
+    safety: (
+      <section key="safety" className="mt-3 rounded-[var(--pg-card-radius)] bg-[var(--pg-card-2)] p-5 text-[13.5px] leading-relaxed text-[var(--pg-ink-2)] shadow-[0_0_0_1px_var(--pg-line)]">
+        <p className="font-medium text-[var(--pg-ink)]">Buying safely</p>
+        <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>
+        <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-[var(--pg-muted)] underline underline-offset-4">Report a problem with this seller</Link>
+      </section>
+    ),
+  };
+
+  return (
+    <div className={`min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {/* Knotfy bar: who made this page, and a way in for buyers who sell too (Business can remove it) */}
+      {!d.hideBranding && (
+        <div className="sticky top-0 z-30 px-3 pt-3">
+          <div className="mx-auto flex h-12 max-w-[480px] items-center justify-between rounded-full bg-white/80 pl-3.5 pr-1.5 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_10px_30px_-18px_rgba(17,24,20,.35)] backdrop-blur-xl">
+            <Link href={`/?src=profile&from=${link.slug}`} aria-label="Knotfy home" className="flex items-center gap-2">
+              <Logo size={22} />
+              <span className="hidden text-[12px] text-muted min-[380px]:inline">· WhatsApp pages</span>
+            </Link>
+            <Link href={join} className="flex h-9 items-center gap-1.5 rounded-full bg-[#06140c] px-4 text-[13px] font-semibold text-white transition hover:bg-black active:scale-[.97]">
+              Join Knotfy
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </Link>
           </div>
-          <div className="px-5 pb-6 text-center">
-            <div className="relative z-10 mx-auto -mt-11 grid h-[92px] w-[92px] place-items-center rounded-full bg-white shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)]">
+        </div>
+      )}
+      <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"}`}>
+        {d.announcement && (
+          <p className="mb-3 rounded-[var(--pg-radius)] px-4 py-2.5 text-center text-[13.5px] font-semibold" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)" }}>{d.announcement}</p>
+        )}
+        {/* Header card */}
+        <section className={`overflow-hidden ${card} shadow-[0_0_0_1px_var(--pg-line),0_20px_50px_-30px_rgba(17,24,20,.35)]`}>
+          {d.cover === "photo" && (
+            <div className="relative h-40 overflow-hidden bg-[var(--pg-soft)] sm:h-48">
+              {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt="" className="h-full w-full object-cover" />}
+              {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
+            </div>
+          )}
+          <div className={`px-5 pb-6 text-center ${d.cover === "plain" ? "pt-7" : ""}`}>
+            <div className={`relative z-10 mx-auto grid h-[92px] w-[92px] place-items-center rounded-full bg-[var(--pg-card)] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)] ${d.cover === "photo" ? "-mt-11" : ""}`}>
               <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring />
             </div>
-            <h1 className="mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink">{link.title}</h1>
-            {(category || link.city) && <p className="mt-1 text-[13.5px] text-muted">{[category, link.city].filter(Boolean).join(" · ")}</p>}
-            {link.bio && <p className="mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{link.bio}</p>}
-            {stats.length > 0 && (
-              <div className={`mt-5 grid divide-x divide-black/[.06] rounded-[18px] bg-[#fafaf8] py-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,.04)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+            <h1 className="mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)]" style={headStyle}>{link.title}</h1>
+            {(category || link.city) && <p className="mt-1 text-[13.5px] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join(" · ")}</p>}
+            {link.bio && <p className="mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)]">{link.bio}</p>}
+            {d.stats && stats.length > 0 && (
+              <div className={`mt-5 grid divide-x divide-[var(--pg-line)] rounded-[18px] bg-[var(--pg-card-2)] py-3 shadow-[inset_0_0_0_1px_var(--pg-line)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {stats.map((x) => (
                   <div key={x.l} className="px-2">
-                    <p className="text-[17px] font-semibold tracking-[-0.02em] tabular text-ink">{x.v}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-tight text-muted">{x.l}</p>
+                    <p className="text-[17px] font-semibold tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-tight text-[var(--pg-muted)]">{x.l}</p>
                   </div>
                 ))}
               </div>
@@ -143,89 +219,31 @@ export default async function ProfilePage({ params, searchParams }: P) {
           </div>
         </section>
 
-        {/* Socials */}
-        {socials.length > 0 && (
-          <section className="mt-3 space-y-2">
-            {socials.map((x) => (
-              <a key={`${x.p}:${x.h}`} href={PLATFORMS[x.p].url(x.h)} target="_blank" rel="noopener nofollow" className="flex items-center gap-3.5 rounded-[18px] bg-white px-3.5 py-3 shadow-[0_0_0_1px_rgba(17,24,20,.06)] transition hover:shadow-[0_0_0_1px_rgba(17,24,20,.14)] active:scale-[.99]">
-                <SocialIcon p={x.p} size={38} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14.5px] font-medium text-ink">{PLATFORMS[x.p].name}</span>
-                  <span className="block truncate text-[13px] text-muted">{PLATFORMS[x.p].show(x.h)}</span>
-                </span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden><path d="M7 17 17 7M9 7h8v8" /></svg>
-              </a>
-            ))}
-          </section>
+        {d.order.filter((k) => !d.hidden.includes(k)).map((k) => blocks[k])}
+
+        {!d.hideBranding && (
+          <>
+            {/* Make your own */}
+            <section className="mt-8 overflow-hidden rounded-[28px] bg-[#06140c] p-6 text-center text-white">
+              <div className="mx-auto w-fit"><Mark size={44} /></div>
+              <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.03em]">Sell on WhatsApp too?</h2>
+              <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-relaxed text-white/70">Get a page like this, links that show which post brought each buyer, and an AI agent that does the busywork.</p>
+              <Link href={join} className="mx-auto mt-5 flex h-12 max-w-[280px] items-center justify-center gap-2 rounded-full bg-[#00c46a] text-[15px] font-semibold text-[#06140c] transition hover:bg-[#00b862] active:scale-[.98]">
+                Create your page
+              </Link>
+              <p className="mt-3 text-[12px] text-white/50">Takes 2 minutes · 7 days free · Cancel any time</p>
+            </section>
+            <Link href={`/?src=profile&from=${link.slug}`} className="mt-6 flex items-center justify-center gap-1.5 text-[12.5px] text-[var(--pg-muted)]">
+              Made with <span className="font-semibold text-[var(--pg-ink)]">knotfy</span>
+            </Link>
+          </>
         )}
-
-        {/* Gallery */}
-        {photos.length > 0 && (
-          <section className="mt-5">
-            <h2 className="px-1 text-[13px] font-medium text-muted">From {link.title}</h2>
-            <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-              {photos.map((id) => (
-                <div key={id} className="aspect-[4/5] w-[62%] shrink-0 snap-start overflow-hidden rounded-[20px] bg-black/[.04] sm:w-[46%]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/photo/${id}`} alt="" loading="lazy" className="h-full w-full object-cover" />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* What we can confirm */}
-        <section className="mt-5 rounded-[24px] bg-white px-5 py-2 shadow-[0_0_0_1px_rgba(17,24,20,.06)]">
-          <h2 className="pt-3 text-[13px] font-medium text-muted">What Knotfy can confirm</h2>
-          <ul className="divide-y divide-black/[.05]">
-            <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>Selling with Knotfy for <b className="font-medium text-ink">{duration(link.user.createdAt)}</b></Fact>
-            <Fact icon={I("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")}>
-              Same WhatsApp number for <b className="font-medium text-ink">{duration(link.phoneSince)}</b>
-              <span className="mt-0.5 block font-mono text-[12.5px] text-muted">{maskPhone(phone)}</span>
-            </Fact>
-            {sales90 >= 3 && <Fact icon={I("M5 12.5l4.5 4.5L19 7.5")}><b className="font-medium text-ink">{sales90.toLocaleString()} sales</b> recorded in the last 90 days<span className="block text-[12px] text-muted">Logged by the seller</span></Fact>}
-          </ul>
-        </section>
-
-        {policies.length > 0 && (
-          <section className="mt-3 rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(17,24,20,.06)]">
-            <h2 className="text-[13px] font-medium text-muted">The seller&apos;s promises</h2>
-            <dl className="mt-3 space-y-4">
-              {policies.map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-[13px] font-medium text-ink">{k}</dt>
-                  <dd className="mt-0.5 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-2">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-
-        <section className="mt-3 rounded-[24px] bg-black/[.03] p-5 text-[13.5px] leading-relaxed text-ink-2">
-          <p className="font-medium text-ink">Buying safely</p>
-          <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>
-          <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-muted underline underline-offset-4 hover:text-ink">Report a problem with this seller</Link>
-        </section>
-
-        {/* Make your own */}
-        <section className="mt-8 overflow-hidden rounded-[28px] bg-[#06140c] p-6 text-center text-white">
-          <div className="mx-auto w-fit"><Mark size={44} /></div>
-          <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.03em]">Sell on WhatsApp too?</h2>
-          <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-relaxed text-white/70">Get a page like this, links that show which post brought each buyer, and an AI agent that does the busywork.</p>
-          <Link href={join} className="mx-auto mt-5 flex h-12 max-w-[280px] items-center justify-center gap-2 rounded-full bg-[#00c46a] text-[15px] font-semibold text-[#06140c] transition hover:bg-[#00b862] active:scale-[.98]">
-            Create your page
-          </Link>
-          <p className="mt-3 text-[12px] text-white/50">Takes 2 minutes · 7 days free · Cancel any time</p>
-        </section>
-        <Link href={`/?src=profile&from=${link.slug}`} className="mt-6 flex items-center justify-center gap-1.5 text-[12.5px] text-muted hover:text-ink">
-          Made with <span className="font-semibold text-ink">knotfy</span>
-        </Link>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f7f7f5] via-[#f7f7f5]/95 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6">
-        <a href={chatHref} className="mx-auto flex h-[54px] max-w-[448px] items-center justify-center gap-2.5 rounded-full bg-[#00c46a] text-[16px] font-semibold text-[#06140c] shadow-[0_14px_34px_-12px_rgba(0,160,85,.85)] transition hover:bg-[#00b862] active:scale-[.98]">
+      <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6" style={{ background: "linear-gradient(to top, var(--pg-fade) 0%, color-mix(in srgb, var(--pg-fade) 95%, transparent) 55%, transparent 100%)" }}>
+        <a href={chatHref} className="mx-auto flex h-[54px] max-w-[448px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[16px] font-semibold transition active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
-          Chat on WhatsApp
+          {d.cta || "Chat on WhatsApp"}
         </a>
       </div>
     </div>

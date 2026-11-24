@@ -2,42 +2,63 @@ import "server-only";
 import * as z from "zod/v4";
 import { db } from "../db";
 import { askJSON } from "../ai";
-import { ACCENTS, isAccent, renderPost, type Accent, type Brand, type SignatureCopy, type SignatureLayout } from "../marketing/image";
+import { ACCENTS, isAccent, isPattern, isType, PATTERNS, PHOTO_LAYOUTS, renderPost, TYPES, type Accent, type Brand, type Pattern, type SignatureCopy, type SignatureLayout, type TypeStyle } from "../marketing/image";
 
 /**
- * Signature designs: the same elegant design Knotfy uses for its own posts, made for a seller with
- * their name, logo, product photo, price and link. Drawn by our renderer (no image AI), so it's
- * instant and pixel-exact. The AI only writes the words and picks a colour. 1 poster credit; each
- * change asked for afterwards is 1 more.
+ * Signature designs: Knotfy's own elegant design system, made for a seller with their name, logo,
+ * product photos, price and link. Drawn by our renderer (no image AI), so it's instant, pixel-exact
+ * and costs only the words (one small text-AI call). Layout × colour × type style × pattern gives
+ * hundreds of looks. 1 poster credit; each change asked for afterwards is 1 more.
  */
 
 export const SIGNATURES = [
-  { id: "sig-product", layout: "product", name: "Signature · Product" },
-  { id: "sig-statement", layout: "statement", name: "Signature · Bold" },
-  { id: "sig-stat", layout: "stat", name: "Signature · Big offer" },
-  { id: "sig-steps", layout: "steps", name: "Signature · How to order" },
+  { id: "sig-product", layout: "product", name: "Product card" },
+  { id: "sig-magazine", layout: "magazine", name: "Magazine cover" },
+  { id: "sig-arch", layout: "arch", name: "Arch" },
+  { id: "sig-badge", layout: "badge", name: "Price badge" },
+  { id: "sig-duo", layout: "duo", name: "Two photos" },
+  { id: "sig-statement", layout: "statement", name: "Bold words" },
+  { id: "sig-minimal", layout: "minimal", name: "Minimal" },
+  { id: "sig-stat", layout: "stat", name: "Big offer" },
+  { id: "sig-steps", layout: "steps", name: "How to order" },
+  { id: "sig-menu", layout: "menu", name: "Price list / menu" },
+  { id: "sig-event", layout: "event", name: "Event" },
 ] as const satisfies readonly { id: string; layout: SignatureLayout; name: string }[];
 export const signatureById = (id: string) => SIGNATURES.find((s) => s.id === id) ?? null;
-export const SIGNATURE_COST = 1;
+const SELLER_LAYOUTS = SIGNATURES.map((s) => s.layout) as [SignatureLayout, ...SignatureLayout[]];
 
-type Saved = { kind: "signature"; layout: SignatureLayout; copy: SignatureCopy; accent: Accent; photoId: string | null; linkId: string; link: string };
+type Saved = { kind: "signature"; layout: SignatureLayout; copy: SignatureCopy; accent: Accent; type: TypeStyle; pattern: Pattern; photoIds: string[]; linkId: string; link: string };
 
-const CopySchema = z.object({
-  kicker: z.string().describe("2-3 words above the headline, e.g. 'NEW ARRIVAL', 'THIS WEEK ONLY'"),
+const LAYOUT_GUIDE = `Layouts: product (photo in a big card + price tag), magazine (full-width photo fading into colour; fashion, beauty, lifestyle), arch (photo in an elegant arch; luxury, beauty, hair, fashion), badge (round photo + big price/offer badge; sales), duo (two photos; collections), statement (big words + price), minimal (centred, quiet, premium), stat (one huge TRUE offer), steps (3 steps to order), menu (price list: up to 6 'Item | ₦price' lines; food, services, multiple products), event (date badge + title + details; events, launches, pop-ups).`;
+const STYLE_GUIDE = `Colours (accent): solid emerald, gold (luxury, jewellery, hair), rose (beauty, valentine), royal (gadgets), sunset (food), violet; gradients ocean (blue: gadgets, tech, laundry, clean), jade (green: fresh, health, plants), sunrise (purple→orange: beauty, fashion, events), aurora (teal: wellness, home), plum (purple + gold: luxury, nightlife).
+Type styles: modern (clean sans), elegant (fashion serif: luxury, beauty, fashion), bold (tall condensed capitals: sales, sneakers, gadgets, urgency), classic (soft display serif: food, home, events), playful (script accent: cakes, kids, gifts, fun).
+Patterns (subtle background): none, dots, grid (tech, services), diagonal (sales, energy), rings (premium, events).`;
+
+const Copy = z.object({
+  kicker: z.string().describe("2-3 words above the headline, e.g. 'NEW ARRIVAL', 'This week only' (for the event layout: e.g. 'You're invited')"),
   headline: z.string().describe("The big words, max 7 words, punchy, no emojis"),
-  sub: z.string().describe("One supporting line, max 16 words (delivery, quality, what makes it special) using only facts the seller gave"),
-  cta: z.string().describe("Button, max 3 words, e.g. 'Order now', 'Chat to buy', 'DM to order'"),
-  points: z.array(z.string()).describe("For the 'steps' layout: 3 short steps to order (max 6 words each). Else []"),
-  stat: z.string().describe("For the 'stat' layout: a short TRUE offer like '30% OFF' (only if the old price makes it true), 'NEW', '2 FOR 1' (only if the seller said so), or the price. Else ''"),
-  accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).describe("Colour that suits the product. Solid: emerald, gold (luxury, jewellery, hair), rose (beauty, valentine), royal (gadgets), sunset (food), violet. Gradients: ocean (blue: gadgets, tech, clean, laundry), jade (green: fresh, health, plants), sunrise (purple to orange: beauty, fashion, events), aurora (teal: wellness, home), plum (purple with gold: luxury, nightlife)"),
+  sub: z.string().describe("One supporting line, max 16 words, using only facts the seller gave"),
+  cta: z.string().describe("Button, max 3 words, e.g. 'Order now', 'Chat to buy', 'DM to order', 'Book a seat'"),
+  points: z.array(z.string()).describe("steps: 3 short steps to order. menu: up to 6 'Item | price' lines ONLY with prices the seller gave (else just items). event: up to 3 details (venue, time...). Else []"),
+  stat: z.string().describe("stat/badge: a short TRUE offer like '25% OFF' (only if the old price makes it true), 'NEW', '2 FOR 1' (only if said). event: the date if given. Else ''"),
+  accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]),
+  type: z.enum(Object.keys(TYPES) as [TypeStyle, ...TypeStyle[]]),
+  pattern: z.enum(PATTERNS),
 });
-const EditSchema = CopySchema.extend({
-  layout: z.enum(["product", "statement", "stat", "steps"]).describe("Keep the current layout unless they asked for a different look"),
+const Edit = Copy.extend({
+  layout: z.enum(SELLER_LAYOUTS).describe("Keep the current layout unless they asked for a different look"),
   reply: z.string().describe("One short friendly line saying what you changed"),
 });
+const Set3 = z.object({
+  options: z.array(Copy.extend({ layout: z.enum(SELLER_LAYOUTS) })).describe("Exactly 3 posters that look clearly different: different layouts, colours and type styles"),
+  caption: z.string().describe("A ready-to-post caption for WhatsApp Status / Instagram: 2-4 short lines, 0-3 emojis, ends with the link"),
+});
 
-const RULES = (lang: string) => `You write the words for a small Nigerian business's promo poster. Short, confident, premium. ${lang === "pidgin" ? "Write in light, natural Nigerian Pidgin." : "Plain English."}
-Never invent prices, discounts, stock levels, delivery promises or facts the seller didn't give. No emojis on the poster.`;
+const RULES = (lang: string) => `You are a senior graphic designer making a promo poster for a small Nigerian business. Short, confident, premium words. ${lang === "pidgin" ? "Write in light, natural Nigerian Pidgin." : "Plain English."}
+Never invent prices, discounts, stock levels, delivery promises, dates or facts the seller didn't give. No emojis on the poster.
+${LAYOUT_GUIDE}
+${STYLE_GUIDE}
+Choose colour, type style and pattern that suit the product and mood; premium and tasteful beats loud.`;
 
 /** The seller's brand for the design: business name, logo and the tracked link it should show. */
 export async function sellerBrand(userId: string, linkId: string | undefined, url: string): Promise<{ brand: Brand; linkId: string } | null> {
@@ -48,10 +69,10 @@ export async function sellerBrand(userId: string, linkId: string | undefined, ur
   return { linkId: l.id, brand: { name: (u.businessName || l.title || u.name).slice(0, 32), logo: logo?.data ? `data:image/jpeg;base64,${Buffer.from(logo.data).toString("base64")}` : null, link: url } };
 }
 
-async function photo(userId: string, photoId: string | null) {
-  if (!photoId) return null;
-  const p = await db.linkPhoto.findFirst({ where: { id: photoId, link: { userId } }, select: { data: true } });
-  return p?.data ? `data:image/jpeg;base64,${Buffer.from(p.data).toString("base64")}` : null;
+async function photosFor(userId: string, ids: string[]) {
+  if (!ids.length) return [];
+  const rows = await db.linkPhoto.findMany({ where: { id: { in: ids.slice(0, 2) }, link: { userId } }, select: { id: true, data: true } });
+  return ids.slice(0, 2).flatMap((id) => { const r = rows.find((x) => x.id === id); return r?.data ? [`data:image/jpeg;base64,${Buffer.from(r.data).toString("base64")}`] : []; });
 }
 
 async function store(userId: string, png: Response, saved: Saved, genId?: string) {
@@ -66,94 +87,108 @@ async function store(userId: string, png: Response, saved: Saved, genId?: string
   return { id, image: `/api/poster-ai/${img.id}` };
 }
 
-/** A new Signature poster for the seller. */
-export async function makeSignature(p: { userId: string; signatureId: string; linkId?: string; url: string; brief: string; price: string; oldPrice: string; lang: "english" | "pidgin"; photoId: string | null }) {
+type Input = { userId: string; linkId?: string; url: string; brief: string; price: string; oldPrice: string; lang: "english" | "pidgin"; photoIds: string[] };
+const facts = (p: Input, brand: string) => `Business: ${brand}
+What the post is about: ${p.brief}
+Price: ${p.price || "not given"}${p.oldPrice ? `\nOld price (it's a discount): ${p.oldPrice}` : ""}
+Product photos: ${p.photoIds.length}${p.photoIds.length ? "" : " (do NOT use photo layouts)"}`;
+const toCopy = (o: z.infer<typeof Copy>, prices: { price?: string; oldPrice?: string }, layout: SignatureLayout): SignatureCopy => ({
+  kicker: o.kicker, headline: o.headline, sub: o.sub, cta: o.cta, points: o.points, price: prices.price, oldPrice: prices.oldPrice,
+  stat: layout === "stat" || layout === "badge" || layout === "event" ? o.stat : "",
+});
+const safeLayout = (l: SignatureLayout, photos: number): SignatureLayout => (PHOTO_LAYOUTS.includes(l) && !photos ? "statement" : l);
+
+async function draw(p: { userId: string; saved: Saved; brand: Brand; genId?: string }) {
+  const photos = await photosFor(p.userId, p.saved.photoIds);
+  const png = await renderPost({ layout: p.saved.layout, copy: p.saved.copy, brand: p.brand, accent: p.saved.accent, type: p.saved.type, pattern: p.saved.pattern, photos });
+  return store(p.userId, png, p.saved, p.genId);
+}
+
+/** A new poster in the Signature layout the seller picked. */
+export async function makeSignature(p: Input & { signatureId: string }) {
   const sig = signatureById(p.signatureId);
   if (!sig) return { ok: false as const, error: "That design isn't available." };
   const b = await sellerBrand(p.userId, p.linkId, p.url);
   if (!b) return { ok: false as const, error: "Create a link first." };
-  const c = await askJSON(CopySchema, RULES(p.lang), `Business: ${b.brand.name}
-Layout: ${sig.layout}${sig.layout === "product" ? " (a big product photo with the price on a tag)" : ""}
-What the post is about: ${p.brief}
-Price: ${p.price || "not given"}${p.oldPrice ? `\nOld price (it's a discount): ${p.oldPrice}` : ""}`, { effort: "low", maxTokens: 1200, name: "signature_copy" });
-  if (!c) return { ok: false as const, error: "The AI couldn't write this one. Nothing was charged; try again." };
-  const copy: SignatureCopy = { kicker: c.kicker, headline: c.headline, sub: c.sub, cta: c.cta, points: c.points, stat: c.stat, price: p.price, oldPrice: p.oldPrice };
-  const saved: Saved = { kind: "signature", layout: sig.layout, copy, accent: c.accent, photoId: p.photoId, linkId: b.linkId, link: p.url };
-  const png = await renderPost({ layout: sig.layout, copy, brand: b.brand, accent: c.accent, screenshot: await photo(p.userId, p.photoId) });
-  return { ok: true as const, ...(await store(p.userId, png, saved)) };
+  const o = await askJSON(Copy, RULES(p.lang), `${facts(p, b.brand.name)}\nLayout (chosen by the seller): ${sig.layout}`, { effort: "low", maxTokens: 1400, name: "signature_copy" });
+  if (!o) return { ok: false as const, error: "The AI couldn't write this one. Nothing was charged; try again." };
+  const layout = safeLayout(sig.layout, p.photoIds.length);
+  const saved: Saved = { kind: "signature", layout, copy: toCopy(o, p, layout), accent: o.accent, type: o.type, pattern: o.pattern, photoIds: p.photoIds.slice(0, 2), linkId: b.linkId, link: p.url };
+  return { ok: true as const, ...(await draw({ userId: p.userId, saved, brand: b.brand })) };
 }
 
-/** A change to a Signature poster, by asking ("make it gold", "say free delivery in Lagos", "bigger price"). */
-export async function editSignature(p: { userId: string; id: string; request: string; photoId?: string | null }) {
+/** "Design 3 posters": three clearly different Signature posters in one AI call. */
+export async function makeSignatureSet(p: Input) {
+  const b = await sellerBrand(p.userId, p.linkId, p.url);
+  if (!b) return { ok: false as const, error: "Create a link first." };
+  const out = await askJSON(Set3, RULES(p.lang), `${facts(p, b.brand.name)}\nLink for the caption: ${p.url}${p.photoIds.length ? "\nMake at least one of the 3 a photo layout." : ""}`, { effort: "low", maxTokens: 3000, name: "signature_set" });
+  if (!out?.options.length) return { ok: false as const, error: "The AI couldn't write these. Nothing was charged; try again." };
+  const accents = Object.keys(ACCENTS) as Accent[];
+  const used = { layout: new Set<string>(), accent: new Set<string>() };
+  const items: { id: string; image: string }[] = [];
+  for (const o of out.options.slice(0, 3)) {
+    // Keep the three clearly different, even if the AI repeated itself.
+    let layout = safeLayout(o.layout, p.photoIds.length);
+    if (used.layout.has(layout)) layout = (["statement", "minimal", "stat", "steps", ...(p.photoIds.length ? PHOTO_LAYOUTS : [])] as SignatureLayout[]).find((l) => !used.layout.has(l)) ?? layout;
+    const accent: Accent = isAccent(o.accent) && !used.accent.has(o.accent) ? o.accent : accents.find((a) => !used.accent.has(a))!;
+    used.layout.add(layout); used.accent.add(accent);
+    const saved: Saved = { kind: "signature", layout, copy: toCopy(o, p, layout), accent, type: isType(o.type) ? o.type : "modern", pattern: isPattern(o.pattern) ? o.pattern : "none", photoIds: p.photoIds.slice(0, 2), linkId: b.linkId, link: p.url };
+    if (layout === "stat" && !saved.copy.stat) saved.copy.stat = p.price || "NEW";
+    items.push(await draw({ userId: p.userId, saved, brand: b.brand }));
+  }
+  return { ok: true as const, items, caption: out.caption.includes(p.url) ? out.caption : `${out.caption.trim()}\n\n👉 ${p.url}` };
+}
+
+/** A change, by asking ("make it gold", "more elegant", "use the magazine look", "say free delivery"). */
+export async function editSignature(p: { userId: string; id: string; request: string }) {
   const g = await db.posterAiGeneration.findFirst({ where: { id: p.id, userId: p.userId }, select: { record: true } });
   if (!g) return { ok: false as const, error: "That poster wasn't found." };
-  const s = JSON.parse(g.record) as Saved;
-  const e = await askJSON(EditSchema, `${RULES("english")}\nYou change an existing poster as the seller asks. Keep everything they didn't ask to change. Layouts: product (big photo + price tag), statement (big words), stat (one huge offer), steps (3 steps to order). If they ask for something you can't do (e.g. a different font), do the closest thing and say so.`,
-    `Current poster:\n${JSON.stringify({ layout: s.layout, accent: s.accent, ...s.copy })}\n\nThe seller asks: ${p.request}`, { effort: "low", maxTokens: 1200, name: "signature_edit" });
+  const raw = JSON.parse(g.record) as Saved & { photoId?: string | null };
+  const s: Saved = { ...raw, type: isType(raw.type) ? raw.type : "modern", pattern: isPattern(raw.pattern) ? raw.pattern : "none", photoIds: raw.photoIds ?? (raw.photoId ? [raw.photoId] : []) };
+  const e = await askJSON(Edit, `${RULES("english")}\nYou change an existing poster as the seller asks. Keep everything they didn't ask to change (words, layout, colour, type style, pattern). If they ask for something you can't do, do the closest thing and say so.`,
+    `Current poster:\n${JSON.stringify({ layout: s.layout, accent: s.accent, type: s.type, pattern: s.pattern, ...s.copy })}\nProduct photos available: ${s.photoIds.length}\n\nThe seller asks: ${p.request}`, { effort: "low", maxTokens: 1400, name: "signature_edit" });
   if (!e) return { ok: false as const, error: "The AI couldn't make that change. Nothing was charged; try saying it another way." };
   const b = await sellerBrand(p.userId, s.linkId, s.link);
   if (!b) return { ok: false as const, error: "That poster's link is gone." };
-  const copy: SignatureCopy = { kicker: e.kicker, headline: e.headline, sub: e.sub, cta: e.cta, points: e.points, stat: e.stat, price: s.copy.price, oldPrice: s.copy.oldPrice };
-  const photoId = p.photoId === undefined ? s.photoId : p.photoId;
-  const saved: Saved = { ...s, layout: e.layout, copy, accent: isAccent(e.accent) ? e.accent : s.accent, photoId };
-  const png = await renderPost({ layout: saved.layout, copy, brand: b.brand, accent: saved.accent, screenshot: await photo(p.userId, photoId) });
-  return { ok: true as const, reply: e.reply, ...(await store(p.userId, png, saved, p.id)) };
+  // "Use my second photo": bring the seller's next photo to the front.
+  let photoIds = s.photoIds;
+  if (/second|other|another|next|2nd|different/i.test(p.request) && /photo|picture|pic|image/i.test(p.request)) {
+    const all = await db.linkPhoto.findMany({ where: { linkId: s.linkId, kind: { in: ["photo", "chat"] } }, select: { id: true }, orderBy: { position: "asc" } });
+    const ids = all.map((x) => x.id);
+    const next = ids.find((id) => !s.photoIds.includes(id)) ?? ids.find((id) => id !== s.photoIds[0]);
+    if (next) photoIds = [next, ...s.photoIds.filter((x) => x !== next)].slice(0, 2);
+  }
+  const layout = safeLayout(e.layout, photoIds.length);
+  const saved: Saved = { ...s, layout, copy: toCopy(e, s.copy, layout), accent: isAccent(e.accent) ? e.accent : s.accent, type: isType(e.type) ? e.type : s.type, pattern: isPattern(e.pattern) ? e.pattern : s.pattern, photoIds };
+  return { ok: true as const, reply: e.reply, ...(await draw({ userId: p.userId, saved, brand: b.brand, genId: p.id })) };
 }
 
-/** A sample of each Signature design with the seller's own name, logo and first photo, for the picker. */
+/** A sample of each Signature layout with the seller's own name, logo and photos, for the picker. */
+const SAMPLES: Record<string, { copy: SignatureCopy; accent: Accent; type: TypeStyle; pattern: Pattern }> = {
+  product: { accent: "emerald", type: "modern", pattern: "none", copy: { kicker: "New arrival", headline: "Fresh stock just landed", sub: "Limited pieces. Chat us on WhatsApp to order yours.", cta: "Order now", points: [], stat: "", price: "₦25,000" } },
+  magazine: { accent: "rose", type: "elegant", pattern: "none", copy: { kicker: "The new collection", headline: "Made to be noticed", sub: "Order on WhatsApp, delivered to your door.", cta: "Shop now", points: [], stat: "", price: "₦25,000" } },
+  arch: { accent: "gold", type: "elegant", pattern: "rings", copy: { kicker: "Signature piece", headline: "Quiet luxury", sub: "", cta: "Order now", points: [], stat: "", price: "₦25,000" } },
+  badge: { accent: "sunrise", type: "bold", pattern: "diagonal", copy: { kicker: "Weekend sale", headline: "Grab yours before it's gone", sub: "", cta: "Shop now", points: [], stat: "20% OFF", price: "₦25,000", oldPrice: "₦32,000" } },
+  duo: { accent: "plum", type: "modern", pattern: "none", copy: { kicker: "Pick your colour", headline: "Two looks, one favourite", sub: "", cta: "Chat to buy", points: [], stat: "", price: "₦25,000" } },
+  statement: { accent: "ocean", type: "modern", pattern: "grid", copy: { kicker: "This week only", headline: "Your best look starts here", sub: "Quality you can feel, delivered to your door.", cta: "Chat to buy", points: [], stat: "", price: "₦25,000", oldPrice: "₦32,000" } },
+  minimal: { accent: "jade", type: "classic", pattern: "dots", copy: { kicker: "Now available", headline: "Simply made, made to last", sub: "Order on WhatsApp in one tap.", cta: "Order now", points: [], stat: "", price: "₦25,000" } },
+  stat: { accent: "rose", type: "bold", pattern: "diagonal", copy: { kicker: "Weekend sale", headline: "On everything in store", sub: "While stock lasts. Tap the link to order.", cta: "Shop now", points: [], stat: "20% OFF" } },
+  steps: { accent: "royal", type: "modern", pattern: "grid", copy: { kicker: "How to order", headline: "Ordering is easy", sub: "", cta: "Order now", points: ["Pick your favourite", "Send us a DM", "We deliver to you"], stat: "" } },
+  menu: { accent: "sunset", type: "classic", pattern: "none", copy: { kicker: "Today's menu", headline: "Fresh from our kitchen", sub: "Order before 2pm for same-day delivery.", cta: "Order now", points: ["Jollof rice | ₦3,500", "Fried rice | ₦3,500", "Small chops | ₦5,000", "Chapman | ₦1,500"], stat: "" } },
+  event: { accent: "aurora", type: "elegant", pattern: "rings", copy: { kicker: "You're invited", headline: "Pop-up sale this Saturday", sub: "", cta: "Save the date", points: ["Lekki Phase 1, Lagos", "11am to 6pm"], stat: "Sat 14 Dec" } },
+};
+
 export async function signaturePreview(userId: string, signatureId: string, colour?: string | null) {
   const sig = signatureById(signatureId);
   if (!sig) return null;
   const host = (process.env.NEXT_PUBLIC_APP_URL || "https://knotfy.com").replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const u = await db.user.findUnique({ where: { id: userId }, select: { links: { select: { slug: true, photos: { where: { kind: "photo" }, select: { id: true }, orderBy: { position: "asc" }, take: 1 } }, orderBy: { createdAt: "asc" }, take: 1 } } });
+  const u = await db.user.findUnique({ where: { id: userId }, select: { links: { select: { slug: true, photos: { where: { kind: "photo" }, select: { id: true }, orderBy: { position: "asc" }, take: 2 } }, orderBy: { createdAt: "asc" }, take: 1 } } });
   const l = u?.links[0];
   const b = await sellerBrand(userId, undefined, l ? `${host}/${l.slug}` : host);
   if (!b) return null;
-  const sample: Record<SignatureLayout, SignatureCopy> = {
-    product: { kicker: "New arrival", headline: "Fresh stock just landed", sub: "Limited pieces. Chat us on WhatsApp to order yours.", cta: "Order now", points: [], stat: "", price: "₦25,000" },
-    statement: { kicker: "This week only", headline: "Your best look starts here", sub: "Quality you can feel, delivered to your door.", cta: "Chat to buy", points: [], stat: "", price: "₦25,000", oldPrice: "₦32,000" },
-    stat: { kicker: "Weekend sale", headline: "On everything in store", sub: "While stock lasts. Tap the link to order.", cta: "Shop now", points: [], stat: "20% OFF" },
-    steps: { kicker: "How to order", headline: "Ordering is easy", sub: "", cta: "Order now", points: ["Pick your favourite", "Send us a DM", "We deliver to you"], stat: "" },
-    phone: { kicker: "", headline: "", sub: "", cta: "", points: [], stat: "" },
-  };
-  const accent: Accent = isAccent(colour) ? colour : sig.layout === "product" ? "emerald" : sig.layout === "statement" ? "gold" : sig.layout === "stat" ? "rose" : "royal";
-  return renderPost({ layout: sig.layout, copy: sample[sig.layout], brand: b.brand, accent, screenshot: await photo(userId, l?.photos[0]?.id ?? null), headers: { "Cache-Control": "private, max-age=3600" } });
-}
-
-/* ── "Design 3 posters": three Signature posters in different layouts and colours, one AI call, 1 credit ── */
-
-const SetSchema = z.object({
-  options: z.array(CopySchema.extend({ layout: z.enum(["product", "statement", "stat", "steps"]) })).describe("Exactly 3 posters, each a different layout AND a different accent colour"),
-  caption: z.string().describe("A ready-to-post caption for WhatsApp Status / Instagram: 2-4 short lines, 0-3 emojis, ends with the link"),
-});
-
-export async function makeSignatureSet(p: { userId: string; linkId?: string; url: string; brief: string; price: string; oldPrice: string; lang: "english" | "pidgin"; photoId: string | null }) {
-  const b = await sellerBrand(p.userId, p.linkId, p.url);
-  if (!b) return { ok: false as const, error: "Create a link first." };
-  const hasPhoto = !!p.photoId;
-  const out = await askJSON(SetSchema, RULES(p.lang), `Business: ${b.brand.name}
-What the post is about: ${p.brief}
-Price: ${p.price || "not given"}${p.oldPrice ? `\nOld price (it's a discount): ${p.oldPrice}` : ""}
-Has a product photo: ${hasPhoto ? "yes" : "no"}
-Link for the caption: ${p.url}
-Layouts: product (big product photo with the price tag; ${hasPhoto ? "use it as one of the 3" : "do NOT use, there's no photo"}), statement (big words + price), stat (one huge TRUE offer, only if there's a real one), steps (3 steps to order).`, { effort: "low", maxTokens: 2500, name: "signature_set" });
-  if (!out) return { ok: false as const, error: "The AI couldn't write these. Nothing was charged; try again." };
-  // Three different layouts; fill in if the AI repeated one.
-  const order: SignatureLayout[] = hasPhoto ? ["product", "statement", "steps", "stat"] : ["statement", "steps", "stat"];
-  const used = new Set<string>();
-  const picks = out.options.filter((o) => (hasPhoto || o.layout !== "product") && !used.has(o.layout) && used.add(o.layout)).slice(0, 3);
-  for (const l of order) { if (picks.length >= 3 || !out.options[0]) break; if (!used.has(l)) { used.add(l); picks.push({ ...out.options[0], layout: l as "product" }); } }
-  const accents = Object.keys(ACCENTS) as Accent[];
-  const shot = await photo(p.userId, p.photoId);
-  const items: { id: string; image: string }[] = [];
-  const seen = new Set<Accent>();
-  for (const o of picks) {
-    const accent: Accent = isAccent(o.accent) && !seen.has(o.accent) ? o.accent : accents.find((a) => !seen.has(a))!;
-    seen.add(accent);
-    const copy: SignatureCopy = { kicker: o.kicker, headline: o.headline, sub: o.sub, cta: o.cta, points: o.points, stat: o.layout === "stat" ? o.stat : "", price: p.price, oldPrice: p.oldPrice };
-    if (o.layout === "stat" && !copy.stat) { copy.stat = p.price || "NEW"; }
-    const saved: Saved = { kind: "signature", layout: o.layout, copy, accent, photoId: p.photoId, linkId: b.linkId, link: p.url };
-    items.push(await store(p.userId, await renderPost({ layout: o.layout, copy, brand: b.brand, accent, screenshot: o.layout === "product" ? shot : null }), saved));
-  }
-  return { ok: true as const, items, caption: out.caption.includes(p.url) ? out.caption : `${out.caption.trim()}\n\n👉 ${p.url}` };
+  const sample = SAMPLES[sig.layout];
+  return renderPost({
+    layout: sig.layout, copy: sample.copy, brand: b.brand, accent: isAccent(colour) ? colour : sample.accent, type: sample.type, pattern: sample.pattern,
+    photos: await photosFor(userId, (l?.photos ?? []).map((x) => x.id)), headers: { "Cache-Control": "private, max-age=3600" },
+  });
 }

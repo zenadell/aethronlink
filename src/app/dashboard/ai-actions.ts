@@ -241,6 +241,8 @@ export async function aiPosterPremium(input: { templateId: string; linkId: strin
   if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
   const { premiumCreate, premiumOn, PREMIUM_COST } = await import("@/lib/posters/premium");
   if (!premiumOn()) return { ok: false, error: "AI redesign isn't switched on yet." };
+  const { hasProPosters } = await import("@/lib/plans");
+  if (!hasProPosters(user) && user.role !== "admin") return { ok: false, error: "The AI redesign is part of Pro. Upgrade to remake any library design for your business.", upgrade: true };
   const bal = await creditBalance(user);
   if (bal.left < PREMIUM_COST) return { ok: false, error: `An AI redesign uses ${PREMIUM_COST} poster credits and you have ${bal.left}. Get a pack to continue.`, upgrade: true };
   const link = await db.link.findFirst({ where: { id: String(input.linkId), userId: user.id }, select: { id: true } });
@@ -311,7 +313,7 @@ export async function aiSignatureMake(fd: FormData): Promise<SigResult> {
   const r = await makeSignature({
     userId: user.id, signatureId: String(fd.get("signature") ?? ""), linkId: s.link.id, url: s.url, brief,
     price: formatPrice(String(fd.get("price") ?? ""), s.b.currency), oldPrice: formatPrice(String(fd.get("oldPrice") ?? ""), s.b.currency),
-    lang: fd.get("lang") === "pidgin" ? "pidgin" : "english", photoId: s.photos[0] ?? null,
+    lang: fd.get("lang") === "pidgin" ? "pidgin" : "english", photoIds: s.photos.slice(0, 2),
   });
   if (!r.ok) return r;
   await spendCredit(user, { note: `signature: ${brief}` });
@@ -346,7 +348,7 @@ export async function aiSignatureThree(fd: FormData): Promise<{ ok: true; items:
   const r = await makeSignatureSet({
     userId: user.id, linkId: s.link.id, url: s.url, brief,
     price: formatPrice(String(fd.get("price") ?? ""), s.b.currency), oldPrice: formatPrice(String(fd.get("oldPrice") ?? ""), s.b.currency),
-    lang: fd.get("lang") === "pidgin" ? "pidgin" : "english", photoId: s.photos[0] ?? null,
+    lang: fd.get("lang") === "pidgin" ? "pidgin" : "english", photoIds: s.photos.slice(0, 2),
   });
   if (!r.ok) return r;
   await spendCredit(user, { note: `design 3: ${brief}` });

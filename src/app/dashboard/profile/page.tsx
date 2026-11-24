@@ -5,6 +5,8 @@ import { readSocials } from "@/lib/socials";
 import { categoryName } from "@/lib/categories";
 import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
+import { PageDesigner } from "@/components/page-designer";
+import { pageTier, parseDesign } from "@/lib/page-design";
 
 export const metadata = { title: "Profile · Knotfy" };
 
@@ -48,6 +50,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <PhotoStrip linkId={link.id} photos={photos} />
         <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} />
         <DetailsForm key={`d-${link.id}`} link={link} />
+        <PageDesigner key={`pd-${link.id}`} linkId={link.id} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />
       </div>
 
       <aside className="hidden xl:block">

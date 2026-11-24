@@ -12,6 +12,7 @@ import { PremiumRedesign } from "./premium-redesign";
 import { LibraryPicker } from "./library-picker";
 import { SignatureResult } from "./signature-result";
 import { StatusSheet } from "../status-sheet";
+import { ProUpsell } from "./pro-upsell";
 import type { LibraryItem } from "@/lib/posters/library";
 
 type Ch = { value: string; label: string; key: string; url: string };
@@ -20,7 +21,7 @@ type Design = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>[
 const CHIPS = ["Make the background red", "Move the price to the top", "Use my second photo", "Remove the badge"];
 const LETTERING_CHIP = "Match the original lettering";
 
-export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean; comingSoon: boolean; sellerView: boolean; premium: boolean };
+export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean; comingSoon: boolean; sellerView: boolean; premium: boolean; pro: boolean };
 const naira = (kobo: number) => "₦" + (kobo / 100).toLocaleString("en");
 
 /** Shown when the seller is out of poster credits: packs never expire, and are used after the monthly allowance. */
@@ -91,6 +92,13 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
   const [chosen, setChosen] = useState<LibraryItem | null>(null);
   const [premium, setPremium] = useState<{ id: string; run: number } | null>(null);
   const [signature, setSignature] = useState<{ form: FormData; run: number; mode: "one" | "three" } | null>(null);
+  // Starter: show what Pro's AI redesign makes, once per visit after their first poster, or when they tap a Pro design.
+  const [upsell, setUpsell] = useState<{ mine: string | null } | null>(null);
+  const offerPro = (mine: string | null) => {
+    if (credits.pro || !credits.premium) return;
+    try { if (sessionStorage.getItem("kn-pro-upsell")) return; sessionStorage.setItem("kn-pro-upsell", "1"); } catch { /* show it */ }
+    setTimeout(() => setUpsell({ mine }), 900);
+  };
   const results = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [chat, editing]);
@@ -207,9 +215,10 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         {credits.justPaid && <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">Payment received. Your poster credits are ready.</p>}
         {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text}</p>}
         {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}
-        {hasTemplates && <LibraryPicker brief={form.brief} linkId={linkId} chosen={chosen} onChoose={setChosen} />}
+        {hasTemplates && <LibraryPicker brief={form.brief} linkId={linkId} chosen={chosen} pro={credits.pro} onLocked={() => setUpsell({ mine: null })} onChoose={setChosen} />}
+        <ProUpsell open={!!upsell} mine={upsell?.mine} onClose={() => setUpsell(null)} />
         {premium && <PremiumRedesign key={`${premium.id}-${premium.run}`} auto templateId={premium.id} linkId={linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
-        {signature && <SignatureResult key={signature.run} form={signature.form} mode={signature.mode} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
+        {signature && <SignatureResult key={signature.run} form={signature.form} mode={signature.mode} onDone={offerPro} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
         <StatusSheet open={busy} state="working" onClose={() => {}} title="Designing your posters…" body="Your agent is picking designs and writing your words." />
         {premium || signature ? null : busy ? (
           <div className="grid grid-cols-3 gap-3">{[0, 1, 2].map((i) => <div key={i} className="skel aspect-square" />)}</div>
