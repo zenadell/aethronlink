@@ -16,7 +16,7 @@ type Design = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>[
 const CHIPS = ["Make the background red", "Move the price to the top", "Use my second photo", "Remove the badge"];
 const LETTERING_CHIP = "Match the original lettering";
 
-export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean };
+export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean; comingSoon: boolean; sellerView: boolean };
 const naira = (kobo: number) => "₦" + (kobo / 100).toLocaleString("en");
 
 /** Shown when the seller is out of poster credits: packs never expire, and are used after the monthly allowance. */
@@ -35,6 +35,29 @@ function PackOffer({ packs }: { packs: PosterCredits["packs"] }) {
             </button>
           </form>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** What sellers see while the poster maker is switched off in admin. */
+function ComingSoon({ sellerView }: { sellerView: boolean }) {
+  return (
+    <div className="space-y-4">
+      {sellerView && <p className="rounded-2xl bg-[#eef5ff] px-4 py-3 text-sm text-[#0a6fd6]">This is what sellers see while posters are switched off. <Link href="/dashboard/studio?tab=poster" className="font-semibold underline">Back to admin view</Link></p>}
+      <div className="glass-card relative overflow-hidden rounded-[26px] px-6 py-14 text-center sm:px-10 sm:py-20">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] bg-ink text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,.45)]">
+          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 15l4.5-4.5a1.5 1.5 0 0 1 2.1 0L16 16" /><path d="M14 14l1.5-1.5a1.5 1.5 0 0 1 2.1 0L20 15" /><circle cx="15.5" cy="7.5" r="1.4" /></svg>
+        </div>
+        <p className="mt-6 text-[12px] font-semibold uppercase tracking-[.14em] text-brand">Coming soon</p>
+        <h2 className="mx-auto mt-2 max-w-md text-[26px] font-semibold leading-tight tracking-[-.02em] sm:text-[30px]">Posters that look like a designer made them</h2>
+        <p className="mx-auto mt-3 max-w-md text-[14.5px] leading-relaxed text-muted">Pick a pro design, and your agent fills it with your products, prices and tracked link, ready for Status, Instagram and flyers. We&apos;re putting the finishing touches on it.</p>
+        <div className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-2 text-left sm:grid-cols-3">
+          {["Pro designs, your details", "Change anything by asking", "Every poster tracked"].map((t) => (
+            <div key={t} className="rounded-2xl bg-[#f6f6f3] px-4 py-3 text-[13px] font-medium text-ink-2">{t}</div>
+          ))}
+        </div>
+        <p className="mt-8 text-[13px] text-faint">Meanwhile, <span className="font-medium text-ink-2">Write a post</span> makes captions with your tracked link.</p>
       </div>
     </div>
   );
@@ -105,6 +128,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
     if (r.ok) router.push(`/dashboard/promote?poster=${r.id}#boost`); else setWorking(null);
   };
 
+  if (credits.comingSoon) return <ComingSoon sellerView={credits.sellerView} />;
   if (!channels.length) return <div className="glass-card rounded-[26px] p-10 text-center"><p className="font-medium">Add a channel first</p><p className="mt-1 text-sm text-muted">Posters carry a tracked link for the place you&apos;ll post them.</p><Link href="/dashboard/links" className="mt-4 inline-block text-sm font-medium text-brand">Go to links →</Link></div>;
 
   return (
@@ -155,7 +179,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
       </form>
 
       <div ref={results} className="@container min-w-0 scroll-mt-4 space-y-4">
-        {credits.adminPreview && <p className="rounded-2xl bg-[#eef5ff] px-4 py-3 text-sm text-[#0a6fd6]">Admin preview: the poster maker is switched off for sellers, who see &ldquo;coming soon&rdquo;. Switch it on in Admin → Posters.</p>}
+        {credits.adminPreview && <p className="rounded-2xl bg-[#eef5ff] px-4 py-3 text-sm text-[#0a6fd6]">Admin preview: the poster maker is switched off for sellers, who see &ldquo;coming soon&rdquo;. Switch it on in Admin → Posters. <Link href="/dashboard/studio?tab=poster&as=seller" className="font-semibold underline">See what sellers see</Link></p>}
         {credits.justPaid && <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">Payment received. Your poster credits are ready.</p>}
         {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text}</p>}
         {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}

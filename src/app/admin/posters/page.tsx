@@ -42,10 +42,13 @@ export default async function PostersAdmin() {
           </div>
           <p className="mt-1 text-[13px] text-muted">{isLive ? "Sellers can design posters, ask for changes and buy credit packs." : "Only admins can use it, so you can test before launch. Nothing is charged to sellers while it's off."}</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {!isLive && <Link href="/dashboard/studio?tab=poster&as=seller" className="inline-flex h-10 items-center rounded-full bg-black/[.06] px-5 text-[13.5px] font-semibold text-ink">See what sellers see</Link>}
         <form action={setPostersLive}>
           <input type="hidden" name="on" value={isLive ? "0" : "1"} />
           <button className={`h-10 rounded-full px-5 text-[13.5px] font-semibold ${isLive ? "bg-black/[.06] text-ink" : "bg-brand text-white"}`}>{isLive ? "Switch off (coming soon)" : "Switch on for sellers"}</button>
         </form>
+        </div>
       </section>
 
       <section className="glass-card rounded-[26px] p-5 sm:p-6">

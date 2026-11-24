@@ -10,7 +10,7 @@ export const metadata = { title: "Your agent · Knotfy" };
 const DAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 const BLOCKS = ["midnight", "3am", "6am", "9am", "noon", "3pm", "6pm", "9pm"];
 
-export default async function StudioPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string; followup?: string; credits?: string }> }) {
+export default async function StudioPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string; followup?: string; credits?: string; as?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
   const [links, o, q, liveTemplates, credits, postersLive] = await Promise.all([
@@ -22,7 +22,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     featureOn("posters"),
   ]);
   // Switched off in admin: sellers see "coming soon"; admins keep using it to test.
-  const postersOn = postersLive || user.role === "admin";
+  // Admins can add ?as=seller to see exactly what sellers see while it's off.
+  const sellerView = user.role === "admin" && sp.as === "seller";
+  const postersOn = postersLive || (user.role === "admin" && !sellerView);
   const photosByLink = Object.fromEntries(links.map((l) => [l.id, { photos: l.photos.filter((p) => p.kind === "photo").map((p) => p.id), logo: l.photos.find((p) => p.kind === "logo")?.id ?? null }]));
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
   const many = links.length > 1;
@@ -39,10 +41,10 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     <Studio
       channels={channels}
       initialChannel={initial}
-      initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" ? "poster" : "post"}
+      initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" || sellerView ? "poster" : "post"}
       photosByLink={photosByLink}
       hasTemplates={postersOn && liveTemplates > 0}
-      posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" }}
+      posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView }}
       followup={sp.followup === "1"}
       bestTime={peak.n >= 5 ? `${DAYS[peak.d]} around ${BLOCKS[peak.b]}` : null}
       bestChannel={best && best.perChat > 0 ? best.label : null}
