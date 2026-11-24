@@ -46,7 +46,6 @@ export function LibraryPicker({ brief, linkId, chosen, onChoose }: { brief: stri
   const more = () => start(async () => { const r = await libraryBrowse({ category: cat, q, skip: items.length }); setItems((xs) => [...xs, ...r.items]); setTotal(r.total); });
 
   const toggle = (i: LibraryItem) => onChoose(chosen?.id === i.id ? null : i);
-  if (picks && !picks.length && tab === "best" && !chosen) return null; // empty library: the Studio shows its usual flow
 
   return (
     <section className="glass-card rounded-[26px] p-4 sm:p-5">
@@ -63,6 +62,7 @@ export function LibraryPicker({ brief, linkId, chosen, onChoose }: { brief: stri
       {tab === "best" ? (
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           {picks ? picks.map((i) => <Tile key={i.id} item={i} chosen={chosen?.id === i.id} onPick={() => toggle(i)} />) : [0, 1, 2].map((n) => <div key={n} className="skel aspect-[4/5]" />)}
+          {picks && !picks.length && <p className="col-span-3 rounded-2xl bg-[#f6f6f3] px-4 py-5 text-center text-[13px] text-muted">{brief.trim() ? "No library designs for your kind of business yet." : "Describe your post and the best designs for it show up here."} Press <b className="font-medium text-ink-2">Design 3 posters</b> and your agent makes them for you, or <button type="button" onClick={() => setTab("browse")} className="font-medium text-brand underline">browse everything</button>.</p>}
         </div>
       ) : (
         <div className="mt-4">

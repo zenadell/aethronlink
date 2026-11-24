@@ -157,7 +157,12 @@ const VISIBLE = { OR: [{ status: "live" }, { status: "library", tags: { not: "" 
 export async function topPicks(brief: string, category: string | null, n = 3): Promise<LibraryItem[]> {
   const rows = await db.posterTemplate.findMany({ where: VISIBLE, select: SELECT });
   const b = words(brief);
-  const ranked = rows.map((r) => ({ r, s: score(r, parseTags(r.tags), b, category) + Math.random() * 0.6 })).sort((a, z2) => z2.s - a.s);
+  // Only designs that fit this seller: their own kind of business, or general/sale designs that match their words.
+  // A fashion seller never gets software posters; with nothing suitable, the Studio falls back to "Design 3 posters".
+  const fits = (r: Row, t: Tags) => category
+    ? r.category === category || ((r.category === "sale" || r.category === "general") && match(r, t, b, null) > 0)
+    : match(r, t, b, null) > 0;
+  const ranked = rows.flatMap((r) => { const t = parseTags(r.tags); return fits(r, t) ? [{ r, s: score(r, t, b, category) + Math.random() * 0.6 }] : []; }).sort((a, z2) => z2.s - a.s);
   return ranked.slice(0, n).map((x) => toItem(x.r));
 }
 
@@ -178,3 +183,19 @@ export async function browse(o: { category?: string; q?: string; skip?: number; 
   ]);
   return { items: rows.map(toItem), total };
 }
+
+/* ── Filling the library: what each kind of seller needs, and where to find it on Pinterest ── */
+
+export const LIBRARY_TARGET = 50; // designs per kind of business before the library feels full
+export const GAP_SEARCHES: { category: string; label: string; searches: string[] }[] = [
+  { category: "fashion", label: "Fashion & bags", searches: ["ankara fashion flyer", "clothing sale flyer design", "bag vendor flyer", "shoe sale poster"] },
+  { category: "beauty", label: "Beauty & skincare", searches: ["skincare product flyer", "makeup artist flyer", "perfume sale poster", "body cream flyer design"] },
+  { category: "hair", label: "Hair & wigs", searches: ["wig vendor flyer", "hair business flyer", "braids salon flyer", "hair bundle sale poster"] },
+  { category: "food", label: "Food & cakes", searches: ["small chops flyer", "food menu flyer design", "cake business flyer", "restaurant promo poster"] },
+  { category: "gadgets", label: "Phones & gadgets", searches: ["phone sale flyer", "gadget store poster", "iphone promo flyer", "electronics sale flyer"] },
+  { category: "home", label: "Home & furniture", searches: ["furniture sale flyer", "home decor promo poster", "interior design flyer"] },
+  { category: "events", label: "Events", searches: ["event planner flyer", "party flyer design", "wedding vendor flyer"] },
+  { category: "services", label: "Services", searches: ["cleaning service flyer", "delivery service flyer", "laundry service flyer", "photography business flyer"] },
+  { category: "sale", label: "Sales & holidays", searches: ["black friday sale flyer", "christmas sale flyer", "new arrival flyer design", "valentine sale poster"] },
+];
+export const pinterestSearch = (q: string, kind: "boards" | "pins") => `https://www.pinterest.com/search/${kind}/?q=${encodeURIComponent(q)}`;

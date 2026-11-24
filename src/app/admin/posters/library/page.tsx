@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORIES } from "@/lib/posters/schema";
-import { parseTags } from "@/lib/posters/library";
+import { GAP_SEARCHES, LIBRARY_TARGET, parseTags, pinterestSearch } from "@/lib/posters/library";
 import { LibraryImporter } from "@/components/posters/library-importer";
 import { labelPending, removeFromLibrary } from "./actions";
 
@@ -50,6 +50,32 @@ export default async function LibraryAdmin({ searchParams }: { searchParams: Pro
       </div>
 
       <LibraryImporter />
+
+      <section className="glass-card rounded-[26px] p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[17px] font-semibold">Fill the gaps</h2>
+          <span className="text-[12.5px] text-muted">Target: {LIBRARY_TARGET} designs for each kind of business</span>
+        </div>
+        <p className="mt-1 max-w-2xl text-[13px] text-muted">Tap a search to open it on Pinterest (Boards tab: whole collections). Open a good board, copy its link from the address bar, and paste it into “Import a Pinterest board” above. Any public board works, not only yours.</p>
+        <ul className="mt-4 grid gap-2.5 lg:grid-cols-2">
+          {[...GAP_SEARCHES].sort((a, b) => (counts[a.category] ?? 0) - (counts[b.category] ?? 0)).map((g) => {
+            const n = counts[g.category] ?? 0;
+            const pct = Math.min(100, Math.round((n / LIBRARY_TARGET) * 100));
+            return (
+              <li key={g.category} className="rounded-[18px] bg-white p-3.5 shadow-[0_0_0_1px_rgba(17,24,20,.07)]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-[14px] font-semibold">{g.label}</p>
+                  <p className={`text-[12.5px] font-medium ${n >= LIBRARY_TARGET ? "text-brand" : n < 10 ? "text-warn" : "text-muted"}`}>{n} / {LIBRARY_TARGET}{n >= LIBRARY_TARGET ? " · full" : ""}</p>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[.06]"><div className={`h-full rounded-full ${n >= LIBRARY_TARGET ? "bg-brand" : "bg-ink/70"}`} style={{ width: `${pct}%` }} /></div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {g.searches.map((q) => <a key={q} href={pinterestSearch(q, "boards")} target="_blank" rel="noreferrer" className="rounded-full bg-[#f6f6f3] px-3 py-1.5 text-[12.5px] text-ink-2 transition hover:bg-[#efeee9]">{q} ↗</a>)}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {unlabelled > 0 && (
         <form action={async () => { "use server"; await labelPending(); }} className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-[22px] p-4">
