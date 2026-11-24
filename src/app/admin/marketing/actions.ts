@@ -33,9 +33,10 @@ export async function createPost(fd: FormData): Promise<{ ok: true; id: string }
 /** Writes the post again (same note and screenshot), keeping its day. */
 export async function rewritePost(id: string): Promise<{ ok: boolean; error?: string }> {
   await requireAdmin();
-  const row = await db.marketingPost.findUnique({ where: { id }, select: { note: true, screenshot: true } });
+  const row = await db.marketingPost.findUnique({ where: { id }, select: { note: true, screenshot: true, playDay: true } });
   if (!row) return { ok: false, error: "Post not found." };
-  const p = await writePost({ note: row.note, screenshot: row.screenshot ? `data:image/jpeg;base64,${Buffer.from(row.screenshot).toString("base64")}` : null });
+  const { playFor } = await import("@/lib/marketing/playbook");
+  const p = await writePost({ note: row.note, screenshot: row.screenshot ? `data:image/jpeg;base64,${Buffer.from(row.screenshot).toString("base64")}` : null, ...(row.playDay ? { play: { n: row.playDay, day: playFor(row.playDay) } } : {}) });
   if (!p) return { ok: false, error: "The AI couldn't write a post just now. Try again in a moment." };
   await db.marketingPost.update({ where: { id }, data: { topic: p.topic.slice(0, 80), layout: p.layout, copy: JSON.stringify(p.copy), captions: JSON.stringify(p.captions), postedTo: "", status: "draft" } });
   done();
@@ -76,5 +77,53 @@ export async function deletePost(id: string) {
   const admin = await requireAdmin();
   await db.marketingPost.delete({ where: { id } }).catch(() => null);
   await audit(admin.id, "marketing.delete", id);
+  done();
+}
+
+/* ── Launch script: designer posters wait for the founder's OK (the image engine costs money) ── */
+
+/** Approve a designer poster: the engine remakes the chosen library design for Knotfy, in the background. */
+export async function approveDesign(id: string, templateId: string): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const row = await db.marketingPost.findUnique({ where: { id }, select: { copy: true, choices: true, design: true } });
+  if (!row) return { ok: false, error: "Post not found." };
+  if (!row.choices.split(",").includes(templateId)) return { ok: false, error: "Pick one of the 3 designs." };
+  if (row.design === "working") return { ok: false, error: "It's already being designed." };
+  const { premiumOn } = await import("@/lib/posters/premium");
+  if (!(await premiumOn())) return { ok: false, error: "The image engine isn't switched on (Admin → AI keys)." };
+  await db.marketingPost.update({ where: { id }, data: { design: "working", templateId, designError: "" } });
+  await audit(admin.id, "marketing.design", id, templateId);
+  const c = JSON.parse(row.copy || "{}") as Partial<PostCopy>;
+  const note = `Main message (the headline): "${c.headline ?? ""}". Supporting line: "${c.sub ?? ""}". Small label above: "${c.kicker ?? ""}". Button: "${c.cta ?? "Start free"}". Use these words, not the template's.`;
+  const { after } = await import("next/server");
+  const { withJob, log, errInfo } = await import("@/lib/syslog");
+  after(() => withJob(id, async () => {
+    try {
+      const { knotfyShowcase } = await import("@/lib/posters/premium");
+      const r = await knotfyShowcase({ userId: admin.id, templateId, note, painter: "gpt-image-2.6-sunburst" });
+      await db.marketingPost.update({ where: { id }, data: r.ok ? { design: "ready", designImageId: r.imageId, designCost: r.costUsd } : { design: "failed", designError: r.error } });
+    } catch (e) {
+      log("marketing", "error", "designer poster crashed", { error: errInfo(e) });
+      await db.marketingPost.update({ where: { id }, data: { design: "failed", designError: "The engine couldn't finish. Try again, or use the Signature design." } }).catch(() => null);
+    }
+  }));
+  done();
+  return { ok: true };
+}
+
+/** Skip the paid poster: the post uses Knotfy's own Signature design. */
+export async function chooseSignature(id: string) {
+  const admin = await requireAdmin();
+  await db.marketingPost.update({ where: { id }, data: { design: "declined", designError: "" } });
+  await audit(admin.id, "marketing.signature", id);
+  done();
+}
+
+/** Start the 60-day script again from day 1 (today). */
+export async function restartLaunchScript() {
+  const admin = await requireAdmin();
+  const { restartScript } = await import("@/lib/marketing/writer");
+  await restartScript();
+  await audit(admin.id, "marketing.restart");
   done();
 }

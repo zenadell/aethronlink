@@ -10,9 +10,14 @@ export const runtime = "nodejs";
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = (await params).id;
-  const p = await db.marketingPost.findUnique({ where: { id }, select: { layout: true, copy: true, screenshot: true } });
+  const p = await db.marketingPost.findUnique({ where: { id }, select: { layout: true, copy: true, screenshot: true, design: true, designImageId: true } });
   if (!p) return new Response("Not found", { status: 404 });
   const download = new URL(req.url).searchParams.get("download") === "1";
+  // A designer poster (library design remade by the engine), once it's ready.
+  if (p.design === "ready" && p.designImageId) {
+    const img = await db.posterAiImage.findUnique({ where: { id: p.designImageId }, select: { data: true, mime: true } });
+    if (img) return new Response(Buffer.from(img.data), { headers: { "Content-Type": img.mime, "Cache-Control": "public, max-age=300", ...(download ? { "Content-Disposition": `attachment; filename="knotfy-post-${id.slice(-6)}.${img.mime.includes("png") ? "png" : "jpg"}"` } : {}) } });
+  }
   const layout = (LAYOUTS as readonly string[]).includes(p.layout) ? (p.layout as Layout) : "statement";
   const shot = p.screenshot ? `data:image/jpeg;base64,${Buffer.from(p.screenshot).toString("base64")}` : null;
   return renderPost({

@@ -538,6 +538,16 @@ model MarketingPost {
   note         String    @default("") // what the founder asked for
   screenshot   Bytes?    // the founder's screenshot (phone layout)
   postedTo     String    @default("") // comma separated platforms marked as posted
+  // The 60-day launch script (src/lib/marketing/playbook.ts): which day of it this post is.
+  playDay      Int?
+  // "designer" = a library poster remade by the image engine; it waits for the founder's OK (it costs money).
+  format       String    @default("signature") // signature | designer
+  design       String    @default("") // "" | waiting | working | ready | failed | declined
+  choices      String    @default("") // up to 3 library design ids the script picked
+  templateId   String?   // the one approved
+  designImageId String?  // PosterAiImage with the finished designer poster
+  designError  String    @default("")
+  designCost   Float     @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

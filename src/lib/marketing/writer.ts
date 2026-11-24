@@ -4,6 +4,7 @@ import { db } from "../db";
 import { askJSON } from "../ai";
 import { KNOWLEDGE } from "../assistant/brain";
 import { featureOn } from "../features";
+import { phaseOf, playFor, STRATEGY, type PlayDay } from "./playbook";
 
 /**
  * Knotfy markets itself: one post a day, written from what the product really does (never invented
@@ -73,9 +74,25 @@ async function recentTopics() {
   return rows.map((r) => r.topic).filter(Boolean);
 }
 
-/** Writes one post. With a screenshot, the post is about what the screenshot shows. */
-export async function writePost(o: { note?: string; screenshot?: string | null }) {
+/** Writes one post. With a screenshot, the post is about what the screenshot shows; with a script day, exactly that day. */
+export async function writePost(o: { note?: string; screenshot?: string | null; play?: { n: number; day: PlayDay } }) {
   const recent = await recentTopics();
+  if (o.play) {
+    const { n, day: d } = o.play;
+    const ph = phaseOf(n);
+    const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+    const Scripted = Post.extend({ layout: z.enum([d.layout]).describe(`Always '${d.layout}'`) });
+    return askJSON(Scripted, `${RULES}\n\n${STRATEGY}`, `Today is ${date}. This is DAY ${n} of Knotfy's launch script (phase "${ph.name}": ${ph.goal}).
+TODAY'S POST, follow it exactly:
+- Title: ${d.title}
+- What to say: ${d.brief}
+- First line of every caption (keep this idea; adapt the wording per platform): "${d.hook}"
+- End with this ask: "${d.cta}"
+- Layout: ${d.layout}${d.layout === "steps" ? " (exactly 3 points on the image)" : d.layout === "stat" ? " (the stat must be a TRUE product fact from the brief)" : ""}
+The image text (kicker, headline, sub, cta) must express the same idea in very few words. The headline can be the hook itself if it fits in 8 words.
+If today is a notable Nigerian moment (payday at month-end, a public holiday, Black Friday, Christmas, New Year, Valentine's, Easter, Sallah), you may mention it in the captions, but keep today's topic.
+Topic field: "${d.title}".`, { effort: "medium", maxTokens: 3500, name: "marketing_post" });
+  }
   const themes = [...THEMES, ...((await featureOn("posters")) ? [POSTER_THEME] : [])];
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
   if (o.screenshot) {
@@ -91,13 +108,89 @@ Recent topics (don't repeat): ${recent.join("; ") || "none yet"}
 Choose the layout that fits best. Use 'stat' only with a real fact.`, { effort: "medium", maxTokens: 3500, name: "marketing_post" });
 }
 
-/** Creates the day's draft if there isn't one yet (used by the daily job). */
+/* ── The launch script: which day of it today is ── */
+const START_KEY = "marketing:start";
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/** The day the script started (set the first time it runs, or when the founder restarts it). */
+export async function scriptStart(create = false) {
+  const row = await db.setting.findUnique({ where: { key: START_KEY } }).catch(() => null);
+  if (row?.value || !create) return row?.value ?? null;
+  const today = lagosDay();
+  await db.setting.upsert({ where: { key: START_KEY }, update: { value: today }, create: { key: START_KEY, value: today } });
+  return today;
+}
+export async function restartScript(from = lagosDay()) {
+  await db.setting.upsert({ where: { key: START_KEY }, update: { value: from }, create: { key: START_KEY, value: from } });
+}
+/** Script day number for a calendar day (1 = the start day). */
+export async function scriptDay(day = lagosDay(), create = false) {
+  const start = await scriptStart(create);
+  return start ? Math.max(1, daysBetween(start, day) + 1) : null;
+}
+
+/** Library designs that suit a Knotfy post (tech, phone, business, general, sale), best match first. */
+async function designsFor(d: PlayDay) {
+  const { topPicks } = await import("../posters/library");
+  const brief = `${d.title} ${d.hook} app phone business online shop technology`;
+  const picks = [...(await topPicks(brief, "services", 3)), ...(await topPicks(brief, null, 6))];
+  return [...new Map(picks.map((x) => [x.id, x])).values()].slice(0, 3).map((x) => x.id);
+}
+
+/**
+ * Creates the day's post if there isn't one yet (the daily job, 10am Lagos). It follows the launch
+ * script. On a designer day it picks 3 library designs and emails the founder to approve the paid
+ * image engine; nothing is painted until they do (and by 6pm it falls back to a Signature design).
+ */
 export async function ensureDailyDraft(day = lagosDay()) {
   if (await db.marketingPost.findFirst({ where: { day, source: "auto" }, select: { id: true } })) return { created: false };
-  const p = await writePost({});
+  const n = (await scriptDay(day, true))!;
+  const play = playFor(n);
+  const p = await writePost({ play: { n, day: play } });
   if (!p) return { created: false, error: "AI unavailable" };
-  const row = await db.marketingPost.create({ data: { day, source: "auto", topic: p.topic.slice(0, 80), layout: p.layout, copy: JSON.stringify(p.copy), captions: JSON.stringify(p.captions) }, select: { id: true } });
-  return { created: true, id: row.id };
+  const engineOn = play.format === "designer" && (await (await import("../posters/premium")).premiumOn().catch(() => false));
+  const choices = engineOn ? await designsFor(play).catch(() => []) : [];
+  const designer = play.format === "designer" && choices.length > 0;
+  const row = await db.marketingPost.create({
+    data: { day, source: "auto", playDay: n, topic: p.topic.slice(0, 80), layout: p.layout, copy: JSON.stringify(p.copy), captions: JSON.stringify(p.captions), format: designer ? "designer" : "signature", design: designer ? "waiting" : "", choices: choices.join(",") },
+    select: { id: true },
+  });
+  if (designer) await emailDesignApproval({ id: row.id, n, title: play.title, headline: p.copy.headline }).catch(() => null);
+  return { created: true, id: row.id, day: n, designer };
+}
+
+/** "A designer poster is waiting for your OK": to the Knotfy inbox. */
+async function emailDesignApproval(o: { id: string; n: number; title: string; headline: string }) {
+  const { sendEmail } = await import("../email");
+  const { renderEmail } = await import("../mail/template");
+  const { esc } = await import("../mail/template");
+  const { APPROVE_BY } = await import("./playbook");
+  const { log } = await import("../syslog");
+  const app = process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com";
+  const to = process.env.MARKETING_EMAIL || process.env.EMAIL_REPLY_TO || "hello@knotfy.com";
+  const subject = `Approve today's designer poster (day ${o.n}: ${o.title})`;
+  const res = await sendEmail({ to, subject, html: renderEmail({
+    preheader: "The launch script wants a designer poster today. It waits for your OK.",
+    heading: "Today's post needs your OK",
+    blocks: [
+      { type: "p", html: `Day ${o.n} of the launch script is a <b>designer poster</b>: a library design remade for Knotfy by the image engine (about $0.06).` },
+      { type: "rows", items: [{ label: "Topic", value: o.title }, { label: "Headline", value: o.headline }, { label: "Approve by", value: `${APPROVE_BY} Lagos time` }] },
+      { type: "note", html: esc(`The script already picked 3 designs. Open Marketing, choose one and press Approve. If you don't, the post uses our own Signature design at ${APPROVE_BY} so the day isn't missed.`) },
+    ],
+    cta: { label: "Open Marketing", url: `${app}/admin/marketing#post-${o.id}` },
+  }) });
+  log("email", res.ok ? "info" : "error", res.ok ? `“${subject}” sent` : `“${subject}” NOT sent`, { kind: "marketing-approval", to: to.replace(/^(.{2}).*(@.*)$/, "$1•••$2") });
+}
+
+/** Designer posters not approved by 6pm (or from an earlier day) fall back to the Signature design. */
+export async function expireWaitingDesigns() {
+  const { APPROVE_BY } = await import("./playbook");
+  const today = lagosDay();
+  const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
+  const where = now >= APPROVE_BY ? { design: "waiting", day: { lte: today } } : { design: "waiting", day: { lt: today } };
+  await db.marketingPost.updateMany({ where, data: { design: "declined", designError: "Not approved in time: this post uses the Signature design." } });
+  // A designer poster still "working" after 6 minutes was cut off by the time limit.
+  await db.marketingPost.updateMany({ where: { design: "working", updatedAt: { lt: new Date(Date.now() - 6 * 6e4) } }, data: { design: "failed", designError: "The engine took too long. Try again, or use the Signature design." } });
 }
 
 export const parseCopy = (s: string): PostCopy => ({ kicker: "", headline: "", sub: "", cta: "Start free", points: [], stat: "", ...(JSON.parse(s || "{}") as Partial<PostCopy>) });

@@ -1,7 +1,7 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createPost, deletePost, rewritePost, savePost, setPostStatus, togglePosted } from "@/app/admin/marketing/actions";
+import { approveDesign, createPost, deletePost, restartLaunchScript, rewritePost, savePost, setPostStatus, togglePosted, chooseSignature } from "@/app/admin/marketing/actions";
 import { fileToDataUrl } from "../ai/image";
 import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
@@ -18,7 +18,7 @@ const PLATFORMS: { key: Platform; name: string; open: (t: string) => string }[] 
   { key: "whatsapp", name: "WhatsApp Channel", open: () => "https://web.whatsapp.com/" },
 ];
 type Copy = { kicker: string; headline: string; sub: string; cta: string; points: string[]; stat: string };
-export type PostCard = { id: string; day: string; status: string; source: string; topic: string; layout: string; copy: Copy; captions: Partial<Record<Platform, string>>; postedTo: string[]; version: string };
+export type PostCard = { id: string; day: string; status: string; source: string; topic: string; layout: string; copy: Copy; captions: Partial<Record<Platform, string>>; postedTo: string[]; version: string; playDay: number | null; format: string; design: string; choices: string[]; designError: string; times: Record<string, string> };
 
 /** "Make a post now": about anything the founder types, or a screenshot of the app. */
 export function MarketingComposer() {
@@ -81,8 +81,31 @@ export function MarketingPostCard({ p }: { p: PostCard }) {
   const plat = PLATFORMS.find((x) => x.key === tab)!;
   const run = (fn: () => Promise<unknown>) => start(async () => { setErr(null); const r = await fn(); if (r && typeof r === "object" && "error" in r && r.error) setErr(String(r.error)); router.refresh(); });
 
+  // While the engine paints a designer poster, check back every 5 seconds.
+  useEffect(() => { if (p.design !== "working") return; const t = setInterval(() => router.refresh(), 5000); return () => clearInterval(t); }, [p.design, router]);
+  const [pick, setPick] = useState(p.choices[0] ?? "");
+
   return (
-    <article className="glass-card overflow-hidden rounded-[26px] p-4 sm:p-5">
+    <article id={`post-${p.id}`} className="glass-card scroll-mt-28 overflow-hidden rounded-[26px] p-4 sm:p-5">
+      {p.format === "designer" && (p.design === "waiting" || p.design === "failed") && (
+        <div className="mb-5 rounded-[20px] bg-[#0f1a14] p-4 text-white">
+          <p className="text-[15px] font-semibold">✦ The script wants a designer poster today</p>
+          <p className="mt-1 text-[13px] text-white/70">{p.design === "failed" ? p.designError : "Pick a design and approve. The image engine remakes it for Knotfy with today's words (about $0.06, 1–2 minutes). Not approved by 6pm? The post uses the Signature design below."}</p>
+          <div className="mt-3 grid grid-cols-3 gap-2.5 sm:max-w-md">
+            {p.choices.map((t) => (
+              <button key={t} type="button" onClick={() => setPick(t)} aria-label="Choose this design" className={`overflow-hidden rounded-[14px] bg-white/5 ${pick === t ? "shadow-[0_0_0_3px_#00c46a]" : "opacity-70"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/poster/thumb/${t}`} alt="" className="aspect-[4/5] w-full object-cover" />
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !pick} onClick={() => run(() => approveDesign(p.id, pick))} className="h-10 rounded-full bg-[#00c46a] px-5 text-[13.5px] font-semibold text-[#06140c] disabled:opacity-50">{p.design === "failed" ? "Try again" : "Approve and design"}</button>
+            <button type="button" disabled={busy} onClick={() => run(() => chooseSignature(p.id))} className="h-10 rounded-full bg-white/10 px-4 text-[13.5px] font-medium">Use Signature instead</button>
+          </div>
+        </div>
+      )}
+      {p.design === "working" && <p className="mb-4 flex items-center gap-2 rounded-2xl bg-[#e9f8f0] px-4 py-3 text-[13.5px] text-[#05663a]"><span className="h-2 w-2 animate-pulse rounded-full bg-brand" />The engine is designing today&apos;s poster (1–2 minutes). This page updates by itself.</p>}
       <div className="grid gap-5 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -97,6 +120,8 @@ export function MarketingPostCard({ p }: { p: PostCard }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-black/[.05] px-2.5 py-1 text-[12px] font-medium text-ink-2">{p.day}</span>
             <span className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${p.status === "posted" ? "bg-brand-soft text-brand" : p.status === "skipped" ? "bg-black/[.05] text-muted" : "bg-[#fff4e0] text-[#8a5a00]"}`}>{p.status === "posted" ? `Posted · ${p.postedTo.length}` : p.status === "skipped" ? "Skipped" : "To post"}</span>
+            {p.playDay && <span className="rounded-full bg-[#eef3ff] px-2.5 py-1 text-[12px] font-medium text-[#2949c9]">Script day {p.playDay}</span>}
+            {p.design === "ready" && <span className="rounded-full bg-[#0f1a14] px-2.5 py-1 text-[12px] font-medium text-white">✦ Designer poster</span>}
             <span className="text-[12.5px] text-muted">{p.topic}{p.source === "screenshot" ? " · from your screenshot" : ""}</span>
           </div>
 
@@ -115,7 +140,7 @@ export function MarketingPostCard({ p }: { p: PostCard }) {
             <a href={plat.open(text)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-black/[.05] px-4 text-[13px] font-medium">Open {plat.name} ↗</a>
             <button type="button" onClick={() => run(() => togglePosted(p.id, tab))} className={`h-10 rounded-full px-4 text-[13px] font-semibold ${p.postedTo.includes(tab) ? "bg-brand-soft text-brand" : "bg-ink text-white"}`}>{p.postedTo.includes(tab) ? `Posted on ${plat.name} ✓` : `Mark posted on ${plat.name}`}</button>
           </div>
-          <p className="mt-2 text-[12px] text-faint">Download the image, copy the caption, post it, then tick it. Instagram and TikTok posts are made in their apps.</p>
+          <p className="mt-2 text-[12px] text-faint">Best time for {plat.name}: <b className="font-medium text-ink-2">{p.times[tab] ?? "evening"}</b> Lagos time. Download the image, copy the caption, post it, then tick it.</p>
 
           {editing && (
             <div className="mt-4 grid gap-2.5 rounded-2xl bg-[#f6f6f3] p-3.5 sm:grid-cols-2">
@@ -147,5 +172,40 @@ export function MarketingPostCard({ p }: { p: PostCard }) {
         </div>
       </div>
     </article>
+  );
+}
+
+export type ScriptInfo = { day: number | null; total: number; phase: { name: string; goal: string } | null; days: { day: number; title: string; pillar: string; format: string; hook: string }[] };
+
+/** The 60-day launch script: where we are, and the days ahead. */
+export function ScriptPanel({ s }: { s: ScriptInfo }) {
+  const router = useRouter();
+  const [all, setAll] = useState(false);
+  const [busy, start] = useTransition();
+  const shown = all ? s.days : s.days.filter((d) => s.day === null ? d.day <= 7 : d.day >= s.day && d.day < s.day + 7);
+  return (
+    <section className="glass-card rounded-[26px] p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-medium text-brand">Launch script</p>
+          <h2 className="mt-0.5 text-[20px] font-semibold tracking-[-0.02em]">{s.day === null ? "Starts with tomorrow's post" : s.day > s.total ? `Day ${s.day} · repeating the best of days 31–60` : `Day ${s.day} of ${s.total}${s.phase ? ` · ${s.phase.name}` : ""}`}</h2>
+          {s.phase && <p className="mt-1 max-w-xl text-[13px] text-muted">{s.phase.goal}</p>}
+        </div>
+        <button type="button" disabled={busy} onClick={() => { if (confirm("Start the 60-day script again from day 1 today?")) start(async () => { await restartLaunchScript(); router.refresh(); }); }} className="h-9 shrink-0 rounded-full bg-black/[.05] px-4 text-[13px] font-medium disabled:opacity-50">Restart from day 1</button>
+      </div>
+      <ol className="mt-4 divide-y divide-black/[.06] rounded-2xl bg-white shadow-[0_0_0_1px_rgba(17,24,20,.06)]">
+        {shown.map((d) => (
+          <li key={d.day} className={`flex gap-3 px-3.5 py-2.5 ${d.day === s.day ? "bg-brand-soft/60" : ""}`}>
+            <span className="w-12 shrink-0 text-[12.5px] font-semibold text-muted">Day {d.day}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-medium text-ink">{d.title}{d.format === "designer" && <span className="ml-2 rounded-full bg-[#0f1a14] px-2 py-px text-[10.5px] font-semibold text-white">✦ designer</span>}</span>
+              <span className="block truncate text-[12.5px] text-muted">{d.hook}</span>
+            </span>
+            <span className="hidden shrink-0 text-[12px] capitalize text-faint sm:block">{d.pillar}</span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" onClick={() => setAll(!all)} className="mt-3 text-[13px] font-medium text-brand">{all ? "Show the next 7 days" : `See all ${s.total} days`}</button>
+    </section>
   );
 }
