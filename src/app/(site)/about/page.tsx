@@ -62,7 +62,7 @@ export default function AboutPage() {
             <p>We&apos;re independent and not affiliated with WhatsApp or Meta. Knotfy uses WhatsApp&apos;s standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps.</p>
           </div>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="mailto:hello@jomiez.com" className="flex h-11 items-center rounded-full bg-ink px-5 text-[14.5px] font-semibold text-white transition hover:bg-black">Email us</a>
+            <Link href="/contact" className="flex h-11 items-center rounded-full bg-ink px-5 text-[14.5px] font-semibold text-white transition hover:bg-black">Contact us</Link>
             <Link href="/blog" className="flex h-11 items-center rounded-full bg-white px-5 text-[14.5px] font-semibold text-ink shadow-[0_0_0_1px_rgba(0,0,0,.12)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.25)]">Read our blog</Link>
           </div>
         </Reveal>

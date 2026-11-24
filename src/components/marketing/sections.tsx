@@ -335,7 +335,7 @@ export function Explore() {
 export function SiteFooter() {
   const cols: [string, [string, string][]][] = [
     ["Product", [["/product", "Product"], ["/agent", "AI agent"], ["/ads", "Ads"], ["/pricing", "Pricing"], ["/explore", "Explore sellers"]]],
-    ["Company", [["/about", "About"], ["/blog", "Blog"], ["mailto:hello@knotfy.com", "Contact"]]],
+    ["Company", [["/about", "About"], ["/blog", "Blog"], ["/contact", "Contact"]]],
     ["Legal", [["/privacy", "Privacy"], ["/terms", "Terms"]]],
   ];
   return (

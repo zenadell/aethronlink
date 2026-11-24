@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [listings, places] = await Promise.all([getListings({ take: 5000 }).catch(() => []), listingPlaces().catch(() => ({ cities: [], pairs: [] }))]);
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
-    ...["/product", "/agent", "/ads", "/pricing", "/about", "/blog"].map((u) => ({ url: `${base}${u}`, changeFrequency: "weekly" as const, priority: 0.8 })),
+    ...["/product", "/agent", "/ads", "/pricing", "/about", "/contact", "/blog"].map((u) => ({ url: `${base}${u}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     ...POSTS.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: p.date, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${base}/explore`, changeFrequency: "daily", priority: 0.9 },
     ...CATEGORIES.filter((c) => listings.some((l) => l.category === c.key)).map((c) => ({ url: `${base}/explore/${c.key}`, changeFrequency: "daily" as const, priority: 0.6 })),
