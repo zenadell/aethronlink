@@ -249,7 +249,7 @@ export async function aiPosterPremium(input: { templateId: string; linkId: strin
   const brief = String(input.brief ?? "").trim().slice(0, 600);
   const price = String(input.price ?? "").trim().slice(0, 40);
   if (!brief) return { ok: false, error: "Tell us what the poster is for." };
-  const r = await premiumCreate({ userId: user.id, templateId: String(input.templateId), linkId: link?.id, prompt: price ? `${brief}. Price: ${price}.` : brief, productPhotoId: input.photoId ?? null });
+  const r = await premiumCreate({ userId: user.id, templateId: String(input.templateId), linkId: link?.id, prompt: price ? `${brief}. Price: ${price}.` : brief, productPhotoId: input.photoId ?? null, tier: await premiumTierFor(user) });
   if (!r.ok) return r;
   // Charged only after it worked: one credit row per credit, carrying the real AI cost on the first.
   for (let i = 0; i < PREMIUM_COST; i++) await spendCredit(user, { note: `premium: ${brief}`, costUsd: i === 0 ? r.costUsd : 0, provider: "premium" });
@@ -264,7 +264,7 @@ export async function aiPosterPremiumEdit(input: { id: string; request: string }
   if (bal.left < PREMIUM_EDIT_COST) return { ok: false, error: NO_CREDITS, upgrade: true };
   const request = String(input.request ?? "").trim().slice(0, 400);
   if (!request) return { ok: false, error: "Say what you'd like to change." };
-  const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request });
+  const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request, tier: await premiumTierFor(user) });
   if (!r.ok) return r;
   await spendCredit(user, { note: `premium edit: ${request}`, costUsd: r.costUsd, provider: "premium" });
   return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_EDIT_COST };
@@ -353,4 +353,10 @@ export async function aiSignatureThree(fd: FormData): Promise<{ ok: true; items:
   if (!r.ok) return r;
   await spendCredit(user, { note: `design 3: ${brief}` });
   return { ok: true, items: r.items, caption: r.caption, creditsLeft: bal.left - 1 };
+}
+
+/** Which AI redesign painter a seller gets: Business → GPT Image, everyone else with access → Gemini Flash-Lite. */
+async function premiumTierFor(user: Parameters<typeof creditBalance>[0]): Promise<"pro" | "business"> {
+  const { access } = await import("@/lib/plans");
+  return access(user).tier === "business" ? "business" : "pro";
 }

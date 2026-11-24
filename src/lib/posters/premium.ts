@@ -16,6 +16,17 @@ export const PREMIUM_COST = 2; // poster credits for a new premium poster
 export const PREMIUM_EDIT_COST = 1; // per change asked for afterwards
 export const premiumOn = () => !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
 
+/**
+ * One painter per plan, no jumping between models: Pro uses Gemini Flash-Lite Image (cheap; one more
+ * try on the same model only if the quality check finds a broken poster). Business uses GPT Image 2.6
+ * Sunburst for new posters and Flare for changes, in one go. Planning and the check use Gemini text.
+ */
+export type PremiumTier = "pro" | "business";
+const PAINTER = {
+  pro: { create: "gemini-3.1-flash-lite-image", edit: "gemini-3.1-flash-lite-image", retries: 1 },
+  business: { create: "gpt-image-2.6-sunburst", edit: "gpt-image-2.6-flare", retries: 0 },
+} as const;
+
 const sniff = (b: Buffer) => (b[0] === 0x89 ? "image/png" : b[0] === 0x52 && b[8] === 0x57 ? "image/webp" : "image/jpeg");
 const b64 = (u: Uint8Array) => Buffer.from(u).toString("base64");
 
@@ -61,14 +72,14 @@ async function brandFor(userId: string, linkId?: string): Promise<{ brand: Learn
   };
 }
 
-export async function premiumCreate(p: { userId: string; templateId: string; prompt: string; linkId?: string; productPhotoId?: string | null }) {
+export async function premiumCreate(p: { userId: string; templateId: string; prompt: string; linkId?: string; productPhotoId?: string | null; tier: PremiumTier }) {
   try { return await create(p); } catch (e) {
     console.warn("[premium] setup failed", e);
     return { ok: false as const, error: "The AI couldn't start this design. Nothing was charged; try again in a moment." };
   }
 }
 
-async function create(p: { userId: string; templateId: string; prompt: string; linkId?: string; productPhotoId?: string | null }) {
+async function create(p: { userId: string; templateId: string; prompt: string; linkId?: string; productPhotoId?: string | null; tier: PremiumTier }) {
   const template = await loadTemplate(p.templateId);
   if (!template) return { ok: false as const, error: "This design can't be remade by the AI (no original image)." };
   const { brand, logo } = await brandFor(p.userId, p.linkId);
@@ -79,7 +90,7 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
       template,
       request: {
         // The seller's link is the only contact shown: the model must never invent a website or number.
-        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.`, brandProfile: brand, imageModel: "auto-smart", imageSize: "1K", enableVisualQA: true, maxAutoRetries: 1,
+        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries,
         ...(photo ? { referenceAssetBase64: b64(photo.data), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "product photo" } : {}),
         ...(logo ? { brandLogoBase64: logo, brandLogoMimeType: "image/jpeg" } : {}),
       },
@@ -99,7 +110,7 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
   }
 }
 
-export async function premiumEdit(p: { userId: string; generationId: string; instruction: string }) {
+export async function premiumEdit(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier }) {
   const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId } });
   if (!g) return { ok: false as const, error: "That poster wasn't found." };
   const template = await loadTemplate(g.templateId);
@@ -109,7 +120,7 @@ export async function premiumEdit(p: { userId: string; generationId: string; ins
   prime(imageUrl(img.id), { base64: b64(img.data), mimeType: img.mime });
   setOwner(p.userId);
   try {
-    const out = await runStrictSurgicalRevision({ template, record, instruction: p.instruction, imageModel: "auto-smart" });
+    const out = await runStrictSurgicalRevision({ template, record, instruction: p.instruction, imageModel: PAINTER[p.tier].edit });
     const { costUsd } = await flush(p.userId);
     const rec = out.record;
     const imageId = rec.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
