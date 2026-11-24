@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { Logo } from "@/components/ui";
-import { AdminNav } from "@/components/admin/nav";
+import { AdminMobileNav, AdminNav } from "@/components/admin/nav";
 
 export const metadata = { title: "Admin · Knotfy", robots: { index: false } };
 
@@ -31,13 +31,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
       <div className="relative z-10 min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/60 bg-white/50 px-4 backdrop-blur-2xl lg:hidden">
-          <div className="flex items-center gap-2"><Logo /><span className="rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-semibold text-white">ADMIN</span></div>
-          <Link href="/admin/users" className="text-[13px] text-ink-2">Users</Link>
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/60 bg-white/70 px-4 backdrop-blur-2xl lg:hidden">
+          <Link href="/admin" className="flex items-center gap-2"><Logo /><span className="rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-semibold text-white">ADMIN</span></Link>
+          <AdminMobileNav counts={{ mod: listings + reports, boost: boosts }} email={admin.email} />
         </header>
-        <div className="flex gap-1 overflow-x-auto border-b border-white/60 bg-white/40 px-3 py-2 text-[13px] lg:hidden">
-          {[["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/money", "Money"], ["/admin/moderation", "Moderation"], ["/admin/boosts", "Boosts"], ["/admin/posters", "Posters"], ["/admin/reviews", "Reviews"], ["/admin/emails", "Emails"], ["/admin/ai", "AI"], ["/admin/audit", "Audit"]].map(([h, l]) => <Link key={h} href={h} className="whitespace-nowrap rounded-full px-3 py-1 text-ink-2 hover:bg-white">{l}</Link>)}
-        </div>
+        <div className="h-[45px] lg:hidden" aria-hidden />
         <main className="mx-auto max-w-[1320px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">{children}</main>
       </div>
     </div>

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 const I = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 const ITEMS = [
@@ -19,7 +21,7 @@ const ITEMS = [
   { href: "/admin/audit", label: "Audit log", icon: I("M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01") },
 ];
 
-export function AdminNav({ counts }: { counts: { mod: number; boost: number } }) {
+export function AdminNav({ counts, onPick }: { counts: { mod: number; boost: number }; onPick?: () => void }) {
   const path = usePathname();
   return (
     <nav className="space-y-0.5">
@@ -27,7 +29,7 @@ export function AdminNav({ counts }: { counts: { mod: number; boost: number } })
         const on = it.exact ? path === it.href : path === it.href || path.startsWith(`${it.href}/`);
         const n = it.badge ? counts[it.badge as "mod" | "boost"] : 0;
         return (
-          <Link key={it.href} href={it.href} className={`group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] transition ${on ? "bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_3px_rgba(0,0,0,.06)]" : "text-ink-2 hover:bg-black/[.04] hover:text-ink"}`}>
+          <Link key={it.href} href={it.href} onClick={onPick} className={`group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] transition ${on ? "bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_3px_rgba(0,0,0,.06)]" : "text-ink-2 hover:bg-black/[.04] hover:text-ink"}`}>
             <span className={it.ai ? "text-violet" : on ? "text-brand" : "text-muted group-hover:text-ink-2"}>{it.icon}</span>
             {it.label}
             {n > 0 && <span className="ml-auto rounded-full bg-[#ff3b30] px-1.5 text-[11px] font-semibold leading-[18px] text-white">{n}</span>}
@@ -36,5 +38,53 @@ export function AdminNav({ counts }: { counts: { mod: number; boost: number } })
         );
       })}
     </nav>
+  );
+}
+
+const isOn = (path: string, it: (typeof ITEMS)[number]) => (it.exact ? path === it.href : path === it.href || path.startsWith(`${it.href}/`));
+
+/**
+ * Phones: a menu button that opens every admin page (the same list as the laptop sidebar), plus a
+ * strip of all the pages under the header, scrolled so the open one is in view.
+ */
+export function AdminMobileNav({ counts, email }: { counts: { mod: number; boost: number }; email: string }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => { const s = strip.current, on = s?.querySelector<HTMLElement>("[data-on]"); if (s && on) s.scrollLeft = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; }, [path, mounted]);
+  useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [open]);
+  const total = counts.mod + counts.boost;
+  return (
+    <>
+      <button onClick={() => setOpen(true)} aria-label="Open the admin menu" className="relative grid h-9 w-9 place-items-center rounded-full bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08)]">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        {total > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#ff3b30] ring-2 ring-white" />}
+      </button>
+      {mounted && createPortal(
+        <div ref={strip} className="fixed inset-x-0 top-14 z-30 flex gap-1 overflow-x-auto border-b border-white/60 bg-white/70 px-3 py-2 text-[13px] backdrop-blur-2xl [scrollbar-width:none] lg:hidden">
+          {ITEMS.map((it) => { const on = isOn(path, it); return <Link key={it.href} href={it.href} data-on={on || undefined} className={`whitespace-nowrap rounded-full px-3 py-1 ${on ? "bg-ink font-medium text-white" : "text-ink-2"}`}>{it.label}</Link>; })}
+        </div>, document.body)}
+      {mounted && open && createPortal(
+        <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
+          <button aria-label="Close the menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
+          <div className="absolute inset-y-0 left-0 flex w-[86%] max-w-[320px] flex-col overflow-y-auto bg-[#f7f7f8] px-3.5 pb-6 pt-5 shadow-2xl">
+            <div className="flex items-center justify-between px-2">
+              <span className="rounded-full bg-ink px-2 py-0.5 text-[10.5px] font-semibold text-white">ADMIN</span>
+              <button onClick={() => setOpen(false)} aria-label="Close the menu" className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+            </div>
+            <form action="/admin/users" className="mx-1 mt-4">
+              <input name="q" placeholder="Search users…" aria-label="Search users" className="h-11 w-full rounded-xl bg-white px-3.5 text-[16px] shadow-[0_0_0_1px_rgba(0,0,0,.07)] outline-none placeholder:text-faint focus:shadow-[0_0_0_1.5px_var(--brand)]" />
+            </form>
+            <div className="mt-4"><AdminNav counts={counts} onPick={() => setOpen(false)} /></div>
+            <div className="mt-auto space-y-2 px-1 pt-6">
+              <Link href="/dashboard" className="flex h-11 items-center justify-center rounded-xl bg-white text-[14px] font-medium text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">← My seller dashboard</Link>
+              <p className="truncate px-2 text-[12px] text-muted">{email}</p>
+            </div>
+          </div>
+        </div>, document.body)}
+    </>
   );
 }
