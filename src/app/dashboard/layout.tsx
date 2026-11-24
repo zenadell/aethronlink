@@ -1,4 +1,7 @@
 import Link from "next/link";
+
+// AI work (premium posters, image repaints) can take a couple of minutes.
+export const maxDuration = 300;
 import { getUserId, requireUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -111,7 +114,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </main>
       </div>
       <TabBar />
-      {links.length > 0 && <AssistantDock />}
+      <AssistantDock />
     </div>
   );
 }

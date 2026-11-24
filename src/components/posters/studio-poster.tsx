@@ -8,6 +8,7 @@ import { SIZES, type PosterDoc, type SizeKey } from "@/lib/posters/schema";
 import { CopyButton } from "../copy";
 import { inputCls, Label } from "../ui";
 import { downloadPoster, PosterView } from "./poster-view";
+import { PremiumRedesign } from "./premium-redesign";
 
 type Ch = { value: string; label: string; key: string; url: string };
 type Photos = Record<string, { photos: string[]; logo: string | null }>;
@@ -178,6 +179,8 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
                 </button>
               ))}
             </div>
+
+            <PremiumRedesign key={opt.templateId} templateId={opt.templateId} linkId={design.ctx.linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />
 
             <div className="glass-card rounded-[26px] p-4 sm:p-5">
               <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">

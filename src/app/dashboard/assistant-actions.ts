@@ -59,7 +59,7 @@ export async function assistantUpload(image: string): Promise<{ ok: true; id: st
 type PosterOptions = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>["data"];
 export type RunResult =
   | { ok: true; kind: "text"; text: string; copy?: string }
-  | { ok: true; kind: "posters"; text: string; design: PosterOptions }
+  | { ok: true; kind: "posters"; text: string; design: PosterOptions; brief: string; price: string }
   | { ok: true; kind: "poster"; text: string; doc: PosterDoc }
   | { ok: false; error: string; upgrade?: boolean };
 
@@ -78,7 +78,7 @@ export async function assistantRun(a: ProposedAction, ctx: { photoIds: string[];
       fd.set("photos", (ctx.photoIds ?? []).join(","));
       const r = await aiPosterDesign(fd);
       if (!r.ok) return { ok: false, error: r.error, upgrade: r.upgrade };
-      return { ok: true, kind: "posters", text: `Here are ${r.data.options.length} designs. Tap one to see it big, download it, or tell me what to change. ${r.data.creditsLeft} poster credit${r.data.creditsLeft === 1 ? "" : "s"} left.`, design: r.data };
+      return { ok: true, kind: "posters", text: `Here are ${r.data.options.length} designs. Tap one to see it big, download it, tell me what to change, or tap ✦ AI redesign for a full-quality remake. ${r.data.creditsLeft} poster credit${r.data.creditsLeft === 1 ? "" : "s"} left.`, design: r.data, brief: a.brief, price: a.price };
     }
     case "edit_poster": {
       if (!ctx.poster) return { ok: false, error: "Design a poster first, then tell me what to change." };

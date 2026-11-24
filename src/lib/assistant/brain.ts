@@ -62,7 +62,7 @@ const KNOWLEDGE = `What Knotfy is: a platform for businesses that sell on WhatsA
 - Link: knotfy.com/<name> opens their WhatsApp chat in one tap. Each place they post gets its own channel link (e.g. /<name>/ig); chats arrive with a small ref code (IG-K7Q2) so Knotfy knows which post brought each chat.
 - Sales: they log a sale (paste the buyer's first message with the ref, or a payment screenshot, or pick the channel) and Knotfy shows which channel made money.
 - Trust/profile page: knotfy.com/p/<name> with photos, socials, delivery, payment and refund terms.
-- Agent (Studio): writes posts and replies, makes posters from pro templates (poster credits), finds old customers to message.
+- Agent (Studio): writes posts and replies, makes posters from pro templates (poster credits), finds old customers to message. ✦ AI redesign: a full-quality remake of a design's original artwork for the seller (2 credits, ~1-2 minutes; tap it under any poster), then changes at 1 credit each.
 - Explore: a directory buyers browse by category and city; Pro sellers can be listed (Promote page). "Top of Explore" puts them first for ₦2,000/7 days.
 - Boost: Knotfy runs Instagram/Facebook ads for them from ₦5,000; every chat from the ad is tracked.
 - Ban switch: if WhatsApp bans their number, one tap moves every link to a backup number.

@@ -369,6 +369,7 @@ model PosterTemplate {
   updatedAt          DateTime  @updatedAt
 
   @@index([status, createdAt])
+  blueprint   String    @default("") // AI engine: text slots, palette, locked elements (worked out on first premium use)
 }
 
 /** A seller's finished poster (filled + edited template). Immutable: every save is a new row, so its image caches forever. */
@@ -481,6 +482,31 @@ model AssistantMessage {
   role      String   // user | assistant
   text      String
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Images made by the premium AI poster engine (full redesigns of an uploaded template), served at /api/poster-ai/<id>.
+model PosterAiImage {
+  id        String   @id @default(cuid())
+  userId    String?
+  mime      String   @default("image/jpeg")
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// One premium AI poster (the engine's full record, so the seller can keep asking for changes).
+model PosterAiGeneration {
+  id         String   @id // the engine's generation id
+  userId     String
+  templateId String
+  imageId    String
+  record     String   // engine PosterGenerationRecord (JSON)
+  costUsd    Float    @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([userId, createdAt])
 }

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { assistantHistory, assistantRun, assistantSend, assistantUpload, type RunResult } from "@/app/dashboard/assistant-actions";
+import { aiPosterPremium, aiPosterPremiumEdit } from "@/app/dashboard/ai-actions";
 import type { ProposedAction, Turn } from "@/lib/assistant/brain";
 import type { PosterDoc, SizeKey } from "@/lib/posters/schema";
 import { fileToDataUrl } from "../ai/image";
@@ -148,7 +149,7 @@ export function AssistantDock() {
                   )}
                 </div>
               </div>
-            ) : <ResultView key={m.id} r={m.result} onPick={(doc, size) => poster && setPoster({ ...poster, doc, size })} />)}
+            ) : <ResultView key={m.id} r={m.result} photoId={photos[0] ?? null} onPick={(doc, size) => poster && setPoster({ ...poster, doc, size })} />)}
             {busy && <div className="flex items-center gap-2.5"><Orb size={24} thinking /><span className="kn-shimmer text-[14.5px] font-medium">{running ? "Working on it…" : "Thinking…"}</span></div>}
             {error && <p className="rounded-[18px] bg-[#fff4e5] px-4 py-3 text-[13.5px] text-[#9a5b00]">{error}</p>}
           </div>
@@ -179,9 +180,13 @@ export function AssistantDock() {
   );
 }
 
-function ResultView({ r, onPick }: { r: RunResult; onPick: (doc: PosterDoc, size: SizeKey) => void }) {
+function ResultView({ r, onPick, photoId }: { r: RunResult; onPick: (doc: PosterDoc, size: SizeKey) => void; photoId?: string | null }) {
   const [sel, setSel] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [prem, setPrem] = useState<{ id: string; image: string } | null>(null);
+  const [premErr, setPremErr] = useState<string | null>(null);
+  const [premAsk, setPremAsk] = useState("");
+  const [premBusy, startPrem] = useTransition();
   if (!r.ok) return <p className="ml-[34px] rounded-[18px] bg-[#fff4e5] px-4 py-3 text-[13.5px] text-[#9a5b00]">{r.error}{r.upgrade ? <> <Link href="/dashboard/billing" className="font-medium underline">See plans</Link></> : null}</p>;
   if (r.kind === "text") return (
     <div className="ml-[34px] text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]">
@@ -209,6 +214,25 @@ function ResultView({ r, onPick }: { r: RunResult; onPick: (doc: PosterDoc, size
         <button onClick={save} disabled={saving} className="h-10 flex-1 rounded-full bg-[#1d1d1f] text-[14px] font-semibold text-white disabled:opacity-50">{saving ? "Preparing…" : "Download"}</button>
         <Link href="/dashboard/studio?tab=poster" className="grid h-10 flex-1 place-items-center rounded-full bg-black/[.05] text-[14px] font-medium text-[#1d1d1f] hover:bg-black/[.08]">Open in Studio</Link>
       </div>
+      {r.kind === "posters" && (
+        <div className="mt-3 rounded-[20px] bg-[#1d1d1f] p-4 text-white">
+          <p className="text-[14px] font-semibold">✦ AI redesign</p>
+          <p className="mt-0.5 text-[12.5px] leading-snug text-white/70">A full-quality remake of this design&apos;s original artwork for your business. About 1–2 minutes · 2 poster credits.</p>
+          {!prem && <button disabled={premBusy} onClick={() => { setPremErr(null); startPrem(async () => { const x = await aiPosterPremium({ templateId: r.design.options[Math.min(sel, r.design.options.length - 1)].templateId, linkId: r.design.ctx.linkId, brief: r.brief, price: r.price, photoId: photoId ?? r.design.ctx.photos[0] ?? null }); if (x.ok) setPrem({ id: x.id, image: x.image }); else setPremErr(x.error); }); }} className="mt-3 h-10 w-full rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c] disabled:opacity-60">{premBusy ? "Designing… (keep this open)" : "Redesign this one"}</button>}
+          {premErr && <p className="mt-2 text-[12.5px] text-[#ffd8a8]">{premErr}</p>}
+          {prem && (
+            <div className="mt-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={prem.image} alt="AI redesigned poster" className={`w-full rounded-[14px] ${premBusy ? "opacity-60" : ""}`} />
+              <form onSubmit={(e) => { e.preventDefault(); if (!premAsk.trim()) return; startPrem(async () => { const x = await aiPosterPremiumEdit({ id: prem.id, request: premAsk }); if (x.ok) { setPrem({ id: x.id, image: x.image }); setPremAsk(""); } else setPremErr(x.error); }); }} className="mt-2.5 flex gap-1.5">
+                <input value={premAsk} onChange={(e) => setPremAsk(e.target.value)} placeholder="Change something · 1 credit" className="h-10 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-[14px] text-white outline-none placeholder:text-white/50" />
+                <button disabled={premBusy || !premAsk.trim()} className="h-10 shrink-0 rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#1d1d1f] disabled:opacity-40">{premBusy ? "…" : "Send"}</button>
+              </form>
+              <a href={`${prem.image}?download=1`} className="mt-2 grid h-10 place-items-center rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c]">Download</a>
+            </div>
+          )}
+        </div>
+      )}
       {r.kind === "posters" && r.design.caption && <div className="mt-3 rounded-[18px] border border-black/[.06] bg-white p-4"><p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#1d1d1f]">{r.design.caption}</p><div className="mt-2"><CopyButton text={r.design.caption} /></div></div>}
     </div>
   );

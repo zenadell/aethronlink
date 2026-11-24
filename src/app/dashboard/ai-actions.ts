@@ -231,3 +231,36 @@ export async function savePoster(input: { doc: unknown; size: string; caption: s
   const p = await db.poster.create({ data: { userId: user.id, doc: JSON.stringify(doc), size: isSize(input.size) ? input.size : doc.size, caption: String(input.caption ?? "").slice(0, 2000), templateId: input.templateId ?? null } });
   return { ok: true, id: p.id };
 }
+
+/* ── Premium AI redesign (the poster-maker engine): remakes the original uploaded design for the seller. ── */
+
+export async function aiPosterPremium(input: { templateId: string; linkId: string; brief: string; price?: string; photoId?: string | null }): Promise<{ ok: true; id: string; image: string; creditsLeft: number } | { ok: false; error: string; upgrade?: boolean }> {
+  const user = await requireUser();
+  if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
+  const { premiumCreate, premiumOn, PREMIUM_COST } = await import("@/lib/posters/premium");
+  if (!premiumOn()) return { ok: false, error: "AI redesign isn't switched on yet." };
+  const bal = await creditBalance(user);
+  if (bal.left < PREMIUM_COST) return { ok: false, error: `An AI redesign uses ${PREMIUM_COST} poster credits and you have ${bal.left}. Get a pack to continue.`, upgrade: true };
+  const link = await db.link.findFirst({ where: { id: String(input.linkId), userId: user.id }, select: { id: true } });
+  const brief = String(input.brief ?? "").trim().slice(0, 600);
+  const price = String(input.price ?? "").trim().slice(0, 40);
+  if (!brief) return { ok: false, error: "Tell us what the poster is for." };
+  const r = await premiumCreate({ userId: user.id, templateId: String(input.templateId), linkId: link?.id, prompt: price ? `${brief}. Price: ${price}.` : brief, productPhotoId: input.photoId ?? null });
+  if (!r.ok) return r;
+  // Charged only after it worked: one credit row per credit, carrying the real AI cost on the first.
+  for (let i = 0; i < PREMIUM_COST; i++) await spendCredit(user, { note: `premium: ${brief}`, costUsd: i === 0 ? r.costUsd : 0, provider: "premium" });
+  return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_COST };
+}
+
+export async function aiPosterPremiumEdit(input: { id: string; request: string }): Promise<{ ok: true; id: string; image: string; creditsLeft: number } | { ok: false; error: string; upgrade?: boolean }> {
+  const user = await requireUser();
+  const { premiumEdit, PREMIUM_EDIT_COST } = await import("@/lib/posters/premium");
+  const bal = await creditBalance(user);
+  if (bal.left < PREMIUM_EDIT_COST) return { ok: false, error: NO_CREDITS, upgrade: true };
+  const request = String(input.request ?? "").trim().slice(0, 400);
+  if (!request) return { ok: false, error: "Say what you'd like to change." };
+  const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request });
+  if (!r.ok) return r;
+  await spendCredit(user, { note: `premium edit: ${request}`, costUsd: r.costUsd, provider: "premium" });
+  return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_EDIT_COST };
+}
