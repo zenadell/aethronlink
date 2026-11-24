@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { pooledGeminiClient } from "../../ai-keys";
 import { applySlotCasing, snapToSupportedAspectRatio } from "./aspect-ratio";
 import { learnBrandFromWebsite } from "./brand-learner";
 import {
@@ -73,17 +74,10 @@ function emptyUsage(): TokenUsageBreakdown {
 }
 
 export function getGeminiClient(apiKeyOverride?: string): GoogleGenAI {
-  const apiKey =
-    apiKeyOverride?.trim() ||
-    process.env.GEMINI_API_KEY?.trim() ||
-    process.env.GOOGLE_API_KEY?.trim();
-
-  if (!apiKey) {
-    throw new Error(
-      "Missing GEMINI_API_KEY. Set GEMINI_API_KEY in .env.local or enter your Gemini API Key in the top bar."
-    );
-  }
-  return new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
+  // Knotfy: a key passed in is used as-is; otherwise calls go through the key pool (Admin → AI keys),
+  // which retries when Google is busy and moves to the next key when one runs out of credit.
+  if (apiKeyOverride?.trim()) return new GoogleGenAI({ apiKey: apiKeyOverride.trim(), apiVersion: "v1beta" });
+  return pooledGeminiClient();
 }
 
 function normalizeImageMimeType(

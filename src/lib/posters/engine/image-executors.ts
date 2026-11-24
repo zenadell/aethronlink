@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { pooledGeminiClient } from "../../ai-keys";
 import {
   ImageExecutorModelId,
   SupportedAspectRatio,
@@ -169,18 +170,8 @@ export async function executeImageEditWithModel(params: {
   const startedAt = Date.now();
 
   if (imageModel === "gemini-3.1-flash-lite-image") {
-    const apiKey =
-      geminiApiKey?.trim() ||
-      process.env.GEMINI_API_KEY?.trim() ||
-      process.env.GOOGLE_API_KEY?.trim();
-
-    if (!apiKey) {
-      throw new Error(
-        "Missing GEMINI_API_KEY for gemini-3.1-flash-lite-image. Enter it in the top bar or .env.local."
-      );
-    }
-
-    const client = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
+    // Knotfy: a key passed in is used as-is; otherwise the key pool (Admin → AI keys).
+    const client = geminiApiKey?.trim() ? new GoogleGenAI({ apiKey: geminiApiKey.trim(), apiVersion: "v1beta" }) : pooledGeminiClient();
     const inputParts: Array<
       | { type: "text"; text: string }
       | {

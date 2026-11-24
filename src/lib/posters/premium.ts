@@ -14,7 +14,8 @@ import type { LearnedBrandProfile, PosterGenerationRecord, PosterTemplate, Templ
 
 export const PREMIUM_COST = 2; // poster credits for a new premium poster
 export const PREMIUM_EDIT_COST = 1; // per change asked for afterwards
-export const premiumOn = () => !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+/** The AI redesign can run when there's a Gemini key (Admin → AI keys, or the Vercel setting). */
+export const premiumOn = async () => (await import("../ai-keys")).geminiAvailable();
 
 /**
  * One painter per plan, no jumping between models: Pro uses Gemini Flash-Lite Image (cheap; one more
@@ -133,5 +134,49 @@ export async function premiumEdit(p: { userId: string; generationId: string; ins
   } finally {
     setOwner(null);
     forget([templateUrl(g.templateId), imageUrl(img.id)]);
+  }
+}
+
+/* ── Showcase (Admin → Posters → Showcase): a library design remade for Knotfy itself, for the upgrade pop-up ── */
+
+const KNOTFY_BRAND = (): LearnedBrandProfile => ({
+  websiteUrl: "https://knotfy.com", displayDomain: "knotfy.com", companyName: "Knotfy", industry: "Software for small businesses that sell on WhatsApp",
+  tagline: "Sell more on WhatsApp", summary: "Knotfy gives WhatsApp sellers a professional link, a business page buyers trust, sales tracking and an AI agent that makes posters and replies to buyers.",
+  keyOfferings: ["Professional WhatsApp link", "Business page buyers trust", "AI agent", "Sales tracking"], valueProposition: "Look professional, sell more, see what works.",
+  contactInfo: "knotfy.com", toneOfVoice: "Confident, warm, premium", brandColors: ["#00c46a", "#06140c"], learnedAt: new Date().toISOString(),
+});
+
+/** Runs the full engine on a library design with Knotfy's brand. Any phone or laptop screen gets the Knotfy app. */
+export async function knotfyShowcase(p: { userId: string; templateId: string; note: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
+  const template = await loadTemplate(p.templateId);
+  if (!template) return { ok: false as const, error: "That design can't be remade (no original image)." };
+  const { readFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  const app = await readFile(path.join(process.cwd(), "public/upsell/knotfy-app.jpg"));
+  const logo = await sharp(path.join(process.cwd(), "public/knotfy-mark.png")).resize(400).png().toBuffer();
+  setOwner(p.userId);
+  try {
+    const out = await runSystemControlledPosterPipeline({
+      template,
+      request: {
+        prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the professional WhatsApp link, the business page and the AI agent."}
+If the design has a phone, tablet or laptop screen, show the attached Knotfy app screenshot on that screen. Keep every person, object and its position exactly as in the original design.
+Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
+        brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 1,
+        referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy app screenshot (for any device screen in the design)",
+        brandLogoBase64: logo.toString("base64"), brandLogoMimeType: "image/png",
+      },
+    });
+    const { costUsd } = await flush(p.userId);
+    const imageId = out.record.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
+    return { ok: true as const, imageId, costUsd };
+  } catch (e) {
+    console.warn("[showcase] failed", e);
+    await flush(p.userId).catch(() => null);
+    const s = (e as { status?: number }).status;
+    return { ok: false as const, error: s === 429 ? "Google's daily limit for your Gemini keys is used up. Add another key in Admin → AI keys, or try again tomorrow." : s === 402 || s === 403 ? "Your Gemini keys are out of credit. Add a key in Admin → AI keys." : s === 503 ? "Google is very busy right now. Try again in a few minutes." : "The engine couldn't finish this one. Try again, or pick another design." };
+  } finally {
+    setOwner(null);
+    forget([templateUrl(p.templateId)]);
   }
 }

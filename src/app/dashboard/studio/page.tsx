@@ -23,6 +23,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     creditBalance(user),
     featureOn("posters"),
   ]);
+  // The upgrade pop-up's example pair (Admin → Posters → Showcase).
+  const sc = await db.showcase.findFirst({ where: { published: true }, select: { proImageId: true, starterImageId: true } });
+  const showcase = sc ? { pro: `/api/poster-ai/${sc.proImageId}`, starter: `/api/poster-ai/${sc.starterImageId}` } : null;
   // Switched off in admin: sellers see "coming soon"; admins keep using it to test.
   // Admins can add ?as=seller to see exactly what sellers see while it's off.
   const sellerView = user.role === "admin" && sp.as === "seller";
@@ -48,7 +51,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" || sellerView ? "poster" : "post"}
       photosByLink={photosByLink}
       hasTemplates={postersOn /* Signature designs are always available */}
-      posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView, premium: premiumOn(), pro: user.role === "admin" ? !sellerView : hasProPosters(user) }}
+      posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView, premium: await premiumOn(), pro: user.role === "admin" ? !sellerView : hasProPosters(user), showcase }}
       followup={sp.followup === "1"}
       bestTime={peak.n >= 5 ? `${DAYS[peak.d]} around ${BLOCKS[peak.b]}` : null}
       bestChannel={best && best.perChat > 0 ? best.label : null}

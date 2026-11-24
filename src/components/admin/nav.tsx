@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/admin/reviews", label: "Reviews", icon: I("M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7z") },
   { href: "/admin/marketing", label: "Marketing", icon: I("M4 19V9l8-5 8 5v10M9 19v-5h6v5M4 19h16") },
   { href: "/admin/emails", label: "Emails", icon: I("M4 6h16v12H4zM4 7l8 6 8-6") },
+  { href: "/admin/ai-keys", label: "AI keys", icon: I("M15 7a4 4 0 1 1-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 1 15 7zM16 10h.01") },
   { href: "/admin/ai", label: "AI assistant", icon: I("M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"), ai: true },
   { href: "/admin/audit", label: "Audit log", icon: I("M9 5h10M9 12h10M9 19h10M5 5h.01M5 12h.01M5 19h.01") },
 ];
@@ -22,7 +23,7 @@ export function AdminNav({ counts }: { counts: { mod: number; boost: number } })
   return (
     <nav className="space-y-0.5">
       {ITEMS.map((it) => {
-        const on = it.exact ? path === it.href : path.startsWith(it.href);
+        const on = it.exact ? path === it.href : path === it.href || path.startsWith(`${it.href}/`);
         const n = it.badge ? counts[it.badge as "mod" | "boost"] : 0;
         return (
           <Link key={it.href} href={it.href} className={`group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] transition ${on ? "bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_3px_rgba(0,0,0,.06)]" : "text-ink-2 hover:bg-black/[.04] hover:text-ink"}`}>

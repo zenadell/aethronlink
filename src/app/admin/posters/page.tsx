@@ -51,6 +51,14 @@ export default async function PostersAdmin() {
         </div>
       </section>
 
+      <Link href="/admin/posters/showcase" className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-[26px] p-5 transition hover:shadow-[0_0_0_1.5px_var(--brand)] sm:p-6">
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold">Showcase · the upgrade pop-up example</h2>
+          <p className="mt-1 text-[13px] text-muted">Pick a library design, generate a Knotfy version with the AI redesign next to a Signature one, and publish it to show Starter sellers what Pro gets.</p>
+        </div>
+        <span className="inline-flex h-10 items-center rounded-full bg-black/[.06] px-5 text-[13.5px] font-semibold text-ink">Open showcase →</span>
+      </Link>
+
       <Link href="/admin/posters/library" className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-[26px] p-5 transition hover:shadow-[0_0_0_1.5px_var(--brand)] sm:p-6">
         <div className="min-w-0">
           <h2 className="text-[17px] font-semibold">Poster library · {inLibrary.toLocaleString("en")} designs</h2>

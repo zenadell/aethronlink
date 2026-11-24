@@ -240,7 +240,7 @@ export async function aiPosterPremium(input: { templateId: string; linkId: strin
   const user = await requireUser();
   if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
   const { premiumCreate, premiumOn, PREMIUM_COST } = await import("@/lib/posters/premium");
-  if (!premiumOn()) return { ok: false, error: "AI redesign isn't switched on yet." };
+  if (!(await premiumOn())) return { ok: false, error: "AI redesign isn't switched on yet." };
   const { hasProPosters } = await import("@/lib/plans");
   if (!hasProPosters(user) && user.role !== "admin") return { ok: false, error: "The AI redesign is part of Pro. Upgrade to remake any library design for your business.", upgrade: true };
   const bal = await creditBalance(user);
@@ -285,7 +285,7 @@ export async function libraryPicks(input: { brief: string; linkId?: string }) {
   const link = await db.link.findFirst({ where: { userId: user.id, ...(input.linkId ? { id: input.linkId } : {}) }, select: { category: true }, orderBy: { createdAt: "asc" } });
   const cat = link && (CATEGORIES as readonly string[]).includes(link.category) ? link.category : null;
   const { premiumOn } = await import("@/lib/posters/premium");
-  return topPicks(String(input.brief ?? "").slice(0, 600), cat, 3, premiumOn());
+  return topPicks(String(input.brief ?? "").slice(0, 600), cat, 3, await premiumOn());
 }
 
 /** Browse the whole library: newest and most used first, with a category and search words. Free. */
@@ -294,7 +294,7 @@ export async function libraryBrowse(input: { category?: string; q?: string; skip
   if (!user) return { items: [], total: 0 };
   const { browse } = await import("@/lib/posters/library");
   const { premiumOn } = await import("@/lib/posters/premium");
-  return browse({ category: input.category, q: String(input.q ?? "").slice(0, 80), skip: Math.max(0, Number(input.skip) || 0), take: 24, withLibrary: premiumOn() });
+  return browse({ category: input.category, q: String(input.q ?? "").slice(0, 80), skip: Math.max(0, Number(input.skip) || 0), take: 24, withLibrary: await premiumOn() });
 }
 
 /* ── Signature designs: Knotfy's own elegant design, made with the seller's brand. 1 credit; changes 1 each. ── */

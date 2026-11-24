@@ -21,7 +21,7 @@ type Design = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>[
 const CHIPS = ["Make the background red", "Move the price to the top", "Use my second photo", "Remove the badge"];
 const LETTERING_CHIP = "Match the original lettering";
 
-export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean; comingSoon: boolean; sellerView: boolean; premium: boolean; pro: boolean };
+export type PosterCredits = { left: number; allowance: number; packs: { id: string; credits: number; price: number; label: string }[]; justPaid: boolean; adminPreview: boolean; comingSoon: boolean; sellerView: boolean; premium: boolean; pro: boolean; showcase: { pro: string; starter: string } | null };
 const naira = (kobo: number) => "₦" + (kobo / 100).toLocaleString("en");
 
 /** Shown when the seller is out of poster credits: packs never expire, and are used after the monthly allowance. */
@@ -216,7 +216,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         {error && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{error.text}</p>}
         {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}
         {hasTemplates && <LibraryPicker brief={form.brief} linkId={linkId} chosen={chosen} pro={credits.pro} onLocked={() => setUpsell({ mine: null })} onChoose={setChosen} />}
-        <ProUpsell open={!!upsell} mine={upsell?.mine} onClose={() => setUpsell(null)} />
+        <ProUpsell open={!!upsell} mine={upsell?.mine} showcase={credits.showcase} onClose={() => setUpsell(null)} />
         {premium && <PremiumRedesign key={`${premium.id}-${premium.run}`} auto templateId={premium.id} linkId={linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
         {signature && <SignatureResult key={signature.run} form={signature.form} mode={signature.mode} onDone={offerPro} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
         <StatusSheet open={busy} state="working" onClose={() => {}} title="Designing your posters…" body="Your agent is picking designs and writing your words." />
