@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { aiPosterPremium, aiPosterPremiumEdit } from "@/app/dashboard/ai-actions";
 import { inputCls } from "../ui";
+import { StatusSheet } from "../status-sheet";
 
 /**
  * Premium AI redesign of the chosen design: the poster-maker engine remakes the original uploaded
@@ -15,10 +16,11 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
   const [ask, setAsk] = useState("");
   const [busy, start] = useTransition();
   const [mode, setMode] = useState<"make" | "edit" | null>(null);
-  const make = () => { setError(null); setMode("make"); start(async () => {
+  const [sheet, setSheet] = useState<"working" | "success" | "error" | null>(null);
+  const make = () => { setError(null); setMode("make"); setSheet("working"); start(async () => {
     const r = await aiPosterPremium({ templateId, linkId, brief, price, photoId });
-    if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
-    setRes({ id: r.id, image: r.image }); onCredits(r.creditsLeft);
+    if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); setSheet("error"); return; }
+    setRes({ id: r.id, image: r.image }); onCredits(r.creditsLeft); setSheet("success");
   }); };
   // Started from "Make my poster": run once as soon as it appears (the seller already confirmed the cost).
   const started = useRef(false);
@@ -31,6 +33,10 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
 
   return (
     <div className="rounded-[26px] bg-[#0f1a14] p-4 text-white sm:p-5">
+      <StatusSheet open={!!sheet} state={sheet ?? "working"} onClose={() => setSheet(null)}
+        title={sheet === "working" ? "The AI is remaking your design…" : sheet === "error" ? "There is a problem" : "Your poster is ready"}
+        body={sheet === "working" ? "Planning the words, painting the poster and checking it. About 1–2 minutes; keep this page open." : sheet === "error" ? error?.text : "Download it, or ask for any change (1 credit each)."}
+        actions={sheet === "error" ? [{ label: "Close", primary: true }] : [{ label: "See my poster", primary: true }]} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold tracking-[-0.01em]">✦ AI redesign</p>

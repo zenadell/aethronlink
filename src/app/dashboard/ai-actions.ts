@@ -282,7 +282,8 @@ export async function libraryPicks(input: { brief: string; linkId?: string }) {
   const { CATEGORIES } = await import("@/lib/posters/schema");
   const link = await db.link.findFirst({ where: { userId: user.id, ...(input.linkId ? { id: input.linkId } : {}) }, select: { category: true }, orderBy: { createdAt: "asc" } });
   const cat = link && (CATEGORIES as readonly string[]).includes(link.category) ? link.category : null;
-  return topPicks(String(input.brief ?? "").slice(0, 600), cat);
+  const { premiumOn } = await import("@/lib/posters/premium");
+  return topPicks(String(input.brief ?? "").slice(0, 600), cat, 3, premiumOn());
 }
 
 /** Browse the whole library: newest and most used first, with a category and search words. Free. */
@@ -290,5 +291,43 @@ export async function libraryBrowse(input: { category?: string; q?: string; skip
   const user = await libraryUser();
   if (!user) return { items: [], total: 0 };
   const { browse } = await import("@/lib/posters/library");
-  return browse({ category: input.category, q: String(input.q ?? "").slice(0, 80), skip: Math.max(0, Number(input.skip) || 0), take: 24 });
+  const { premiumOn } = await import("@/lib/posters/premium");
+  return browse({ category: input.category, q: String(input.q ?? "").slice(0, 80), skip: Math.max(0, Number(input.skip) || 0), take: 24, withLibrary: premiumOn() });
+}
+
+/* ── Signature designs: Knotfy's own elegant design, made with the seller's brand. 1 credit; changes 1 each. ── */
+type SigResult = { ok: true; id: string; image: string; creditsLeft: number; reply?: string } | { ok: false; error: string; upgrade?: boolean };
+
+export async function aiSignatureMake(fd: FormData): Promise<SigResult> {
+  const user = await requireUser();
+  if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
+  const bal = await creditBalance(user);
+  if (bal.left <= 0) return { ok: false, error: NO_CREDITS, upgrade: true };
+  const s = await posterSetup(user.id, fd);
+  if (!s) return { ok: false, error: "Create a link first." };
+  const brief = String(fd.get("brief") ?? "").trim().slice(0, 600);
+  if (!brief) return { ok: false, error: "Tell us what the poster is for." };
+  const { makeSignature } = await import("@/lib/posters/signature");
+  const r = await makeSignature({
+    userId: user.id, signatureId: String(fd.get("signature") ?? ""), linkId: s.link.id, url: s.url, brief,
+    price: formatPrice(String(fd.get("price") ?? ""), s.b.currency), oldPrice: formatPrice(String(fd.get("oldPrice") ?? ""), s.b.currency),
+    lang: fd.get("lang") === "pidgin" ? "pidgin" : "english", photoId: s.photos[0] ?? null,
+  });
+  if (!r.ok) return r;
+  await spendCredit(user, { note: `signature: ${brief}` });
+  return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - 1 };
+}
+
+export async function aiSignatureEdit(input: { id: string; request: string }): Promise<SigResult> {
+  const user = await requireUser();
+  if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
+  const bal = await creditBalance(user);
+  if (bal.left <= 0) return { ok: false, error: NO_CREDITS, upgrade: true };
+  const request = String(input.request ?? "").trim().slice(0, 400);
+  if (!request) return { ok: false, error: "Say what you'd like to change." };
+  const { editSignature } = await import("@/lib/posters/signature");
+  const r = await editSignature({ userId: user.id, id: String(input.id), request });
+  if (!r.ok) return r;
+  await spendCredit(user, { note: `signature edit: ${request}` });
+  return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - 1, reply: r.reply };
 }

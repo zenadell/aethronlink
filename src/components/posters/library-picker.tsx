@@ -3,6 +3,11 @@ import { useEffect, useState, useTransition } from "react";
 import { libraryBrowse, libraryPicks } from "@/app/dashboard/ai-actions";
 import type { LibraryItem } from "@/lib/posters/library";
 
+/** Signature designs: always available, drawn with the seller's own name, logo and photo. */
+const SIGNATURES: LibraryItem[] = [
+  { id: "sig-product", name: "Signature · Product" }, { id: "sig-statement", name: "Signature · Bold" },
+  { id: "sig-stat", name: "Signature · Big offer" }, { id: "sig-steps", name: "Signature · How to order" },
+].map((s) => ({ ...s, category: "general", kind: "signature" as const, occasions: [], styles: [], colors: [], description: "", preview: `/api/poster/signature/${s.id}` }));
 const CATS = ["fashion", "beauty", "hair", "food", "gadgets", "home", "events", "services", "sale", "general"];
 
 function Tile({ item, chosen, onPick }: { item: LibraryItem; chosen: boolean; onPick: () => void }) {
@@ -22,7 +27,7 @@ function Tile({ item, chosen, onPick }: { item: LibraryItem; chosen: boolean; on
  * only when the seller presses Make my poster.
  */
 export function LibraryPicker({ brief, linkId, chosen, onChoose }: { brief: string; linkId: string; chosen: LibraryItem | null; onChoose: (i: LibraryItem | null) => void }) {
-  const [tab, setTab] = useState<"best" | "browse">("best");
+  const [tab, setTab] = useState<"best" | "signature" | "browse">("best");
   const [picks, setPicks] = useState<LibraryItem[] | null>(null);
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -55,14 +60,19 @@ export function LibraryPicker({ brief, linkId, chosen, onChoose }: { brief: stri
           <p className="text-[12.5px] text-muted">{chosen ? <>Chosen: <b className="font-medium text-ink-2">{chosen.name}</b> · <button type="button" onClick={() => onChoose(null)} className="underline">clear</button></> : "Optional. Choose one you like, or let the agent pick 3 for you."}</p>
         </div>
         <div className="inline-flex rounded-full bg-black/[.05] p-1">
-          {(["best", "browse"] as const).map((t) => <button type="button" key={t} onClick={() => setTab(t)} className={`rounded-full px-3.5 py-1.5 text-[13px] ${tab === t ? "bg-white font-medium shadow-sm" : "text-muted"}`}>{t === "best" ? "Best for you" : "Browse all"}</button>)}
+          {(["best", "signature", "browse"] as const).map((t) => <button type="button" key={t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1.5 text-[13px] ${tab === t ? "bg-white font-medium shadow-sm" : "text-muted"}`}>{t === "best" ? "Best for you" : t === "signature" ? "Signature" : "Browse all"}</button>)}
         </div>
       </div>
 
-      {tab === "best" ? (
+      {tab === "signature" ? (
+        <div className="mt-4">
+          <p className="mb-3 text-[12.5px] text-muted">Knotfy&apos;s own design, with your name, logo, photo, price and link. Ready in seconds · 1 credit.</p>
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 @2xl:grid-cols-4">{SIGNATURES.map((i) => <Tile key={i.id} item={i} chosen={chosen?.id === i.id} onPick={() => toggle(i)} />)}</div>
+        </div>
+      ) : tab === "best" ? (
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-          {picks ? picks.map((i) => <Tile key={i.id} item={i} chosen={chosen?.id === i.id} onPick={() => toggle(i)} />) : [0, 1, 2].map((n) => <div key={n} className="skel aspect-[4/5]" />)}
-          {picks && !picks.length && <p className="col-span-3 rounded-2xl bg-[#f6f6f3] px-4 py-5 text-center text-[13px] text-muted">{brief.trim() ? "No library designs for your kind of business yet." : "Describe your post and the best designs for it show up here."} Press <b className="font-medium text-ink-2">Design 3 posters</b> and your agent makes them for you, or <button type="button" onClick={() => setTab("browse")} className="font-medium text-brand underline">browse everything</button>.</p>}
+          {/* The Signature product design always fits; library matches fill the other spots. */}
+          {picks ? [SIGNATURES[0], ...picks.slice(0, 2)].map((i) => <Tile key={i.id} item={i} chosen={chosen?.id === i.id} onPick={() => toggle(i)} />) : [0, 1, 2].map((n) => <div key={n} className="skel aspect-[4/5]" />)}
         </div>
       ) : (
         <div className="mt-4">

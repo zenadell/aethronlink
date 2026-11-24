@@ -106,7 +106,7 @@ export function tagsFrom(l: Label): Tags {
 
 /* ── Finding designs for a seller ── */
 
-export type LibraryItem = { id: string; name: string; category: string; kind: "library" | "layered"; occasions: string[]; styles: string[]; colors: string[]; description: string; preview: string };
+export type LibraryItem = { id: string; name: string; category: string; kind: "library" | "layered" | "signature"; occasions: string[]; styles: string[]; colors: string[]; description: string; preview: string };
 type Row = { id: string; name: string; category: string; status: string; tags: string; uses: number; sourceImage?: unknown };
 
 const SYNONYMS: Record<string, string[]> = {
@@ -152,10 +152,11 @@ const toItem = (r: Row): LibraryItem => {
 };
 const SELECT = { id: true, name: true, category: true, status: true, tags: true, uses: true } as const;
 const VISIBLE = { OR: [{ status: "live" }, { status: "library", tags: { not: "" } }] };
+const visible = (withLibrary: boolean) => (withLibrary ? VISIBLE : { status: "live" });
 
 /** The 3 designs that best fit what the seller described. No AI: matching on the labels, so it's free. */
-export async function topPicks(brief: string, category: string | null, n = 3): Promise<LibraryItem[]> {
-  const rows = await db.posterTemplate.findMany({ where: VISIBLE, select: SELECT });
+export async function topPicks(brief: string, category: string | null, n = 3, withLibrary = true): Promise<LibraryItem[]> {
+  const rows = await db.posterTemplate.findMany({ where: visible(withLibrary), select: SELECT });
   const b = words(brief);
   // Only designs that fit this seller: their own kind of business, or general/sale designs that match their words.
   // A fashion seller never gets software posters; with nothing suitable, the Studio falls back to "Design 3 posters".
@@ -167,9 +168,9 @@ export async function topPicks(brief: string, category: string | null, n = 3): P
 }
 
 /** Browse the whole library, newest first, with optional category and search words. */
-export async function browse(o: { category?: string; q?: string; skip?: number; take?: number }) {
+export async function browse(o: { category?: string; q?: string; skip?: number; take?: number; withLibrary?: boolean }) {
   const take = Math.min(48, o.take ?? 24);
-  const where = { AND: [VISIBLE, ...(o.category && (CATEGORIES as readonly string[]).includes(o.category) ? [{ category: o.category as Category }] : [])] };
+  const where = { AND: [visible(o.withLibrary ?? true), ...(o.category && (CATEGORIES as readonly string[]).includes(o.category) ? [{ category: o.category as Category }] : [])] };
   if (o.q?.trim()) {
     // Search ranks everything by the same matching as the top picks (the library is small enough to score in memory).
     const rows = await db.posterTemplate.findMany({ where, select: SELECT });

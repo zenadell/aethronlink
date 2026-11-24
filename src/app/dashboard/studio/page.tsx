@@ -5,6 +5,7 @@ import { aiQuota } from "@/lib/ai";
 import { Studio } from "@/components/ai/studio";
 import { creditBalance, POSTER_PACKS } from "@/lib/posters/credits";
 import { featureOn } from "@/lib/features";
+import { premiumOn } from "@/lib/posters/premium";
 import { UrlSheet } from "@/components/status-sheet";
 
 export const metadata = { title: "Your agent · Knotfy" };
@@ -47,7 +48,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" || sellerView ? "poster" : "post"}
       photosByLink={photosByLink}
       hasTemplates={postersOn && liveTemplates > 0}
-      posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView }}
+      posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView, premium: premiumOn() }}
       followup={sp.followup === "1"}
       bestTime={peak.n >= 5 ? `${DAYS[peak.d]} around ${BLOCKS[peak.b]}` : null}
       bestChannel={best && best.perChat > 0 ? best.label : null}
