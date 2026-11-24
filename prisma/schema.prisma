@@ -518,3 +518,23 @@ model PosterAiGeneration {
 
   @@index([userId, createdAt])
 }
+
+/// Knotfy's own social posts: the marketing studio drafts one a day (or from a screenshot), the founder approves and posts.
+model MarketingPost {
+  id           String    @id @default(cuid())
+  day          String    // YYYY-MM-DD (Lagos) the post is for
+  status       String    @default("draft") // draft | approved | posted | skipped
+  source       String    @default("auto") // auto | screenshot | manual
+  topic        String    @default("") // the theme, so the next days don't repeat it
+  layout       String    @default("statement") // statement | phone | steps | stat
+  copy         String    @default("{}") // JSON: kicker, headline, sub, cta, points[]
+  captions     String    @default("{}") // JSON: instagram, facebook, x, tiktok, linkedin, threads, whatsapp
+  note         String    @default("") // what the founder asked for
+  screenshot   Bytes?    // the founder's screenshot (phone layout)
+  postedTo     String    @default("") // comma separated platforms marked as posted
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([day])
+  @@index([status, day])
+}

@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30, static: 180 },
   },
   // The poster renderer reads its bundled fonts from disk; make sure they ship with the functions.
-  outputFileTracingIncludes: { "/api/poster": POSTER_FONTS, "/api/poster/[id]": POSTER_FONTS },
+  outputFileTracingIncludes: { "/api/poster": POSTER_FONTS, "/api/poster/[id]": POSTER_FONTS, "/api/marketing/[id]": POSTER_FONTS },
 };
 
 export default nextConfig;

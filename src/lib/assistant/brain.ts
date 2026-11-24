@@ -58,7 +58,7 @@ const Plan = z.object({
 });
 const Answer = z.object({ reply: z.string().describe("Answer in plain, warm words, 1-5 short sentences, citing the exact numbers. Use **bold** sparingly.") });
 
-const KNOWLEDGE = `What Knotfy is: a platform for businesses that sell on WhatsApp in Nigeria and Africa.
+export const KNOWLEDGE = `What Knotfy is: a platform for businesses that sell on WhatsApp in Nigeria and Africa.
 - Link: knotfy.com/<name> opens their WhatsApp chat in one tap. Each place they post gets its own channel link (e.g. /<name>/ig); chats arrive with a small ref code (IG-K7Q2) so Knotfy knows which post brought each chat.
 - Sales: they log a sale (paste the buyer's first message with the ref, or a payment screenshot, or pick the channel) and Knotfy shows which channel made money.
 - Trust/profile page: knotfy.com/p/<name> with photos, socials, delivery, payment and refund terms.
