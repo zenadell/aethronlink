@@ -9,7 +9,7 @@ export const PLATFORMS: Record<SocialKey, { name: string; color: string; placeho
   facebook: { name: "Facebook", color: "#1877f2", placeholder: "yourbrand", url: (h) => `https://facebook.com/${h}`, show: (h) => h },
   youtube: { name: "YouTube", color: "#ff0000", placeholder: "@yourbrand", url: (h) => `https://youtube.com/@${h}`, show: (h) => `@${h}` },
   snapchat: { name: "Snapchat", color: "#f7c600", placeholder: "yourbrand", url: (h) => `https://snapchat.com/add/${h}`, show: (h) => h },
-  linkedin: { name: "LinkedIn", color: "#0a66c2", placeholder: "company/yourbrand or in/yourname", url: (h) => `https://linkedin.com/${h.includes("/") ? h : `in/${h}`}`, show: (h) => h.replace(/^(in|company)\//, "") },
+  linkedin: { name: "LinkedIn", color: "#0a66c2", placeholder: "company/yourbrand or in/yourname", url: (h) => `https://www.linkedin.com/${h.includes("/") ? h : `in/${h}`}`, show: (h) => h.replace(/^(in|company)\//, "") },
   threads: { name: "Threads", color: "#111111", placeholder: "@yourbrand", url: (h) => `https://threads.net/@${h}`, show: (h) => `@${h}` },
   telegram: { name: "Telegram", color: "#229ed9", placeholder: "@yourchannel", url: (h) => `https://t.me/${h}`, show: (h) => `@${h}` },
   website: { name: "Website", color: "#0f2a1e", placeholder: "yourbrand.com", url: (h) => (/^https?:\/\//.test(h) ? h : `https://${h}`), show: (h) => h.replace(/^https?:\/\//, "").replace(/\/$/, "") },
