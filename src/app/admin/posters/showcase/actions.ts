@@ -25,6 +25,15 @@ async function starterVersion(note: string) {
 /** Generates a Pro (full engine) + Starter (Signature) pair from a library design and saves it. */
 export async function generateShowcase(input: { templateId: string; note: string; painter: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const admin = await requireAdmin();
+  // Never crash the page: any failure comes back as a message on the sheet.
+  try { return await generate(admin.id, input); } catch (e) {
+    console.error("[showcase] failed", e);
+    return { ok: false, error: `Couldn't generate this one: ${String((e as Error)?.message ?? e).slice(0, 160)}` };
+  }
+}
+
+async function generate(adminId: string, input: { templateId: string; note: string; painter: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const admin = { id: adminId };
   const painter = input.painter === "gemini-3.1-flash-lite-image" ? "gemini-3.1-flash-lite-image" : "gpt-image-2.6-sunburst";
   const note = String(input.note ?? "").slice(0, 500);
   const { knotfyShowcase } = await import("@/lib/posters/premium");

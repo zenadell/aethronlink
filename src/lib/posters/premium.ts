@@ -148,7 +148,7 @@ const KNOTFY_BRAND = (): LearnedBrandProfile => ({
 
 /** Runs the full engine on a library design with Knotfy's brand. Any phone or laptop screen gets the Knotfy app. */
 export async function knotfyShowcase(p: { userId: string; templateId: string; note: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
-  const template = await loadTemplate(p.templateId);
+  const template = await loadTemplate(p.templateId).catch(() => null);
   if (!template) return { ok: false as const, error: "That design can't be remade (no original image)." };
   const { readFile } = await import("node:fs/promises");
   const path = await import("node:path");

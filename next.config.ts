@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const POSTER_FONTS = ["./src/lib/posters/fonts/**/*"];
+const SHOWCASE_FILES = ["./public/upsell/knotfy-app.jpg", "./public/knotfy-mark.png"];
 
 // Once NEXT_PUBLIC_APP_URL points at the real domain, send anyone on the old *.vercel.app addresses there
 // (same path, so links already shared like knotfy.vercel.app/amaka keep working).
@@ -30,7 +31,13 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30, static: 180 },
   },
   // The poster renderer reads its bundled fonts from disk; make sure they ship with the functions.
-  outputFileTracingIncludes: { "/api/poster": POSTER_FONTS, "/api/poster/[id]": POSTER_FONTS, "/api/marketing/[id]": POSTER_FONTS, "/api/poster/signature/[id]": POSTER_FONTS, "/dashboard/studio": POSTER_FONTS },
+  // Pages whose server actions draw posters (fonts) or make the Knotfy showcase (app screenshot + logo) need
+  // those files bundled with them. The assistant draws posters from any dashboard page.
+  outputFileTracingIncludes: {
+    "/api/poster": POSTER_FONTS, "/api/poster/[id]": POSTER_FONTS, "/api/marketing/[id]": POSTER_FONTS, "/api/poster/signature/[id]": POSTER_FONTS,
+    "/dashboard": POSTER_FONTS, "/dashboard/**/*": POSTER_FONTS,
+    "/admin/**/*": [...POSTER_FONTS, ...SHOWCASE_FILES],
+  },
 };
 
 export default nextConfig;
