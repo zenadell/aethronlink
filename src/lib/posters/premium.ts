@@ -28,6 +28,12 @@ export const premiumOn = async () => {
  * quality check use GPT too (or Gemini, if chosen in Admin → AI keys).
  */
 export type PremiumTier = "pro" | "business";
+
+/** The painter must never keep the template's own brand: its logo, icon and name are replaced. */
+const brandRule = (name: string, hasLogo: boolean) => `Remove the ORIGINAL brand completely: its logo, icon, monogram, emblem and name, wherever they appear. Do not draw any logo or icon for the new brand. Where the original brand name was, write "${name}" as plain text in the same style.${hasLogo ? " Keep the top-right corner clear and plain: the real logo is added there afterwards." : ""}`;
+
+/** Knotfy's mark (green circle, two linked squares), drawn sharp at any size from its vector shape. */
+const knotfyMarkPng = (px: number) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#00c46a"/><g transform="translate(43 43) scale(0.57)" fill="none"><rect x="28" y="28" width="98" height="98" rx="22" stroke="#06140c" stroke-width="26"/><rect x="74" y="74" width="98" height="98" rx="22" stroke="#06140c" stroke-width="26"/><path d="M104 74H148" stroke="#00c46a" stroke-width="40"/><path d="M100 74H152" stroke="#06140c" stroke-width="26"/><path d="M52 126H96" stroke="#00c46a" stroke-width="40"/><path d="M48 126H100" stroke="#06140c" stroke-width="26"/></g></svg>`)).png().toBuffer();
 const PAINTER = {
   pro: { create: "gpt-image-2.6-flare", edit: "gpt-image-2.6-flare", retries: 0 },
   business: { create: "gpt-image-2.6-sunburst", edit: "gpt-image-2.6-flare", retries: 0 },
@@ -103,7 +109,7 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
       template,
       request: {
         // The seller's link is the only contact shown: the model must never invent a website or number.
-        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries,
+        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.\n${brandRule(brand.companyName, !!logo)}`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries,
         ...(photo ? { referenceAssetBase64: b64(photo.data), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "product photo" } : {}),
         ...(logo ? { brandLogoBase64: logo, brandLogoMimeType: "image/jpeg" } : {}),
       },
@@ -181,7 +187,7 @@ async function showcaseInner(p: { userId: string; templateId: string; note: stri
   const { readFile } = await import("node:fs/promises");
   const path = await import("node:path");
   const app = await readFile(path.join(process.cwd(), "public/upsell/knotfy-app.jpg"));
-  const logo = await sharp(path.join(process.cwd(), "public/knotfy-mark.png")).resize(400).png().toBuffer();
+  const logo = await knotfyMarkPng(512);
   setOwner(p.userId);
   try {
     const out = await runSystemControlledPosterPipeline({
@@ -189,6 +195,7 @@ async function showcaseInner(p: { userId: string; templateId: string; note: stri
       request: {
         prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the professional WhatsApp link, the business page and the AI agent."}
 If the design has a phone, tablet or laptop screen, show the attached Knotfy app screenshot on that screen. Keep every person, object and its position exactly as in the original design.
+${brandRule("knotfy", true)}
 Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
         brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 0,

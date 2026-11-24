@@ -391,31 +391,31 @@ export async function compositeBrandLogoOnPoster(params: {
   const boxW = Math.max(48, Math.round(((xmax - xmin) / 1000) * width));
   const boxH = Math.max(48, Math.round(((ymax - ymin) / 1000) * height));
 
-  const fittedLogo = await sharp(logoBuffer)
-    .resize(Math.round(boxW * 0.86), Math.round(boxH * 0.86), {
-      fit: "inside",
-      withoutEnlargement: false,
-    })
-    .png()
-    .toBuffer();
-
-  const logoMeta = await sharp(fittedLogo).metadata();
-  const lw = logoMeta.width || boxW;
-  const lh = logoMeta.height || boxH;
-  const offsetX = x + Math.round((boxW - lw) / 2);
-  const offsetY = y + Math.round((boxH - lh) / 2);
-
+  // Knotfy: no square backdrop tile. A logo with a transparent background goes on as it is; a photo
+  // logo (square, opaque) becomes a clean circle with a thin light ring and a soft shadow.
+  const src = await sharp(logoBuffer).metadata();
+  const transparent = !!src.hasAlpha && (await sharp(logoBuffer).stats()).channels[3]?.min === 0;
+  const size = Math.round(Math.min(boxW, boxH) * 0.92);
   const layers: OverlayOptions[] = [];
-
-  // Optional clean backdrop patch to cleanly cover any old template monogram underneath
-  if (backdropColor) {
-    const patchSvg = `<svg width="${boxW}" height="${boxH}" xmlns="http://www.w3.org/2000/svg">
-      <rect width="${boxW}" height="${boxH}" rx="12" fill="${backdropColor}" />
-    </svg>`;
-    layers.push({ input: Buffer.from(patchSvg), left: x, top: y });
+  void backdropColor;
+  if (transparent) {
+    const fitted = await sharp(logoBuffer).resize(size, size, { fit: "inside", withoutEnlargement: false }).png().toBuffer();
+    const m = await sharp(fitted).metadata();
+    layers.push({ input: fitted, left: x + Math.round((boxW - (m.width || size)) / 2), top: y + Math.round((boxH - (m.height || size)) / 2) });
+  } else {
+    const ring = Math.max(2, Math.round(size * 0.035));
+    const inner = size - ring * 2;
+    const circleMask = Buffer.from(`<svg width="${inner}" height="${inner}"><circle cx="${inner / 2}" cy="${inner / 2}" r="${inner / 2}" fill="#fff"/></svg>`);
+    const round = await sharp(logoBuffer).resize(inner, inner, { fit: "cover" }).composite([{ input: circleMask, blend: "dest-in" }]).png().toBuffer();
+    const pad = Math.round(size * 0.12);
+    const shadow = Buffer.from(`<svg width="${size + pad * 2}" height="${size + pad * 2}"><defs><filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${Math.max(2, pad / 2.5)}"/></filter></defs><circle cx="${size / 2 + pad}" cy="${size / 2 + pad * 1.25}" r="${size / 2}" fill="rgba(0,0,0,0.28)" filter="url(#s)"/><circle cx="${size / 2 + pad}" cy="${size / 2 + pad}" r="${size / 2}" fill="rgba(255,255,255,0.92)"/></svg>`);
+    const left = x + Math.round((boxW - size) / 2), top = y + Math.round((boxH - size) / 2);
+    // Keep the shadow inside the poster (the default spot is near the top edge).
+    const sx = Math.max(0, left - pad), sy = Math.max(0, top - pad);
+    const shadowFit = sx === left - pad && sy === top - pad ? shadow : await sharp(shadow).extract({ left: sx - (left - pad), top: sy - (top - pad), width: size + pad * 2 - (sx - (left - pad)), height: size + pad * 2 - (sy - (top - pad)) }).png().toBuffer();
+    layers.push({ input: shadowFit, left: sx, top: sy });
+    layers.push({ input: round, left: left + ring, top: top + ring });
   }
-
-  layers.push({ input: fittedLogo, left: offsetX, top: offsetY });
 
   const out = await sharp(posterBuffer)
     .composite(layers)
