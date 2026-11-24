@@ -29,7 +29,7 @@ const CopySchema = z.object({
   cta: z.string().describe("Button, max 3 words, e.g. 'Order now', 'Chat to buy', 'DM to order'"),
   points: z.array(z.string()).describe("For the 'steps' layout: 3 short steps to order (max 6 words each). Else []"),
   stat: z.string().describe("For the 'stat' layout: a short TRUE offer like '30% OFF' (only if the old price makes it true), 'NEW', '2 FOR 1' (only if the seller said so), or the price. Else ''"),
-  accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).describe("Colour that suits the product: emerald, gold (luxury, jewellery, hair), rose (beauty, valentine), royal (gadgets), sunset (food), violet"),
+  accent: z.enum(Object.keys(ACCENTS) as [Accent, ...Accent[]]).describe("Colour that suits the product. Solid: emerald, gold (luxury, jewellery, hair), rose (beauty, valentine), royal (gadgets), sunset (food), violet. Gradients: ocean (blue: gadgets, tech, clean, laundry), jade (green: fresh, health, plants), sunrise (purple to orange: beauty, fashion, events), aurora (teal: wellness, home), plum (purple with gold: luxury, nightlife)"),
 });
 const EditSchema = CopySchema.extend({
   layout: z.enum(["product", "statement", "stat", "steps"]).describe("Keep the current layout unless they asked for a different look"),
@@ -101,7 +101,7 @@ export async function editSignature(p: { userId: string; id: string; request: st
 }
 
 /** A sample of each Signature design with the seller's own name, logo and first photo, for the picker. */
-export async function signaturePreview(userId: string, signatureId: string) {
+export async function signaturePreview(userId: string, signatureId: string, colour?: string | null) {
   const sig = signatureById(signatureId);
   if (!sig) return null;
   const host = (process.env.NEXT_PUBLIC_APP_URL || "https://knotfy.com").replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -116,6 +116,44 @@ export async function signaturePreview(userId: string, signatureId: string) {
     steps: { kicker: "How to order", headline: "Ordering is easy", sub: "", cta: "Order now", points: ["Pick your favourite", "Send us a DM", "We deliver to you"], stat: "" },
     phone: { kicker: "", headline: "", sub: "", cta: "", points: [], stat: "" },
   };
-  const accent: Accent = sig.layout === "product" ? "emerald" : sig.layout === "statement" ? "gold" : sig.layout === "stat" ? "rose" : "royal";
+  const accent: Accent = isAccent(colour) ? colour : sig.layout === "product" ? "emerald" : sig.layout === "statement" ? "gold" : sig.layout === "stat" ? "rose" : "royal";
   return renderPost({ layout: sig.layout, copy: sample[sig.layout], brand: b.brand, accent, screenshot: await photo(userId, l?.photos[0]?.id ?? null), headers: { "Cache-Control": "private, max-age=3600" } });
+}
+
+/* ── "Design 3 posters": three Signature posters in different layouts and colours, one AI call, 1 credit ── */
+
+const SetSchema = z.object({
+  options: z.array(CopySchema.extend({ layout: z.enum(["product", "statement", "stat", "steps"]) })).describe("Exactly 3 posters, each a different layout AND a different accent colour"),
+  caption: z.string().describe("A ready-to-post caption for WhatsApp Status / Instagram: 2-4 short lines, 0-3 emojis, ends with the link"),
+});
+
+export async function makeSignatureSet(p: { userId: string; linkId?: string; url: string; brief: string; price: string; oldPrice: string; lang: "english" | "pidgin"; photoId: string | null }) {
+  const b = await sellerBrand(p.userId, p.linkId, p.url);
+  if (!b) return { ok: false as const, error: "Create a link first." };
+  const hasPhoto = !!p.photoId;
+  const out = await askJSON(SetSchema, RULES(p.lang), `Business: ${b.brand.name}
+What the post is about: ${p.brief}
+Price: ${p.price || "not given"}${p.oldPrice ? `\nOld price (it's a discount): ${p.oldPrice}` : ""}
+Has a product photo: ${hasPhoto ? "yes" : "no"}
+Link for the caption: ${p.url}
+Layouts: product (big product photo with the price tag; ${hasPhoto ? "use it as one of the 3" : "do NOT use, there's no photo"}), statement (big words + price), stat (one huge TRUE offer, only if there's a real one), steps (3 steps to order).`, { effort: "low", maxTokens: 2500, name: "signature_set" });
+  if (!out) return { ok: false as const, error: "The AI couldn't write these. Nothing was charged; try again." };
+  // Three different layouts; fill in if the AI repeated one.
+  const order: SignatureLayout[] = hasPhoto ? ["product", "statement", "steps", "stat"] : ["statement", "steps", "stat"];
+  const used = new Set<string>();
+  const picks = out.options.filter((o) => (hasPhoto || o.layout !== "product") && !used.has(o.layout) && used.add(o.layout)).slice(0, 3);
+  for (const l of order) { if (picks.length >= 3 || !out.options[0]) break; if (!used.has(l)) { used.add(l); picks.push({ ...out.options[0], layout: l as "product" }); } }
+  const accents = Object.keys(ACCENTS) as Accent[];
+  const shot = await photo(p.userId, p.photoId);
+  const items: { id: string; image: string }[] = [];
+  const seen = new Set<Accent>();
+  for (const o of picks) {
+    const accent: Accent = isAccent(o.accent) && !seen.has(o.accent) ? o.accent : accents.find((a) => !seen.has(a))!;
+    seen.add(accent);
+    const copy: SignatureCopy = { kicker: o.kicker, headline: o.headline, sub: o.sub, cta: o.cta, points: o.points, stat: o.layout === "stat" ? o.stat : "", price: p.price, oldPrice: p.oldPrice };
+    if (o.layout === "stat" && !copy.stat) { copy.stat = p.price || "NEW"; }
+    const saved: Saved = { kind: "signature", layout: o.layout, copy, accent, photoId: p.photoId, linkId: b.linkId, link: p.url };
+    items.push(await store(p.userId, await renderPost({ layout: o.layout, copy, brand: b.brand, accent, screenshot: o.layout === "product" ? shot : null }), saved));
+  }
+  return { ok: true as const, items, caption: out.caption.includes(p.url) ? out.caption : `${out.caption.trim()}\n\n👉 ${p.url}` };
 }

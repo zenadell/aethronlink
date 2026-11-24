@@ -90,7 +90,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
   // A design picked from the library: layered ones are filled in (1 credit); library originals get the AI redesign (2).
   const [chosen, setChosen] = useState<LibraryItem | null>(null);
   const [premium, setPremium] = useState<{ id: string; run: number } | null>(null);
-  const [signature, setSignature] = useState<{ form: FormData; run: number } | null>(null);
+  const [signature, setSignature] = useState<{ form: FormData; run: number; mode: "one" | "three" } | null>(null);
   const results = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [chat, editing]);
@@ -105,9 +105,12 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
   const toggle = (id: string) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const submit = (fd: FormData) => {
     setError(null); setNote(null);
-    if (chosen?.kind === "signature") {
-      fd.set("channel", channel); fd.set("lang", lang); fd.set("photos", order.join(",")); fd.set("signature", chosen.id);
-      setDesign(null); setPremium(null); setSignature((p) => ({ form: fd, run: (p?.run ?? 0) + 1 }));
+    // Signature designs: the one picked, or three for the seller to choose from (nothing picked).
+    if (!chosen || chosen.kind === "signature") {
+      fd.set("channel", channel); fd.set("lang", lang); fd.set("photos", order.join(","));
+      if (chosen) fd.set("signature", chosen.id);
+      setDesign(null); setPremium(null); setSignature((p) => ({ form: fd, run: (p?.run ?? 0) + 1, mode: chosen ? "one" : "three" }));
+      results.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     setSignature(null);
@@ -196,7 +199,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         <button type="submit" disabled={busy || !hasTemplates} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition active:scale-[.98] disabled:opacity-50">
           {busy ? "Designing…" : chosen ? "Make my poster" : "Design 3 posters"}
         </button>
-        <p className="text-center text-[12px] text-faint">{!hasTemplates ? "Poster designs are coming soon." : chosen?.kind === "library" ? `The AI remakes “${chosen.name}” for you: 2 poster credits, about 1–2 minutes. ${creditsLeft} left.` : chosen?.kind === "signature" ? `${chosen.name.replace("Signature · ", "Signature design: ")}, with your name and photo. 1 poster credit, ready in seconds. ${creditsLeft} left.` : `Uses 1 poster credit. Each change uses 1 more. ${creditsLeft} left.`}</p>
+        <p className="text-center text-[12px] text-faint">{!hasTemplates ? "Poster designs are coming soon." : chosen?.kind === "library" ? `The AI remakes “${chosen.name}” for you: 2 poster credits, about 1–2 minutes. ${creditsLeft} left.` : chosen?.kind === "signature" ? `${chosen.name.replace("Signature · ", "Signature design: ")}, with your name and photo. 1 poster credit, ready in seconds. ${creditsLeft} left.` : `3 designs in different colours, ready in seconds. 1 poster credit; each change 1 more. ${creditsLeft} left.`}</p>
       </form>
 
       <div ref={results} className="@container min-w-0 scroll-mt-4 space-y-4">
@@ -206,7 +209,7 @@ export function PosterTab({ channels, initialChannel, photosByLink, hasTemplates
         {hasTemplates && (creditsLeft <= 0 || error?.upgrade) && <PackOffer packs={credits.packs} />}
         {hasTemplates && <LibraryPicker brief={form.brief} linkId={linkId} chosen={chosen} onChoose={setChosen} />}
         {premium && <PremiumRedesign key={`${premium.id}-${premium.run}`} auto templateId={premium.id} linkId={linkId} brief={form.brief} price={form.price} photoId={order[0] ?? lib.photos[0] ?? null} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
-        {signature && <SignatureResult key={signature.run} form={signature.form} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
+        {signature && <SignatureResult key={signature.run} form={signature.form} mode={signature.mode} creditsLeft={creditsLeft} onCredits={setCreditsLeft} />}
         <StatusSheet open={busy} state="working" onClose={() => {}} title="Designing your posters…" body="Your agent is picking designs and writing your words." />
         {premium || signature ? null : busy ? (
           <div className="grid grid-cols-3 gap-3">{[0, 1, 2].map((i) => <div key={i} className="skel aspect-square" />)}</div>

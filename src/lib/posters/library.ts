@@ -151,8 +151,8 @@ const toItem = (r: Row): LibraryItem => {
   return { id: r.id, name: r.name, category: r.category, kind, occasions: t.occasions, styles: t.styles, colors: t.colors, description: t.description, preview: kind === "library" ? `/api/poster/thumb/${r.id}` : `/api/poster?template=${r.id}&scale=0.5` };
 };
 const SELECT = { id: true, name: true, category: true, status: true, tags: true, uses: true } as const;
-const VISIBLE = { OR: [{ status: "live" }, { status: "library", tags: { not: "" } }] };
-const visible = (withLibrary: boolean) => (withLibrary ? VISIBLE : { status: "live" });
+// Sellers see library originals (remade by the AI redesign). The old layered templates aren't offered any more.
+const visible = (withLibrary: boolean) => (withLibrary ? { status: "library", tags: { not: "" } } : { id: "__none__" });
 
 /** The 3 designs that best fit what the seller described. No AI: matching on the labels, so it's free. */
 export async function topPicks(brief: string, category: string | null, n = 3, withLibrary = true): Promise<LibraryItem[]> {

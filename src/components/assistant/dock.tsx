@@ -2,13 +2,10 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { assistantHistory, assistantRun, assistantSend, assistantUpload, type RunResult } from "@/app/dashboard/assistant-actions";
-import { aiPosterPremium, aiPosterPremiumEdit } from "@/app/dashboard/ai-actions";
 import type { ProposedAction, Turn } from "@/lib/assistant/brain";
-import type { PosterDoc, SizeKey } from "@/lib/posters/schema";
 import { fileToDataUrl } from "../ai/image";
 import { CopyButton } from "../copy";
 import { Mark } from "../ui";
-import { downloadPoster, PosterView } from "../posters/poster-view";
 
 /**
  * Knotfy Assistant: a chat that answers (free) and does things after the seller confirms (posters,
@@ -19,7 +16,7 @@ type Msg =
   | { id: number; role: "user"; text: string; photos?: string[] }
   | { id: number; role: "assistant"; text: string; action?: Action | null; state?: "pending" | "done" | "skipped" }
   | { id: number; role: "result"; result: RunResult };
-type Poster = { doc: PosterDoc; linkId: string; photos: string[]; size: SizeKey };
+type Poster = { id: string }; // the Signature poster changes apply to
 
 const SUGGEST = ["How much did I make this week?", "Make a poster for my new arrivals", "Which place brings me the most buyers?", "Add a TikTok link"];
 let seq = 1;
@@ -69,12 +66,8 @@ export function AssistantDock() {
   const run = (id: number, a: Action) => {
     setMsgs((m) => m.map((x) => (x.id === id && x.role === "assistant" ? { ...x, state: "done" } : x)));
     startRun(async () => {
-      const r = await assistantRun(a, { photoIds: photos, poster: poster ? { doc: poster.doc, linkId: poster.linkId, photos: poster.photos, size: poster.size } : undefined });
-      if (r.ok && r.kind === "posters" && r.design.options[0]) {
-        const o = r.design.options[0];
-        setPoster({ doc: o.doc, linkId: r.design.ctx.linkId, photos: r.design.ctx.photos, size: o.sizes[0] ?? o.doc.size });
-      }
-      if (r.ok && r.kind === "poster" && poster) setPoster({ ...poster, doc: r.doc });
+      const r = await assistantRun(a, { photoIds: photos, poster: poster ?? undefined });
+      if (r.ok && r.kind === "posters" && r.items[0]) setPoster({ id: r.items[0].id });
       setMsgs((m) => [...m, { id: seq++, role: "result", result: r }]);
     });
   };
@@ -149,7 +142,7 @@ export function AssistantDock() {
                   )}
                 </div>
               </div>
-            ) : <ResultView key={m.id} r={m.result} photoId={photos[0] ?? null} onPick={(doc, size) => poster && setPoster({ ...poster, doc, size })} />)}
+            ) : <ResultView key={m.id} r={m.result} onPick={(id) => setPoster({ id })} />)}
             {busy && <div className="flex items-center gap-2.5"><Orb size={24} thinking /><span className="kn-shimmer text-[14.5px] font-medium">{running ? "Working on it…" : "Thinking…"}</span></div>}
             {error && <p className="rounded-[18px] bg-[#fff4e5] px-4 py-3 text-[13.5px] text-[#9a5b00]">{error}</p>}
           </div>
@@ -180,13 +173,8 @@ export function AssistantDock() {
   );
 }
 
-function ResultView({ r, onPick, photoId }: { r: RunResult; onPick: (doc: PosterDoc, size: SizeKey) => void; photoId?: string | null }) {
+function ResultView({ r, onPick }: { r: RunResult; onPick: (id: string) => void }) {
   const [sel, setSel] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [prem, setPrem] = useState<{ id: string; image: string } | null>(null);
-  const [premErr, setPremErr] = useState<string | null>(null);
-  const [premAsk, setPremAsk] = useState("");
-  const [premBusy, startPrem] = useTransition();
   if (!r.ok) return <p className="ml-[34px] rounded-[18px] bg-[#fff4e5] px-4 py-3 text-[13.5px] text-[#9a5b00]">{r.error}{r.upgrade ? <> <Link href="/dashboard/billing" className="font-medium underline">See plans</Link></> : null}</p>;
   if (r.kind === "text") return (
     <div className="ml-[34px] text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]">
@@ -194,46 +182,28 @@ function ResultView({ r, onPick, photoId }: { r: RunResult; onPick: (doc: Poster
       {r.copy && <div className="mt-3 rounded-[18px] border border-black/[.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,.04)]"><p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[#1d1d1f]">{r.copy}</p><div className="mt-3"><CopyButton text={r.copy} /></div></div>}
     </div>
   );
-  const docs = r.kind === "posters" ? r.design.options.map((o) => ({ doc: o.doc, size: (o.sizes[0] ?? o.doc.size) as SizeKey, name: o.name })) : [{ doc: r.doc, size: r.doc.size, name: "Edited poster" }];
-  const cur = docs[Math.min(sel, docs.length - 1)];
-  const save = async () => { setSaving(true); try { await downloadPoster(cur.doc, cur.size, "knotfy-poster"); } finally { setSaving(false); } };
+  // Signature posters: tap one to work on it (changes apply to the one shown big).
+  const cur = r.items[Math.min(sel, r.items.length - 1)];
   return (
     <div className="ml-[34px]">
       <p className="text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]">{r.text}</p>
-      <div className="mt-2.5"><PosterView doc={cur.doc} size={cur.size} scale={0.45} /></div>
-      {docs.length > 1 && (
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {cur && <img src={cur.image} alt="Your poster" className="mt-2.5 w-full rounded-[16px] shadow-[0_0_0_1px_rgba(0,0,0,.06)]" />}
+      {r.items.length > 1 && (
         <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {docs.map((d, i) => (
-            <button key={i} onClick={() => { setSel(i); onPick(d.doc, d.size); }} className={`overflow-hidden rounded-[10px] ${i === sel ? "shadow-[0_0_0_2px_#0f1a14]" : "shadow-[0_0_0_1px_rgba(0,0,0,.08)]"}`}>
-              <PosterView doc={d.doc} size={d.size} scale={0.2} className="!rounded-none !shadow-none" />
+          {r.items.map((it, i) => (
+            <button key={it.id} onClick={() => { setSel(i); onPick(it.id); }} className={`overflow-hidden rounded-[10px] ${i === sel ? "shadow-[0_0_0_2px_#0f1a14]" : "shadow-[0_0_0_1px_rgba(0,0,0,.08)]"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={it.image} alt={`Option ${i + 1}`} className="aspect-[4/5] w-full object-cover" />
             </button>
           ))}
         </div>
       )}
       <div className="mt-2.5 flex gap-2">
-        <button onClick={save} disabled={saving} className="h-10 flex-1 rounded-full bg-[#1d1d1f] text-[14px] font-semibold text-white disabled:opacity-50">{saving ? "Preparing…" : "Download"}</button>
+        {cur && <a href={`${cur.image}?download=1`} className="grid h-10 flex-1 place-items-center rounded-full bg-[#1d1d1f] text-[14px] font-semibold text-white">Download</a>}
         <Link href="/dashboard/studio?tab=poster" className="grid h-10 flex-1 place-items-center rounded-full bg-black/[.05] text-[14px] font-medium text-[#1d1d1f] hover:bg-black/[.08]">Open in Studio</Link>
       </div>
-      {r.kind === "posters" && (
-        <div className="mt-3 rounded-[20px] bg-[#1d1d1f] p-4 text-white">
-          <p className="text-[14px] font-semibold">✦ AI redesign</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-white/70">A full-quality remake of this design&apos;s original artwork for your business. About 1–2 minutes · 2 poster credits.</p>
-          {!prem && <button disabled={premBusy} onClick={() => { setPremErr(null); startPrem(async () => { const x = await aiPosterPremium({ templateId: r.design.options[Math.min(sel, r.design.options.length - 1)].templateId, linkId: r.design.ctx.linkId, brief: r.brief, price: r.price, photoId: photoId ?? r.design.ctx.photos[0] ?? null }); if (x.ok) setPrem({ id: x.id, image: x.image }); else setPremErr(x.error); }); }} className="mt-3 h-10 w-full rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c] disabled:opacity-60">{premBusy ? "Designing… (keep this open)" : "Redesign this one"}</button>}
-          {premErr && <p className="mt-2 text-[12.5px] text-[#ffd8a8]">{premErr}</p>}
-          {prem && (
-            <div className="mt-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={prem.image} alt="AI redesigned poster" className={`w-full rounded-[14px] ${premBusy ? "opacity-60" : ""}`} />
-              <form onSubmit={(e) => { e.preventDefault(); if (!premAsk.trim()) return; startPrem(async () => { const x = await aiPosterPremiumEdit({ id: prem.id, request: premAsk }); if (x.ok) { setPrem({ id: x.id, image: x.image }); setPremAsk(""); } else setPremErr(x.error); }); }} className="mt-2.5 flex gap-1.5">
-                <input value={premAsk} onChange={(e) => setPremAsk(e.target.value)} placeholder="Change something · 1 credit" className="h-10 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-[14px] text-white outline-none placeholder:text-white/50" />
-                <button disabled={premBusy || !premAsk.trim()} className="h-10 shrink-0 rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#1d1d1f] disabled:opacity-40">{premBusy ? "…" : "Send"}</button>
-              </form>
-              <a href={`${prem.image}?download=1`} className="mt-2 grid h-10 place-items-center rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c]">Download</a>
-            </div>
-          )}
-        </div>
-      )}
-      {r.kind === "posters" && r.design.caption && <div className="mt-3 rounded-[18px] border border-black/[.06] bg-white p-4"><p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#1d1d1f]">{r.design.caption}</p><div className="mt-2"><CopyButton text={r.design.caption} /></div></div>}
+      {r.caption && <div className="mt-3 rounded-[18px] border border-black/[.06] bg-white p-4"><p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#1d1d1f]">{r.caption}</p><div className="mt-2"><CopyButton text={r.caption} /></div></div>}
     </div>
   );
 }

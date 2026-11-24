@@ -331,3 +331,24 @@ export async function aiSignatureEdit(input: { id: string; request: string }): P
   await spendCredit(user, { note: `signature edit: ${request}` });
   return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - 1, reply: r.reply };
 }
+
+/** "Design 3 posters": three Signature posters in different layouts and colours. 1 credit for all three. */
+export async function aiSignatureThree(fd: FormData): Promise<{ ok: true; items: { id: string; image: string }[]; caption: string; creditsLeft: number } | { ok: false; error: string; upgrade?: boolean }> {
+  const user = await requireUser();
+  if (!(await featureFor("posters", user))) return { ok: false, error: SOON };
+  const bal = await creditBalance(user);
+  if (bal.left <= 0) return { ok: false, error: NO_CREDITS, upgrade: true };
+  const s = await posterSetup(user.id, fd);
+  if (!s) return { ok: false, error: "Create a link first." };
+  const brief = String(fd.get("brief") ?? "").trim().slice(0, 600);
+  if (!brief) return { ok: false, error: "Tell us what the poster is for." };
+  const { makeSignatureSet } = await import("@/lib/posters/signature");
+  const r = await makeSignatureSet({
+    userId: user.id, linkId: s.link.id, url: s.url, brief,
+    price: formatPrice(String(fd.get("price") ?? ""), s.b.currency), oldPrice: formatPrice(String(fd.get("oldPrice") ?? ""), s.b.currency),
+    lang: fd.get("lang") === "pidgin" ? "pidgin" : "english", photoId: s.photos[0] ?? null,
+  });
+  if (!r.ok) return r;
+  await spendCredit(user, { note: `design 3: ${brief}` });
+  return { ok: true, items: r.items, caption: r.caption, creditsLeft: bal.left - 1 };
+}

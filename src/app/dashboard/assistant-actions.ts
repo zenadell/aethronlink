@@ -3,9 +3,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findChannel, presetFor, think, type ActionKind, type ProposedAction, type Turn } from "@/lib/assistant/brain";
-import { aiPosterDesign, aiPosterEdit, aiWritePost } from "./ai-actions";
+import { aiSignatureEdit, aiSignatureThree, aiWritePost } from "./ai-actions";
 import { addChannel, logSale } from "./actions";
-import type { PosterDoc } from "@/lib/posters/schema";
 import { featureFor } from "@/lib/features";
 
 /**
@@ -58,14 +57,12 @@ export async function assistantUpload(image: string): Promise<{ ok: true; id: st
   return { ok: true, id: p.id };
 }
 
-type PosterOptions = Extract<Awaited<ReturnType<typeof aiPosterDesign>>, { ok: true }>["data"];
 export type RunResult =
   | { ok: true; kind: "text"; text: string; copy?: string }
-  | { ok: true; kind: "posters"; text: string; design: PosterOptions; brief: string; price: string }
-  | { ok: true; kind: "poster"; text: string; doc: PosterDoc }
+  | { ok: true; kind: "posters"; text: string; items: { id: string; image: string }[]; caption: string }
   | { ok: false; error: string; upgrade?: boolean };
 
-export async function assistantRun(a: ProposedAction, ctx: { photoIds: string[]; poster?: { doc: unknown; linkId: string; photos: string[]; size?: string } }): Promise<RunResult> {
+export async function assistantRun(a: ProposedAction, ctx: { photoIds: string[]; poster?: { id: string } }): Promise<RunResult> {
   const user = await requireUser();
   const links = await db.link.findMany({ where: { userId: user.id }, include: { channels: true }, orderBy: { createdAt: "asc" } });
   if (!links.length) return { ok: false, error: "Create your link first (Links → New link)." };
@@ -78,15 +75,15 @@ export async function assistantRun(a: ProposedAction, ctx: { photoIds: string[];
       const fd = new FormData();
       fd.set("channel", channelValue); fd.set("brief", a.brief); fd.set("price", a.price); fd.set("oldPrice", a.oldPrice); fd.set("lang", a.lang);
       fd.set("photos", (ctx.photoIds ?? []).join(","));
-      const r = await aiPosterDesign(fd);
+      const r = await aiSignatureThree(fd);
       if (!r.ok) return { ok: false, error: r.error, upgrade: r.upgrade };
-      return { ok: true, kind: "posters", text: `Here are ${r.data.options.length} designs. Tap one to see it big, download it, tell me what to change, or tap ✦ AI redesign for a full-quality remake. ${r.data.creditsLeft} poster credit${r.data.creditsLeft === 1 ? "" : "s"} left.`, design: r.data, brief: a.brief, price: a.price };
+      return { ok: true, kind: "posters", text: `Here are ${r.items.length} designs. Tap one to see it big, download it, or tell me what to change. ${r.creditsLeft} poster credit${r.creditsLeft === 1 ? "" : "s"} left.`, items: r.items, caption: r.caption };
     }
     case "edit_poster": {
       if (!ctx.poster) return { ok: false, error: "Design a poster first, then tell me what to change." };
-      const r = await aiPosterEdit({ doc: ctx.poster.doc, request: a.brief, linkId: ctx.poster.linkId, photos: ctx.poster.photos, size: ctx.poster.size });
+      const r = await aiSignatureEdit({ id: ctx.poster.id, request: a.brief });
       if (!r.ok) return { ok: false, error: r.error, upgrade: r.upgrade };
-      return { ok: true, kind: "poster", text: `${r.data.reply} ${r.data.creditsLeft} poster credit${r.data.creditsLeft === 1 ? "" : "s"} left.`, doc: r.data.doc };
+      return { ok: true, kind: "posters", text: `${r.reply ?? "Done."} ${r.creditsLeft} poster credit${r.creditsLeft === 1 ? "" : "s"} left.`, items: [{ id: r.id, image: r.image }], caption: "" };
     }
     case "write_post": {
       const fd = new FormData();

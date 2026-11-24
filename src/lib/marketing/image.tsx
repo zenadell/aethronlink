@@ -19,6 +19,12 @@ export const ACCENTS = {
   royal: { accent: "#6f9bff", bg: "#090f22", on: "#090f22" },
   sunset: { accent: "#ff8f45", bg: "#180c05", on: "#180c05" },
   violet: { accent: "#b48cff", bg: "#110a1f", on: "#110a1f" },
+  // Gradients: deep at the top, brighter lower down, always dark enough for white text.
+  ocean: { accent: "#ffffff", bg: "#021340", on: "#0a3cb0", gradient: "linear-gradient(170deg, #01102f 0%, #0436a8 55%, #1f6bff 100%)" },
+  jade: { accent: "#7dffbf", bg: "#03170d", on: "#03170d", gradient: "linear-gradient(170deg, #020f08 0%, #064d2c 60%, #0a8a4e 100%)" },
+  sunrise: { accent: "#ffffff", bg: "#2a0a3d", on: "#b3124f", gradient: "linear-gradient(170deg, #22073a 0%, #8f1157 55%, #ff5a3c 100%)" },
+  aurora: { accent: "#ffffff", bg: "#03182a", on: "#075a63", gradient: "linear-gradient(170deg, #021320 0%, #075a63 55%, #12b89a 100%)" },
+  plum: { accent: "#ffd36b", bg: "#16052b", on: "#16052b", gradient: "linear-gradient(170deg, #12031f 0%, #3f0f7a 60%, #6c2bd9 100%)" },
 } as const;
 export type Accent = keyof typeof ACCENTS;
 export const isAccent = (v: unknown): v is Accent => typeof v === "string" && v in ACCENTS;
@@ -32,7 +38,7 @@ let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 800; style:
 // Latin plus latin-ext (it carries the naira sign ₦).
 const loadFonts = () => (fonts ??= Promise.all((["latin", "latin-ext"] as const).flatMap((set) => ([400, 600, 800] as const).map(async (weight) => ({ name: set === "latin" ? "Inter" : "Inter Ext", data: await readFile(path.join(FONT_DIR, `inter-${set}-${weight}-normal.woff`)), weight, style: "normal" as const })))));
 
-type Theme = { accent: string; bg: string; on: string };
+type Theme = { accent: string; bg: string; on: string; gradient?: string };
 
 function KnotfyMark({ size, t }: { size: number; t: Theme }) {
   return (
@@ -176,14 +182,14 @@ function Product({ c, shot, t }: { c: SignatureCopy; shot: string | null; t: The
 export type SignatureLayout = Layout | "product";
 
 export async function renderPost(o: { layout: SignatureLayout; copy: SignatureCopy; screenshot?: string | null; brand?: Brand | null; accent?: Accent; headers?: Record<string, string> }) {
-  const t = ACCENTS[o.accent ?? "emerald"];
+  const t: Theme = ACCENTS[o.accent ?? "emerald"];
   const brand = o.brand ?? null;
   const link = brand?.link ?? "knotfy.com";
   const c = o.copy;
   const body = o.layout === "steps" ? <Steps c={c} t={t} /> : o.layout === "stat" ? <Stat c={c} t={t} /> : o.layout === "phone" ? <Phone c={c} shot={o.screenshot ?? null} t={t} /> : o.layout === "product" ? <Product c={c} shot={o.screenshot ?? null} t={t} /> : <Statement c={c} t={t} />;
   const overlay = o.layout === "phone"; // the phone runs under the bottom bar, so the bar fades over it
   const tree = (
-    <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: t.bg, color: "#fff", fontFamily: "Inter, Inter Ext", position: "relative", overflow: "hidden" }}>
+    <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: t.gradient ?? t.bg, color: "#fff", fontFamily: "Inter, Inter Ext", position: "relative", overflow: "hidden" }}>
       {/* Soft accent light, top right and bottom left */}
       <div style={{ position: "absolute", top: -320, right: -260, width: 900, height: 900, borderRadius: 900, background: `radial-gradient(circle, ${glow(t.accent, 0.28)} 0%, ${glow(t.accent, 0)} 65%)` }} />
       <div style={{ position: "absolute", bottom: -380, left: -300, width: 900, height: 900, borderRadius: 900, background: `radial-gradient(circle, ${glow(t.accent, 0.14)} 0%, ${glow(t.accent, 0)} 65%)` }} />

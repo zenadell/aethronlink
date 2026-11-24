@@ -82,11 +82,12 @@ export function LibraryPicker({ brief, linkId, chosen, onChoose }: { brief: stri
           <div className="-mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 pb-1">
             {["", ...CATS].map((c) => <button type="button" key={c || "all"} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-[12.5px] capitalize ${cat === c ? "bg-ink font-medium text-white" : "bg-black/[.05] text-ink-2"}`}>{c || "All"}</button>)}
           </div>
+          {!q && !cat && <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3 @2xl:grid-cols-4">{SIGNATURES.map((i) => <Tile key={i.id} item={i} chosen={chosen?.id === i.id} onPick={() => toggle(i)} />)}</div>}
           {items.length ? (
             <div className="mt-3 grid max-h-[560px] grid-cols-3 gap-2 overflow-y-auto pr-0.5 sm:gap-3 @2xl:grid-cols-4">
               {items.map((i) => <Tile key={i.id} item={i} chosen={chosen?.id === i.id} onPick={() => toggle(i)} />)}
             </div>
-          ) : <p className="mt-6 pb-4 text-center text-[13px] text-muted">{loading ? "Loading designs…" : "No designs match that yet."}</p>}
+          ) : (q || cat) ? <p className="mt-6 pb-4 text-center text-[13px] text-muted">{loading ? "Loading designs…" : "No designs match that yet."}</p> : null}
           {items.length < total && <button type="button" onClick={more} disabled={loading} className="mt-3 h-10 w-full rounded-full bg-black/[.05] text-[13px] font-medium disabled:opacity-50">{loading ? "Loading…" : `Show more (${total - items.length} left)`}</button>}
         </div>
       )}

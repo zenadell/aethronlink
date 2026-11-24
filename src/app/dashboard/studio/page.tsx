@@ -15,11 +15,10 @@ const BLOCKS = ["midnight", "3am", "6am", "9am", "noon", "3pm", "6pm", "9pm"];
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string; followup?: string; credits?: string; as?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const [links, o, q, liveTemplates, credits, postersLive] = await Promise.all([
+  const [links, o, q, credits, postersLive] = await Promise.all([
     db.link.findMany({ where: { userId: user.id }, include: { channels: true, photos: { select: { id: true, kind: true }, orderBy: { position: "asc" } } }, orderBy: { createdAt: "asc" } }),
     getOverview(user.id, 30),
     aiQuota(user),
-    db.posterTemplate.count({ where: { OR: [{ status: "live" }, { status: "library", tags: { not: "" } }] } }),
     creditBalance(user),
     featureOn("posters"),
   ]);
@@ -47,7 +46,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       initialChannel={initial}
       initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" || sellerView ? "poster" : "post"}
       photosByLink={photosByLink}
-      hasTemplates={postersOn && liveTemplates > 0}
+      hasTemplates={postersOn /* Signature designs are always available */}
       posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView, premium: premiumOn() }}
       followup={sp.followup === "1"}
       bestTime={peak.n >= 5 ? `${DAYS[peak.d]} around ${BLOCKS[peak.b]}` : null}

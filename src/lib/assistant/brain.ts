@@ -25,8 +25,8 @@ export const LOOKUPS = {
 type Lookup = keyof typeof LOOKUPS;
 
 export const ACTIONS = {
-  design_poster: "Design 3 poster options in the chat from a short brief (what it's for, price, old price). Uses photos the seller attached in this chat, or their profile photos. Costs 1 poster credit.",
-  edit_poster: "Change the poster shown in this chat (needs a poster already in the chat). Costs 1 poster credit.",
+  design_poster: "Design 3 Signature posters in the chat from a short brief (what it's for, price, old price). Uses photos the seller attached in this chat, or their profile photos. Costs 1 poster credit for all 3.",
+  edit_poster: "Change the poster shown in this chat: words, colour (emerald, gold, rose, royal, sunset, violet, ocean, jade, sunrise, aurora, plum), layout, photo (needs a poster already in the chat). Costs 1 poster credit.",
   write_post: "Write a social post/caption with their tracked link for a channel. Costs 1 AI action.",
   create_channel: "Add a tracked link for a new place they post (Instagram bio, WhatsApp Status, TikTok, Facebook, X, flyer/QR, website, paid ads, or a custom name). Free.",
   log_sale: "Record a sale: amount, where it came from (a channel name or the buyer's ref code), optional customer name. Free.",
@@ -62,7 +62,7 @@ export const KNOWLEDGE = `What Knotfy is: a platform for businesses that sell on
 - Link: knotfy.com/<name> opens their WhatsApp chat in one tap. Each place they post gets its own channel link (e.g. /<name>/ig); chats arrive with a small ref code (IG-K7Q2) so Knotfy knows which post brought each chat.
 - Sales: they log a sale (paste the buyer's first message with the ref, or a payment screenshot, or pick the channel) and Knotfy shows which channel made money.
 - Trust/profile page: knotfy.com/p/<name> with photos, socials, delivery, payment and refund terms.
-- Agent (Studio): writes posts and replies, makes posters from pro templates (poster credits), finds old customers to message. ✦ AI redesign: a full-quality remake of a design's original artwork for the seller (2 credits, ~1-2 minutes; tap it under any poster), then changes at 1 credit each.
+- Agent (Studio): writes posts and replies, finds old customers to message, and makes posters: Signature designs (Knotfy's elegant design with the seller's name, logo, photo, price and link; 3 options for 1 poster credit, ready in seconds, 11 colours incl. gradients), or a design from the poster library remade by the ✦ AI redesign (2 credits, ~1-2 minutes). Changes by asking, 1 credit each.
 - Explore: a directory buyers browse by category and city; Pro sellers can be listed (Promote page). "Top of Explore" puts them first for ₦2,000/7 days.
 - Boost: Knotfy runs Instagram/Facebook ads for them from ₦5,000; every chat from the ad is tracked.
 - Ban switch: if WhatsApp bans their number, one tap moves every link to a backup number.
