@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/sections";
 import { BrandSchema } from "@/components/marketing/brand-schema";
+import { PromoPopup } from "@/components/promo-popup";
 
 /**
  * Every public page: one header with real page links, one footer.
@@ -15,6 +16,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <SiteHeader />
       <main>{children}</main>
       <SiteFooter />
+      <PromoPopup where="site" />
     </div>
   );
 }

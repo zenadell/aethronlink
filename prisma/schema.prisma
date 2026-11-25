@@ -717,3 +717,24 @@ model ShopTap {
 
   @@index([linkId, createdAt])
 }
+
+/** Knotfy's own offer pop-up (like a bank app's promo): a poster, shown once per visitor a few seconds after they arrive. */
+model Promo {
+  id         String    @id @default(cuid())
+  title      String
+  body       String    @default("")
+  image      Bytes?    // uploaded or made by Knotfy's poster renderer (JPEG)
+  ctaLabel   String    @default("View offer")
+  ctaHref    String    @default("/pricing")
+  audience   String    @default("both") // site | dashboard | both
+  delaySec   Int       @default(4)
+  startsAt   DateTime  @default(now())
+  endsAt     DateTime?
+  active     Boolean   @default(false)
+  views      Int       @default(0)
+  clicks     Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([active])
+}

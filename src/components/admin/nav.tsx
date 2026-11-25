@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/admin/posters", label: "Posters", icon: I("M5 3h14v18H5zM8 7h8M8 11h5M8 17l2.5-3 2 2L15 13l2 4") },
   { href: "/admin/referrals", label: "Referrals", icon: I("M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0M19 3v4M17 5h4") },
   { href: "/admin/reviews", label: "Reviews", icon: I("M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7z") },
+  { href: "/admin/promos", label: "Offer pop-ups", icon: I("M4 5h16v11H8l-4 4zM8 9h8M8 12h5") },
   { href: "/admin/marketing", label: "Marketing", icon: I("M4 19V9l8-5 8 5v10M9 19v-5h6v5M4 19h16") },
   { href: "/admin/emails", label: "Emails", icon: I("M4 6h16v12H4zM4 7l8 6 8-6") },
   { href: "/admin/ai-keys", label: "AI keys", icon: I("M15 7a4 4 0 1 1-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 1 15 7zM16 10h.01") },
