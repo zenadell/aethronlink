@@ -35,18 +35,46 @@ export async function savePromo(fd: FormData) {
     const sharp = (await import("sharp")).default;
     image = await sharp(Buffer.from(m[2], "base64")).rotate().resize({ width: 1080, height: 1350, fit: "cover" }).flatten({ background: "#ffffff" }).jpeg({ quality: 86 }).toBuffer();
   } else if (mode === "none") image = null;
-  const data = { title, body, ctaLabel, ctaHref: href, audience, delaySec, endsAt, ...(image !== undefined ? { image: image ? new Uint8Array(image) : null } : {}) };
+  const designer = mode === "designer" ? clip(fd.get("templateId"), 40) : "";
+  if (mode === "designer") {
+    if (!designer) return { ok: false as const, error: "Pick a design from the library." };
+    const { premiumOn } = await import("@/lib/posters/premium");
+    if (!(await premiumOn())) return { ok: false as const, error: "The image engine isn't switched on (Admin → AI keys)." };
+  }
+  const data = { title, body, ctaLabel, ctaHref: href, audience, delaySec, endsAt, ...(image !== undefined ? { image: image ? new Uint8Array(image) : null, design: "", designError: "" } : {}), ...(designer ? { design: "working", templateId: designer, designError: "" } : {}) };
   const row = id ? await db.promo.update({ where: { id }, data }) : await db.promo.create({ data });
+  if (designer) {
+    const kicker = clip(fd.get("kicker"), 24);
+    const note = `This is a promotional offer pop-up. Main message (the headline): "${title}". Supporting line: "${body}". ${kicker ? `Small label above: "${kicker}". ` : ""}Button: "${ctaLabel}". Use these words, not the template's.`;
+    const { after } = await import("next/server");
+    after(async () => {
+      try {
+        const { knotfyShowcase } = await import("@/lib/posters/premium");
+        const r = await knotfyShowcase({ userId: admin.id, templateId: designer, note, painter: "gpt-image-2.6-sunburst" });
+        if (!r.ok) { await db.promo.update({ where: { id: row.id }, data: { design: "failed", designError: r.error } }); return; }
+        const img = await db.posterAiImage.findUnique({ where: { id: r.imageId }, select: { data: true } });
+        const sharp = (await import("sharp")).default;
+        const jpg = await sharp(Buffer.from(img!.data)).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer();
+        await db.promo.update({ where: { id: row.id }, data: { image: new Uint8Array(jpg), design: "ready" } });
+      } catch {
+        await db.promo.update({ where: { id: row.id }, data: { design: "failed", designError: "The engine couldn't finish. Try again or pick another design." } }).catch(() => null);
+      }
+    });
+  }
   await audit(admin.id, id ? "promo.edit" : "promo.create", row.id, title);
   revalidatePath("/admin/promos");
   return { ok: true as const, id: row.id };
 }
 
-/** Only one offer is live at a time per place: switching one on switches the others off. */
+/** One offer live per place: switching one on switches off the others shown in the same place. */
 export async function setPromoLive(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const id = String(fd.get("id")), on = fd.get("on") === "1";
-  if (on) await db.promo.updateMany({ where: { id: { not: id }, active: true }, data: { active: false } });
+  const me = await db.promo.findUnique({ where: { id }, select: { audience: true } });
+  if (on && me) {
+    const clash = me.audience === "both" ? ["site", "dashboard", "both"] : [me.audience, "both"];
+    await db.promo.updateMany({ where: { id: { not: id }, active: true, audience: { in: clash } }, data: { active: false } });
+  }
   await db.promo.update({ where: { id }, data: { active: on, ...(on ? { startsAt: new Date() } : {}) } });
   await audit(admin.id, on ? "promo.on" : "promo.off", id, "");
   revalidatePath("/admin/promos");
@@ -58,4 +86,13 @@ export async function deletePromo(fd: FormData): Promise<void> {
   await db.promo.delete({ where: { id } }).catch(() => {});
   await audit(admin.id, "promo.delete", id, "");
   revalidatePath("/admin/promos");
+}
+
+/** Library designs that suit this offer (sale and general designs first). */
+export async function promoDesignChoices(brief: string) {
+  await requireAdmin();
+  const { topPicks } = await import("@/lib/posters/library");
+  const b = `${brief} sale offer promo discount announcement app technology`;
+  const picks = [...(await topPicks(b, "sale", 6)), ...(await topPicks(b, "services", 4)), ...(await topPicks(b, null, 12))];
+  return [...new Map(picks.map((x) => [x.id, x])).values()].slice(0, 12).map((x) => x.id);
 }
