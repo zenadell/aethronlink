@@ -60,9 +60,6 @@ export function PromoPopup({ where }: { where: "site" | "dashboard" }) {
             <button type="button" onClick={() => setOpen(false)} className="mt-1 h-10 w-full text-[13.5px] font-medium text-white/55 transition hover:text-white/80">Not now</button>
           </div>
         </div>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/50">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
       </div>
     </div>
   );
