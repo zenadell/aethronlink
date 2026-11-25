@@ -657,3 +657,16 @@ model SocialConnection {
   connectedAt   DateTime?
   updatedAt     DateTime  @updatedAt
 }
+
+/// A seller's written post or buyer reply from the Studio, kept so it's still there after a refresh (Studio → My work).
+model StudioDraft {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   // post | reply
+  input     String   @default("") // what they typed (product, or the buyer's message)
+  output    String   // JSON: PostOut or ReplyOut
+  channel   String   @default("") // where the post is for (post only)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

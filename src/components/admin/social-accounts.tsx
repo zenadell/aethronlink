@@ -6,7 +6,7 @@ import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
 
 export type SocialRow = {
-  platform: string; name: string; covers: string; idLabel: string; secretLabel: string; where: string; callback: string;
+  platform: string; name: string; covers: string; idLabel: string; secretLabel: string; where: string; steps: string[]; onConnect: string; callback: string;
   clientId: string; hasSecret: boolean; status: string; accountName: string; lastError: string; expires: string | null;
 };
 
@@ -60,14 +60,18 @@ function Row({ r }: { r: SocialRow }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {r.clientId && r.hasSecret && <a href={`/api/social/${r.platform}/start`} className={`inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold ${r.status === "connected" ? "bg-black/[.05] text-ink" : "bg-ink text-white"}`}>{r.status === "connected" ? "Reconnect" : "Connect"}</a>}
-          <button type="button" onClick={() => setOpen(!open)} className="h-9 rounded-full bg-black/[.05] px-4 text-[13px] font-medium">{open ? "Close" : r.clientId ? "App keys" : "Add app keys"}</button>
+          <button type="button" onClick={() => setOpen(!open)} className="h-9 rounded-full bg-black/[.05] px-4 text-[13px] font-medium">{open ? "Close" : r.clientId ? "App keys" : "Set up"}</button>
           {r.status === "connected" && <button type="button" disabled={busy} onClick={() => { if (confirm(`Disconnect ${r.name}? Posting there stops until you connect again.`)) start(async () => { await disconnectSocial(r.platform); router.refresh(); }); }} className="h-9 rounded-full px-3 text-[13px] text-danger">Disconnect</button>}
         </div>
       </div>
+      {r.clientId && r.hasSecret && r.status !== "connected" && <p className="mt-2 rounded-xl bg-[#eef3ff] px-3 py-2 text-[12.5px] text-[#2949c9]">When you press Connect: {r.onConnect}</p>}
       {(r.status === "error" || r.status === "expired") && r.lastError && <p className="mt-2 rounded-xl bg-warn-soft px-3 py-2 text-[12.5px] text-warn">{r.lastError}</p>}
       {open && (
         <div className="mt-3 grid min-w-0 grid-cols-1 gap-2.5 rounded-2xl bg-[#f6f6f3] p-3.5">
-          <p className="text-[12.5px] text-muted">{r.covers} Find the keys at: <b className="font-medium text-ink-2">{r.where}</b>.</p>
+          <p className="text-[12.5px] text-muted">{r.covers}</p>
+          <ol className="space-y-1.5 text-[13px] leading-relaxed text-ink-2">
+            {r.steps.map((s, i) => <li key={i} className="flex gap-2.5"><span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">{i + 1}</span><span className="min-w-0">{s}</span></li>)}
+          </ol>
           <div className="text-[12.5px] text-muted">
             In the app&apos;s settings, add this as the redirect / callback address:
             <div className="mt-1 flex items-center gap-2"><code className="min-w-0 flex-1 truncate rounded-lg bg-white px-2.5 py-2 text-[12px] text-ink shadow-[0_0_0_1px_rgba(0,0,0,.06)]">{r.callback}</code><CopyButton text={r.callback} /></div>

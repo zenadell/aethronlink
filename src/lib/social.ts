@@ -19,12 +19,62 @@ export const SOCIALS = ["meta", "threads", "x", "linkedin", "tiktok"] as const;
 export type Social = (typeof SOCIALS)[number];
 export const isSocial = (v: string): v is Social => (SOCIALS as readonly string[]).includes(v);
 
-export const SOCIAL_INFO: Record<Social, { name: string; covers: string; idLabel: string; secretLabel: string; where: string }> = {
-  meta: { name: "Facebook + Instagram", covers: "Posts to the Knotfy Facebook Page and the Instagram account linked to it.", idLabel: "App ID", secretLabel: "App secret", where: "developers.facebook.com → your app → App settings → Basic" },
-  threads: { name: "Threads", covers: "Posts to the Knotfy Threads account.", idLabel: "Threads app ID", secretLabel: "Threads app secret", where: "developers.facebook.com → your app → Use cases → Threads → Settings" },
-  x: { name: "X", covers: "Posts to @Knotfy with the image.", idLabel: "Client ID", secretLabel: "Client secret", where: "developer.x.com → your app → Keys and tokens → OAuth 2.0" },
-  linkedin: { name: "LinkedIn", covers: "Posts on your LinkedIn profile (the company page comes after LinkedIn's approval).", idLabel: "Client ID", secretLabel: "Primary client secret", where: "linkedin.com/developers → your app → Auth" },
-  tiktok: { name: "TikTok", covers: "Sends the photo post to your TikTok inbox as a draft; you add a sound and post it.", idLabel: "Client key", secretLabel: "Client secret", where: "developers.tiktok.com → your app → App details" },
+export const SOCIAL_INFO: Record<Social, { name: string; covers: string; idLabel: string; secretLabel: string; where: string; steps: string[]; onConnect: string }> = {
+  meta: {
+    name: "Facebook + Instagram", covers: "Posts to the Knotfy Facebook Page and the Instagram account linked to it.", idLabel: "App ID", secretLabel: "App secret", where: "developers.facebook.com → your app → App settings → Basic",
+    steps: [
+      "Make sure the Knotfy Facebook Page exists, and in the Instagram app switch @knotfy.ai to a Business account and link it to that Page (Instagram → Settings → Account type and tools).",
+      "Open developers.facebook.com, log in with your Facebook, then My Apps → Create app. Choose “Other”, then “Business”, and name it “Knotfy Publisher”.",
+      "In the app, add the use cases “Manage everything on your Page” and “Manage messaging & content on Instagram”.",
+      "Go to Facebook Login for Business → Settings and paste the callback address below into “Valid OAuth Redirect URIs”. Save.",
+      "Go to App settings → Basic: copy the App ID and App secret (press Show) into the boxes below, then Save keys.",
+    ],
+    onConnect: "Facebook opens: continue as yourself, tick the Knotfy Page and the Instagram account, keep every permission switched on, then press Save / Allow.",
+  },
+  threads: {
+    name: "Threads", covers: "Posts to the Knotfy Threads account.", idLabel: "Threads app ID", secretLabel: "Threads app secret", where: "developers.facebook.com → your app → Use cases → Threads → Settings",
+    steps: [
+      "Make sure the Knotfy Threads account exists (it opens from the Instagram app with one tap).",
+      "In the same “Knotfy Publisher” app on developers.facebook.com, add the use case “Access the Threads API”.",
+      "Under that use case → Permissions, add threads_basic and threads_content_publish.",
+      "Under Settings, paste the callback address below into “Redirect callback URLs”, then copy the Threads app ID and Threads app secret into the boxes below.",
+      "Under App roles → Roles, add the Knotfy Threads account as a Threads tester, then accept the invite in Threads (Settings → Account → Website permissions → Invites).",
+    ],
+    onConnect: "Threads opens: log in with the Knotfy Instagram account and press Allow.",
+  },
+  x: {
+    name: "X", covers: "Posts to @Knotfy with the image.", idLabel: "Client ID", secretLabel: "Client secret", where: "developer.x.com → your app → Keys and tokens → OAuth 2.0",
+    steps: [
+      "Open developer.x.com and sign in as @Knotfy. Choose the free option if offered (if it asks for payment, stop and tell us).",
+      "For the use-case box, paste: “Knotfy posts its own daily marketing updates (one post a day) to its own account from its admin dashboard. No data is collected from other users.”",
+      "Open your app → User authentication settings → Set up. App permissions: Read and write. Type of app: Web App.",
+      "Paste the callback address below into “Callback URI / Redirect URL”, and https://knotfy.com as the website. Save.",
+      "Copy the OAuth 2.0 Client ID and Client secret it shows into the boxes below, then Save keys.",
+    ],
+    onConnect: "X opens: make sure you're signed in as @Knotfy, then press Authorize app.",
+  },
+  linkedin: {
+    name: "LinkedIn", covers: "Posts on your LinkedIn profile (the company page comes after LinkedIn's approval).", idLabel: "Client ID", secretLabel: "Primary client secret", where: "linkedin.com/developers → your app → Auth",
+    steps: [
+      "Create the Knotfy company page first: linkedin.com/company/setup/new.",
+      "Open linkedin.com/developers → Create app. Name it “Knotfy”, pick the Knotfy page, add the logo, and create it.",
+      "In the app's Settings, press Verify and open the link as the page admin (you).",
+      "In Products, request “Sign In with LinkedIn using OpenID Connect” and “Share on LinkedIn” (both are instant).",
+      "In Auth, paste the callback address below under “Authorized redirect URLs”, then copy the Client ID and Primary client secret into the boxes below.",
+    ],
+    onConnect: "LinkedIn opens: sign in and press Allow.",
+  },
+  tiktok: {
+    name: "TikTok", covers: "Sends the photo post to your TikTok inbox as a draft; you add a sound and post it.", idLabel: "Client key", secretLabel: "Client secret", where: "developers.tiktok.com → your app → App details",
+    steps: [
+      "Open developers.tiktok.com, log in, then Manage apps → Connect an app. Name it “Knotfy”.",
+      "Fill in the app details: website https://knotfy.com, terms https://knotfy.com/terms, privacy https://knotfy.com/privacy.",
+      "Add the products “Login Kit” and “Content Posting API”. In Login Kit, paste the callback address below as the Redirect URI.",
+      "Under URL properties, verify the domain knotfy.com (TikTok gives a code to add; send it to us and we'll add it).",
+      "Copy the Client key and Client secret into the boxes below, then Save keys. Until TikTok reviews the app, posts arrive as drafts in your TikTok inbox.",
+    ],
+    onConnect: "TikTok opens: log in to the Knotfy TikTok account and press Authorize.",
+  },
 };
 
 /** Which marketing caption each platform uses. */

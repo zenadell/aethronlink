@@ -69,7 +69,10 @@ export async function aiWritePost(fd: FormData): Promise<Result<PostOut>> {
   const ch = link.channels.find((c) => c.id === channelId);
   const url = `${process.env.NEXT_PUBLIC_APP_URL}/${link.slug}${ch ? `/${ch.key}` : ""}`.replace(/^https?:\/\//, "");
   const channel = ch?.name ?? "Instagram";
-  return withQuota(false, () => writePost({ product, price, tone, channel, link: url, image, biz: b }), () => postByRules({ product: product || "our new arrival", price, tone, link: url, biz: b }));
+  const r = await withQuota(false, () => writePost({ product, price, tone, channel, link: url, image, biz: b }), () => postByRules({ product: product || "our new arrival", price, tone, link: url, biz: b }));
+  // Kept so it's still there after a refresh (Studio → My work).
+  if (r.ok) await db.studioDraft.create({ data: { userId: user.id, kind: "post", input: [product || "From a photo", price].filter(Boolean).join(" · ").slice(0, 300), channel, output: JSON.stringify(r.data) } }).catch(() => null);
+  return r;
 }
 
 export async function aiReply(fd: FormData): Promise<Result<ReplyOut>> {
@@ -78,7 +81,35 @@ export async function aiReply(fd: FormData): Promise<Result<ReplyOut>> {
   const message = String(fd.get("message") ?? "").trim();
   const tone = (TONES.includes(fd.get("tone") as Tone) ? fd.get("tone") : "friendly") as Tone;
   if (!message) return { ok: false, error: "Paste what the buyer asked." };
-  return withQuota(false, () => draftReply({ message, tone, biz: b }), () => replyByRules({ message, biz: b }));
+  const r = await withQuota(false, () => draftReply({ message, tone, biz: b }), () => replyByRules({ message, biz: b }));
+  if (r.ok) await db.studioDraft.create({ data: { userId: user.id, kind: "reply", input: message.slice(0, 600), output: JSON.stringify(r.data) } }).catch(() => null);
+  return r;
+}
+
+/* ── My work: everything the seller made in the Studio, newest first ── */
+export type SavedWork = {
+  posters: { id: string; image: string; kind: "signature" | "redesign"; at: string }[];
+  drafts: { id: string; kind: "post" | "reply"; input: string; channel: string; at: string; post?: PostOut; reply?: ReplyOut }[];
+};
+export async function studioSaved(): Promise<SavedWork> {
+  const user = await requireUser();
+  const [gens, drafts] = await Promise.all([
+    db.posterAiGeneration.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 36, select: { id: true, imageId: true, templateId: true, updatedAt: true } }),
+    db.studioDraft.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 40 }),
+  ]);
+  return {
+    posters: gens.map((g) => ({ id: g.id, image: `/api/poster-ai/${g.imageId}`, kind: g.templateId.startsWith("signature:") ? "signature" : "redesign", at: g.updatedAt.toISOString() })),
+    drafts: drafts.flatMap((d) => {
+      try {
+        const out = JSON.parse(d.output);
+        return [{ id: d.id, kind: d.kind as "post" | "reply", input: d.input, channel: d.channel, at: d.createdAt.toISOString(), ...(d.kind === "post" ? { post: out as PostOut } : { reply: out as ReplyOut }) }];
+      } catch { return []; }
+    }),
+  };
+}
+export async function deleteDraft(id: string) {
+  const user = await requireUser();
+  await db.studioDraft.deleteMany({ where: { id: String(id), userId: user.id } });
 }
 
 export async function aiWinBack(fd: FormData): Promise<Result<{ message: string; phone: string | null }>> {

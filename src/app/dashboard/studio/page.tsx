@@ -48,7 +48,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     <Studio
       channels={channels}
       initialChannel={initial}
-      initialTab={sp.tab === "reply" ? "reply" : sp.tab === "poster" || sellerView ? "poster" : "post"}
+      initialTab={sp.tab === "reply" ? "reply" : sp.tab === "work" ? "work" : sp.tab === "poster" || sellerView ? "poster" : "post"}
       photosByLink={photosByLink}
       hasTemplates={postersOn /* Signature designs are always available */}
       posterCredits={{ left: credits.left, allowance: credits.allowance, packs: POSTER_PACKS.map((p) => ({ ...p })), justPaid: sp.credits === "paid", adminPreview: !postersLive && user.role === "admin" && !sellerView, comingSoon: !postersOn, sellerView, premium: await premiumOn(), pro: user.role === "admin" ? !sellerView : hasProPosters(user), showcase }}

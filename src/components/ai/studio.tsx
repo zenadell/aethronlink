@@ -7,6 +7,7 @@ import { CopyButton } from "../copy";
 import { inputCls, Label } from "../ui";
 import { fileToDataUrl } from "./image";
 import { PosterTab, type PosterCredits } from "../posters/studio-poster";
+import { MyWork } from "./my-work";
 
 type Ch = { value: string; label: string; key: string; url: string; perChat: number };
 type PostR = Awaited<ReturnType<typeof aiWritePost>>;
@@ -34,8 +35,8 @@ function Shimmer({ lines = 3 }: { lines?: number }) {
   );
 }
 
-export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: "post" | "reply" | "poster"; photosByLink: Record<string, { photos: string[]; logo: string | null }>; hasTemplates: boolean; posterCredits: PosterCredits; followup: boolean; bestTime: string | null; bestChannel: string | null; quota: { left: number; limit: number; on: boolean }; hasTrust: boolean; trustHref: string }) {
-  const [tab, setTab] = useState(p.initialTab);
+export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: "post" | "reply" | "poster" | "work"; photosByLink: Record<string, { photos: string[]; logo: string | null }>; hasTemplates: boolean; posterCredits: PosterCredits; followup: boolean; bestTime: string | null; bestChannel: string | null; quota: { left: number; limit: number; on: boolean }; hasTrust: boolean; trustHref: string }) {
+  const [tab, setTab] = useState<"post" | "reply" | "poster" | "work">(p.initialTab);
   const [left, setLeft] = useState(p.quota.left);
 
   return (
@@ -49,14 +50,14 @@ export function Studio(p: { channels: Ch[]; initialChannel: string; initialTab: 
         {p.quota.on && p.quota.limit > 0 && <div className="rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-muted shadow-[0_0_0_1px_rgba(0,0,0,.05)]"><span className="tabular text-ink">{left}</span> of {p.quota.limit} AI actions left this month</div>}
       </div>
 
-      {/* Phones: the three tabs share the full width on one line; wider screens: a compact pill. */}
+      {/* Phones: four short labels share the full width; wider screens: the full labels in a compact pill. */}
       <div className="lg flex w-full rounded-full p-1 sm:inline-flex sm:w-auto">
-        {([["post", "Write a post"], ["poster", "Make a poster"], ["reply", "Answer a buyer"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`relative min-w-0 flex-1 whitespace-nowrap rounded-full px-2 py-2 text-[13px] transition min-[400px]:text-[13.5px] sm:flex-none sm:px-5 sm:text-[14px] ${tab === k ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-ink-2 hover:text-ink"}`}>{l}</button>
+        {([["post", "Write a post", "Post"], ["poster", "Make a poster", "Poster"], ["reply", "Answer a buyer", "Reply"], ["work", "My work", "My work"]] as const).map(([k, l, short]) => (
+          <button key={k} onClick={() => setTab(k)} aria-label={l} className={`relative min-w-0 flex-1 whitespace-nowrap rounded-full px-2 py-2 text-[13.5px] transition sm:flex-none sm:px-5 sm:text-[14px] ${tab === k ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,.1)]" : "text-ink-2 hover:text-ink"}`}><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{l}</span></button>
         ))}
       </div>
 
-      {tab === "post" ? <PostTab {...p} onUsed={setLeft} /> : tab === "poster" ? <PosterTab channels={p.channels} initialChannel={p.initialChannel} photosByLink={p.photosByLink} hasTemplates={p.hasTemplates} credits={p.posterCredits} onUsed={setLeft} /> : <ReplyTab followup={p.followup} hasTrust={p.hasTrust} trustHref={p.trustHref} onUsed={setLeft} />}
+      {tab === "work" ? <MyWork onGo={setTab} /> : tab === "post" ? <PostTab {...p} onUsed={setLeft} /> : tab === "poster" ? <PosterTab channels={p.channels} initialChannel={p.initialChannel} photosByLink={p.photosByLink} hasTemplates={p.hasTemplates} credits={p.posterCredits} onUsed={setLeft} /> : <ReplyTab followup={p.followup} hasTrust={p.hasTrust} trustHref={p.trustHref} onUsed={setLeft} />}
     </div>
   );
 }
