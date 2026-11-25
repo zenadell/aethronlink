@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
  * Unsaved profile edits, shared between the editors and the phone preview so the preview
  * changes while the seller types, before they publish. Only the owner's own browser sees a draft.
  */
-export type ProfileDraft = { design?: unknown; fields?: Record<string, string> };
+export type ProfileDraft = { design?: unknown; fields?: Record<string, string>; as?: "pro" | "business" };
 
 let draft: ProfileDraft = {};
 const subs = new Set<() => void>();

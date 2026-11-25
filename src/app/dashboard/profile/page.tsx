@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
 import { PageDesigner } from "@/components/page-designer";
 import { pageTier, parseDesign } from "@/lib/page-design";
+import { LandingSwitch } from "@/components/landing-switch";
 
 export const metadata = { title: "Profile · Knotfy" };
 
@@ -20,6 +21,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     db.link.findUniqueOrThrow({ where: { id: pick.id } }),
     db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } }),
   ]);
+  const chans = await db.channel.findMany({ where: { linkId: pick.id, key: { not: "page" } }, select: { landing: true } });
   const logo = media.find((m) => m.kind === "logo")?.id ?? null;
   const photos = media.filter((m) => m.kind === "photo").map((m) => m.id);
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
@@ -37,6 +39,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <a href={`/p/${link.slug}`} target="_blank" className="min-w-0 truncate rounded-full bg-white px-3.5 py-1.5 text-[13px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)] transition hover:text-ink">{host}/<span className="font-medium text-ink">{link.slug}</span></a>
             <CopyButton text={`${app}/${link.slug}`} />
           </div>
+          <div className="mt-3"><LandingSwitch linkId={link.id} landing={link.landing} mixed={chans.some((c) => c.landing !== link.landing)} /></div>
           {links.length > 1 && (
             <div className="-mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
               {links.map((l) => (

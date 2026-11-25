@@ -9,7 +9,7 @@ import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
 import { Avatar } from "@/components/avatar";
-import { designVars, effectiveDesign, type Section } from "@/lib/page-design";
+import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
 
@@ -108,7 +108,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
   ].filter(Boolean) as { v: string; l: string }[];
 
   // The seller's own look (Pro/Business); everyone else gets the default Knotfy look.
-  const d = effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
+  const d = draft?.design && draft.as
+    ? (() => { const x = parseDesign(JSON.stringify(draft.design)); return draft.as === "business" ? x : { ...x, hideBranding: false, gradientBg: false }; })() // "see it on your page" for a higher plan
+    : effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
   const card = "rounded-[var(--pg-card-radius)] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line)]";
   const headStyle: React.CSSProperties = d.font === "modern" ? {} : { fontFamily: d.font === "bold" ? "var(--pg-head), Impact, sans-serif" : "var(--pg-head), Georgia, serif", fontWeight: d.font === "elegant" ? 700 : 400, letterSpacing: d.font === "bold" ? "0.01em" : "-0.01em", ...(d.font === "bold" ? { textTransform: "uppercase" } : {}) };
   const blocks: Record<Section, React.ReactNode> = {
@@ -256,12 +258,12 @@ export default async function ProfilePage({ params, searchParams }: P) {
 }
 
 const DRAFT_FIELDS = { bio: 280, city: 80, deliveryTime: 120, deliveryAreas: 160, paymentMethods: 160, refundPolicy: 400 } as const;
-async function readDraft(raw: string, ownerId: string): Promise<{ design?: unknown; fields?: Partial<Record<keyof typeof DRAFT_FIELDS, string>> } | null> {
+async function readDraft(raw: string, ownerId: string): Promise<{ design?: unknown; as?: "pro" | "business"; fields?: Partial<Record<keyof typeof DRAFT_FIELDS, string>> } | null> {
   if (raw.length > 8000 || (await getUserId()) !== ownerId) return null;
   try {
     const v = JSON.parse(Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
     const fields: Partial<Record<keyof typeof DRAFT_FIELDS, string>> = {};
     if (v?.fields && typeof v.fields === "object") for (const [k, max] of Object.entries(DRAFT_FIELDS)) { const x = v.fields[k]; if (typeof x === "string") fields[k as keyof typeof DRAFT_FIELDS] = x.slice(0, max); }
-    return { design: v?.design && typeof v.design === "object" ? v.design : undefined, fields: Object.keys(fields).length ? fields : undefined };
+    return { design: v?.design && typeof v.design === "object" ? v.design : undefined, as: v?.as === "pro" || v?.as === "business" ? v.as : undefined, fields: Object.keys(fields).length ? fields : undefined };
   } catch { return null; }
 }

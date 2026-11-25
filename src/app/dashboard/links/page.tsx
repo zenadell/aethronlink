@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LandingSwitch } from "@/components/landing-switch";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
@@ -39,6 +40,7 @@ export default async function LinksPage() {
                   <p className="truncate text-sm text-muted"><span className="font-mono text-ink-2">/{l.slug}</span> · {formatPhone(l.useBackup && l.backupPhone ? l.backupPhone : l.primaryPhone)}</p>
                 </div>
               </Link>
+              <div className="w-full border-t border-line pt-3 sm:order-last"><LandingSwitch linkId={l.id} landing={l.landing} /></div>
               <div className="flex items-center gap-5">
                 <div className="text-right"><p className="font-display text-lg font-semibold tabular">{l._count.handoffs}</p><p className="text-[11px] text-muted">chats · 30d</p></div>
                 <div className="text-right"><p className="font-display text-lg font-semibold tabular">{l._count.channels + 1}</p><p className="text-[11px] text-muted">channels</p></div>

@@ -6,6 +6,7 @@ import { savePageDesign } from "@/app/dashboard/profile/design-actions";
 import { BUTTONS, PAGE_FONTS, PAGE_THEMES, SECTIONS, type PageDesign, type PageTheme, type Section } from "@/lib/page-design";
 import { StatusSheet } from "./status-sheet";
 import { draftUrl, setDraft } from "@/lib/preview-draft";
+import { PageUpsell } from "./page-upsell";
 
 const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]";
 const chip = (on: boolean) => `rounded-full px-3.5 py-1.5 text-[13px] transition ${on ? "bg-ink font-medium text-white" : "bg-black/[.05] text-ink-2 hover:bg-black/[.08]"}`;
@@ -33,6 +34,7 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [busy, start] = useTransition();
   const [sheet, setSheet] = useState<{ state: "working" | "success" | "error"; text?: string; upgrade?: boolean } | null>(null);
+  const [compare, setCompare] = useState(false);
   const locked = tier === "none";
   const biz = tier === "business";
   const dirty = JSON.stringify(d) !== saved;
@@ -110,11 +112,11 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
           </ul>
         </Row>
         <Row label="Business extras" hint={biz ? "" : "Business plan"}>
-          <div className={`flex flex-wrap gap-1.5 ${biz ? "" : "pointer-events-none opacity-50"}`}>
-            <button type="button" onClick={() => set("hideBranding", !d.hideBranding)} className={chip(d.hideBranding)}>{d.hideBranding ? "✓ " : ""}Remove Knotfy branding</button>
-            <button type="button" onClick={() => set("gradientBg", !d.gradientBg)} className={chip(d.gradientBg)}>{d.gradientBg ? "✓ " : ""}Gradient background</button>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => (biz ? set("hideBranding", !d.hideBranding) : setCompare(true))} className={`${chip(biz && d.hideBranding)} ${biz ? "" : "opacity-50"}`}>{biz && d.hideBranding ? "✓ " : ""}Remove Knotfy branding</button>
+            <button type="button" onClick={() => (biz ? set("gradientBg", !d.gradientBg) : setCompare(true))} className={`${chip(biz && d.gradientBg)} ${biz ? "" : "opacity-50"}`}>{biz && d.gradientBg ? "✓ " : ""}Gradient background</button>
           </div>
-          {!biz && <p className="mt-2 text-[12px] text-muted">{locked ? "" : <><Link href="/dashboard/billing" className="font-medium text-brand">Upgrade to Business</Link> to remove the Knotfy branding and use a gradient background.</>}</p>}
+          {!biz && !locked && <p className="mt-2 text-[12px] text-muted"><button type="button" onClick={() => setCompare(true)} className="font-medium text-brand">See it on your page</button> · <Link href="/dashboard/billing" className="font-medium text-ink-2">Upgrade to Business</Link> to remove the Knotfy branding and use a gradient background.</p>}
         </Row>
       </div>
 
@@ -122,7 +124,10 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
         <div className="absolute inset-x-3 top-14 rounded-[22px] bg-white/95 p-5 text-center shadow-[0_20px_50px_-20px_rgba(0,0,0,.35)] backdrop-blur">
           <p className="text-[16px] font-semibold tracking-[-0.01em]">Make your page your own</p>
           <p className="mx-auto mt-1 max-w-[320px] text-[13.5px] text-muted">11 colour themes in light or dark, your own fonts and buttons, an announcement bar and your sections in your order. With Pro.</p>
-          <Link href="/dashboard/billing" className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[14px] font-semibold text-white">Upgrade to Pro</Link>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => setCompare(true)} className="inline-flex h-11 items-center rounded-full bg-black/[.05] px-5 text-[14px] font-medium text-ink">See it on your page</button>
+            <Link href="/dashboard/billing" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[14px] font-semibold text-white">Upgrade to Pro</Link>
+          </div>
         </div>
       ) : (
         <div className={dirty || busy ? "sticky bottom-[76px] z-10 mt-3 lg:bottom-4" : "mt-3"}>
@@ -132,7 +137,12 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
           </div>
         </div>
       )}
-      <StatusSheet open={!!sheet} state={sheet?.state ?? "working"} onClose={() => setSheet(null)}
+      <PageUpsell open={compare} onClose={() => setCompare(false)} target={locked ? "pro" : "business"} mine={d} previewHref={previewHref} current={locked ? "Starter" : "Pro"} />
+      <StatusSheet open={!!sheet} state={sheet?.state ?? "working"} onClose={() => {
+        const offer = sheet?.state === "success" && !biz && !locked && (() => { try { if (localStorage.getItem("kn-page-biz")) return false; localStorage.setItem("kn-page-biz", "1"); } catch { /* show it */ } return true; })();
+        setSheet(null);
+        if (offer) setTimeout(() => setCompare(true), 450);
+      }}
         title={sheet?.state === "working" ? "Publishing your page…" : sheet?.state === "error" ? "There is a problem" : "We are live! 🎉"}
         body={sheet?.state === "working" ? "Performing a little internet magic." : sheet?.state === "error" ? sheet.text : "Your new design is live. Buyers see it now."}
         actions={sheet?.state === "error" ? (sheet.upgrade ? [{ label: "Close" }, { label: "Upgrade", href: "/dashboard/billing", primary: true }] : [{ label: "Close", primary: true }]) : [{ label: "Close" }, { label: "View live", href: previewHref, external: true, primary: true }]} />

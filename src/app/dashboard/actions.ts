@@ -362,6 +362,19 @@ export async function setLanding(fd: FormData) {
   revalidatePath(`/dashboard/links/${link.id}`);
 }
 
+/** The main switch: where a tap on this link, and on every tracked link made from it, lands. */
+export async function setLandingAll(linkId: string, to: "page" | "direct") {
+  const user = await requireUser();
+  const link = await ownLink(user.id, linkId);
+  const landing = to === "page" ? "page" : "direct";
+  await db.$transaction([
+    db.link.update({ where: { id: link.id }, data: { landing } }),
+    db.channel.updateMany({ where: { linkId: link.id, key: { not: "page" } }, data: { landing } }),
+  ]);
+  revalidatePath("/dashboard/profile"); revalidatePath("/dashboard/links"); revalidatePath(`/dashboard/links/${link.id}`);
+  return { ok: true as const };
+}
+
 /* ── Account settings ── */
 export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();

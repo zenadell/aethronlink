@@ -86,7 +86,10 @@ export function designVars(d: PageDesign): Record<string, string> {
   const card = d.button === "square" ? "14px" : "24px";
   const hex = (c: string, a: number) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   return {
-    "--pg-bg": dark ? (d.gradientBg && "gradient" in t ? t.gradient : t.dark) : d.gradientBg ? `linear-gradient(180deg, ${t.tint} 0%, #ffffff 60%)` : t.tint,
+    // Business gradient: the theme's own when it has one, otherwise a glow of its accent colour.
+    "--pg-bg": dark
+      ? (d.gradientBg ? ("gradient" in t ? t.gradient : `linear-gradient(170deg, ${t.dark} 0%, ${t.dark} 38%, ${hex(t.accent, 0.55)} 100%)`) : t.dark)
+      : d.gradientBg ? `linear-gradient(180deg, ${hex(t.accent, 0.2)} 0%, ${t.tint} 36%, #ffffff 72%)` : t.tint,
     "--pg-fade": dark ? t.dark : t.tint,
     "--pg-card": dark ? "rgba(255,255,255,.06)" : "#ffffff",
     "--pg-card-2": dark ? "rgba(255,255,255,.04)" : "#fafaf8",
