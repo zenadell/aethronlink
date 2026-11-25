@@ -127,3 +127,58 @@ export async function restartLaunchScript() {
   await audit(admin.id, "marketing.restart");
   done();
 }
+
+/* ── Connected accounts: app keys, posting mode, post now ── */
+
+/** Saves a platform's app keys (the secret encrypted). An empty secret keeps the one already saved. */
+export async function saveSocialKeys(platform: string, clientId: string, clientSecret: string): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const { isSocial } = await import("@/lib/social");
+  if (!isSocial(platform)) return { ok: false, error: "Unknown platform." };
+  const id = clientId.trim(), secret = clientSecret.trim();
+  if (!id) return { ok: false, error: "Paste the app ID first." };
+  if (/\s/.test(id) || /\s/.test(secret) || id.length > 200 || secret.length > 300) return { ok: false, error: "That doesn't look like a key. Copy it again without spaces." };
+  const existing = await db.socialConnection.findUnique({ where: { platform }, select: { clientSecret: true, clientId: true } });
+  if (!secret && !existing?.clientSecret) return { ok: false, error: "Paste the app secret too." };
+  const { encrypt } = await import("@/lib/ai-keys");
+  // New keys for a different app: the old connection belongs to the old app, so it has to be made again.
+  const changed = !!existing && existing.clientId !== id;
+  const data = { clientId: id, ...(secret ? { clientSecret: encrypt(secret) } : {}), ...(changed ? { accessToken: "", refreshToken: "", status: "keys", accountName: "", accountId: "", connectedAt: null } : {}) };
+  await db.socialConnection.upsert({ where: { platform }, update: data, create: { platform, clientId: id, clientSecret: encrypt(secret), status: "keys" } });
+  await audit(admin.id, "social.keys", platform);
+  done();
+  return { ok: true };
+}
+
+export async function disconnectSocial(platform: string) {
+  const admin = await requireAdmin();
+  await db.socialConnection.update({ where: { platform }, data: { accessToken: "", refreshToken: "", expiresAt: null, accountName: "", accountId: "", extra: "{}", status: "keys", lastError: "", connectedAt: null } }).catch(() => null);
+  await audit(admin.id, "social.disconnect", platform);
+  done();
+}
+
+export async function setSocialMode(mode: "ask" | "auto") {
+  const admin = await requireAdmin();
+  const { setPostMode } = await import("@/lib/marketing/autopost");
+  await setPostMode(mode === "auto" ? "auto" : "ask");
+  await audit(admin.id, "social.mode", null, mode);
+  done();
+}
+
+/** Posts this post now to every connected account it hasn't gone out on yet. */
+export async function postNow(id: string): Promise<{ ok: boolean; error?: string; summary?: string }> {
+  const admin = await requireAdmin();
+  const row = await db.marketingPost.findUnique({ where: { id }, select: { design: true } });
+  if (!row) return { ok: false, error: "Post not found." };
+  if (row.design === "working") return { ok: false, error: "The designer poster is still being made. Post when it's ready." };
+  const connected = (await db.socialConnection.findMany({ where: { status: "connected" }, select: { platform: true } })).map((r) => r.platform);
+  if (!connected.length) return { ok: false, error: "No accounts are connected yet (Connected accounts, above)." };
+  const { postToSocials } = await import("@/lib/marketing/autopost");
+  const r = await postToSocials(id, connected as never);
+  await audit(admin.id, "marketing.postNow", id);
+  done();
+  if ("error" in r && r.error) return { ok: false, error: r.error };
+  const res = Object.entries(r.results ?? {});
+  const bad = res.filter(([, v]) => !v.ok);
+  return { ok: bad.length === 0, summary: res.map(([k, v]) => `${k}: ${v.ok ? "posted" : v.error}`).join(" · ") || "Already posted everywhere connected.", ...(bad.length ? { error: bad.map(([k, v]) => `${k}: ${v.error}`).join(" · ") } : {}) };
+}

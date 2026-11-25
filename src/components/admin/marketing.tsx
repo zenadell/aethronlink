@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { approveDesign, createPost, deletePost, restartLaunchScript, rewritePost, savePost, setPostStatus, togglePosted, chooseSignature } from "@/app/admin/marketing/actions";
+import { approveDesign, chooseSignature, createPost, deletePost, postNow, restartLaunchScript, rewritePost, savePost, setPostStatus, togglePosted } from "@/app/admin/marketing/actions";
 import { fileToDataUrl } from "../ai/image";
 import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
@@ -18,7 +18,7 @@ const PLATFORMS: { key: Platform; name: string; open: (t: string) => string }[] 
   { key: "whatsapp", name: "WhatsApp Channel", open: () => "https://web.whatsapp.com/" },
 ];
 type Copy = { kicker: string; headline: string; sub: string; cta: string; points: string[]; stat: string };
-export type PostCard = { id: string; day: string; status: string; source: string; topic: string; layout: string; copy: Copy; captions: Partial<Record<Platform, string>>; postedTo: string[]; version: string; playDay: number | null; format: string; design: string; choices: string[]; designError: string; times: Record<string, string> };
+export type PostCard = { id: string; day: string; status: string; source: string; topic: string; layout: string; copy: Copy; captions: Partial<Record<Platform, string>>; postedTo: string[]; version: string; playDay: number | null; format: string; design: string; choices: string[]; designError: string; times: Record<string, string>; results: Record<string, { ok: boolean; url?: string; error?: string }> };
 
 /** "Make a post now": about anything the founder types, or a screenshot of the app. */
 export function MarketingComposer() {
@@ -67,7 +67,7 @@ export function MarketingComposer() {
 }
 
 /** One post: the image, the captions for each platform (copy, open the app, tick when posted), edits. */
-export function MarketingPostCard({ p }: { p: PostCard }) {
+export function MarketingPostCard({ p, canPost }: { p: PostCard; canPost: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Platform>("instagram");
   const [editing, setEditing] = useState(false);
@@ -140,6 +140,9 @@ export function MarketingPostCard({ p }: { p: PostCard }) {
             <a href={plat.open(text)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-black/[.05] px-4 text-[13px] font-medium">Open {plat.name} ↗</a>
             <button type="button" onClick={() => run(() => togglePosted(p.id, tab))} className={`h-10 rounded-full px-4 text-[13px] font-semibold ${p.postedTo.includes(tab) ? "bg-brand-soft text-brand" : "bg-ink text-white"}`}>{p.postedTo.includes(tab) ? `Posted on ${plat.name} ✓` : `Mark posted on ${plat.name}`}</button>
           </div>
+          {p.results[tab] && (p.results[tab].ok
+            ? <p className="mt-2 text-[12.5px] text-brand">Posted automatically{p.results[tab].url ? <> · <a href={p.results[tab].url} target="_blank" rel="noreferrer" className="font-medium underline">see it live ↗</a></> : ""}{p.results[tab].error ? ` · ${p.results[tab].error}` : ""}</p>
+            : <p className="mt-2 rounded-xl bg-warn-soft px-3 py-2 text-[12.5px] text-warn">Automatic post failed: {p.results[tab].error}</p>)}
           <p className="mt-2 text-[12px] text-faint">Best time for {plat.name}: <b className="font-medium text-ink-2">{p.times[tab] ?? "evening"}</b> Lagos time. Download the image, copy the caption, post it, then tick it.</p>
 
           {editing && (
@@ -166,6 +169,9 @@ export function MarketingPostCard({ p }: { p: PostCard }) {
             {editing
               ? <button type="button" disabled={busy} onClick={() => run(async () => { await savePost(p.id, { layout, copy, captions: caps }); setEditing(false); })} className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Save changes</button>
               : <button type="button" onClick={() => setEditing(true)} className="h-9 rounded-full bg-black/[.05] px-4 text-[13px] font-medium">Edit words</button>}
+            {p.status === "draft" && <button type="button" disabled={busy} onClick={() => run(() => setPostStatus(p.id, "approved"))} className="h-9 rounded-full bg-brand px-4 text-[13px] font-semibold text-white">Approve for posting</button>}
+            {p.status === "approved" && <span className="inline-flex h-9 items-center rounded-full bg-brand-soft px-3.5 text-[12.5px] font-medium text-brand">Approved · goes out at its time</span>}
+            {canPost && p.status !== "skipped" && <button type="button" disabled={busy} onClick={() => { if (confirm("Post this now to every connected account?")) run(async () => { const r = await postNow(p.id); if (r.ok && r.summary) alert(r.summary); return r; }); }} className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Post now</button>}
             {p.status !== "skipped" && p.status !== "posted" && <button type="button" onClick={() => run(() => setPostStatus(p.id, "skipped"))} className="h-9 rounded-full px-3 text-[13px] text-muted">Skip</button>}
             <button type="button" onClick={() => { if (confirm("Delete this post?")) run(() => deletePost(p.id)); }} className="h-9 rounded-full px-3 text-[13px] text-danger">Delete</button>
           </div>

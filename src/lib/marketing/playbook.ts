@@ -45,9 +45,12 @@ export const PHASES = [
   { from: 46, to: 60, name: "Convert", goal: "Clear offers, comparisons and invitations to start the free trial. Keep the useful tone." },
 ] as const;
 
-/** When each platform's post should go out (Lagos time, 24h). Evenings are strongest in Nigeria. */
+/**
+ * When each platform's post goes out (Lagos time, 24h), matching the scheduled runs in vercel.json:
+ * 8am for X and LinkedIn (morning readers), 7pm for the rest (Nigerian audiences peak in the evening).
+ */
 export const POST_TIMES: Record<string, string> = {
-  x: "08:00", linkedin: "08:30", facebook: "18:30", whatsapp: "19:00", instagram: "19:30", tiktok: "20:00", threads: "20:30",
+  x: "08:00", linkedin: "08:00", facebook: "19:00", instagram: "19:00", threads: "19:00", tiktok: "19:00", whatsapp: "19:00",
 };
 /** Designer posters must be approved before this time, or the day falls back to a Signature design. */
 export const APPROVE_BY = "18:00";

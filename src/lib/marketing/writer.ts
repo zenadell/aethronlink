@@ -138,7 +138,7 @@ async function designsFor(d: PlayDay) {
 }
 
 /**
- * Creates the day's post if there isn't one yet (the daily job, 10am Lagos). It follows the launch
+ * Creates the day's post if there isn't one yet (the daily job, 6am Lagos). It follows the launch
  * script. On a designer day it picks 3 library designs and emails the founder to approve the paid
  * image engine; nothing is painted until they do (and by 6pm it falls back to a Signature design).
  */

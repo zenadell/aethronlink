@@ -548,6 +548,8 @@ model MarketingPost {
   designImageId String?  // PosterAiImage with the finished designer poster
   designError  String    @default("")
   designCost   Float     @default(0)
+  // Automatic posting: per platform { ok, url?, error?, at } (JSON), see src/lib/social.
+  results      String    @default("{}")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -636,4 +638,22 @@ model UserNotice {
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
+}
+
+/// Knotfy's own social accounts (Admin → Marketing → Connected accounts). The app keys the founder
+/// pastes and the posting pass each platform gives after "Connect" are stored encrypted (AUTH_SECRET).
+model SocialConnection {
+  platform      String    @id // meta (Facebook Page + Instagram) | threads | x | linkedin | tiktok
+  clientId      String    @default("")
+  clientSecret  String    @default("") // encrypted
+  accessToken   String    @default("") // encrypted
+  refreshToken  String    @default("") // encrypted
+  expiresAt     DateTime?
+  accountId     String    @default("") // page id / user id / person id
+  accountName   String    @default("")
+  extra         String    @default("{}") // JSON: e.g. { pageToken (encrypted), igId, igName }
+  status        String    @default("keys") // keys | connected | expired | error
+  lastError     String    @default("")
+  connectedAt   DateTime?
+  updatedAt     DateTime  @updatedAt
 }
