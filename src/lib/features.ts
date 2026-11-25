@@ -7,6 +7,8 @@ import { db } from "./db";
  */
 export const FEATURES = {
   posters: { name: "Poster maker", default: true },
+  referrals: { name: "Refer & earn", default: true },
+  shop: { name: "Shop button on profiles (v2)", default: false },
 } as const;
 export type Feature = keyof typeof FEATURES;
 

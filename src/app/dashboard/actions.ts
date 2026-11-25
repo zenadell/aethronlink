@@ -375,6 +375,20 @@ export async function setLandingAll(linkId: string, to: "page" | "direct") {
   return { ok: true as const };
 }
 
+/** v2: the seller's online store, shown on their profile as "Visit my store". */
+export async function updateShop(linkId: string, raw: string) {
+  const user = await requireUser();
+  const { featureFor } = await import("@/lib/features");
+  if (!(await featureFor("shop", user))) return { ok: false as const, error: "Coming soon." };
+  const link = await ownLink(user.id, linkId);
+  const { cleanShopUrl } = await import("@/lib/shops");
+  const url = cleanShopUrl(raw);
+  if (url === null) return { ok: false as const, error: "That doesn't look like a store address. Paste the link to your store, e.g. yourstore.shoppwith.com" };
+  await db.link.update({ where: { id: link.id }, data: { shopUrl: url } });
+  revalidatePath("/dashboard/profile"); revalidatePath(`/p/${link.slug}`);
+  return { ok: true as const };
+}
+
 /* ── Account settings ── */
 export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();

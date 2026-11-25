@@ -7,6 +7,7 @@ import { setEmailPref } from "../actions";
 import { logout } from "@/app/(auth)/actions";
 import { ReviewPrompt } from "@/components/review-prompt";
 import { db } from "@/lib/db";
+import { featureOn } from "@/lib/features";
 import { ProfileForm, ResendVerify } from "@/components/settings-forms";
 import { GoogleButton } from "@/components/google-button";
 
@@ -27,6 +28,7 @@ function Toggle({ what, on, title, body, locked }: { what: string; on: boolean; 
 export default async function SettingsPage() {
   const user = await requireUser();
   const canReport = limitsFor(user).weeklyEmail;
+  const refOn = user.role === "admin" || (await featureOn("referrals"));
   const review = await db.review.findUnique({ where: { userId: user.id }, select: { rating: true, quote: true, status: true } });
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -38,6 +40,7 @@ export default async function SettingsPage() {
           ["/dashboard/customers", "Customers", "Everyone who has bought from you"],
           ["/dashboard/report", "Weekly report", "What sold, and where it came from"],
           ["/dashboard/billing", "Plan & billing", "Your plan, renewals and receipts"],
+          ...(refOn ? [["/dashboard/referrals", "Refer & earn", "Invite sellers, earn 20% when they subscribe"]] : []),
         ].map(([href, t, d]) => (
           <Link key={href} href={href} className="flex items-center gap-3 border-b border-black/[.05] px-4 py-3.5 last:border-0 active:bg-black/[.03]">
             <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium text-ink">{t}</span><span className="block truncate text-[12.5px] text-muted">{d}</span></span>

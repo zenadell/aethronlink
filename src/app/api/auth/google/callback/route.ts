@@ -5,6 +5,7 @@ import { createSession } from "@/lib/auth";
 import { finishGoogle } from "@/lib/google";
 import { sendWelcome, sendVerifyEmail } from "@/lib/mail/messages";
 import { signupAttribution } from "@/lib/attribution";
+import { referrerFromCookie } from "@/lib/referrals";
 
 const key = () => new TextEncoder().encode(`${process.env.AUTH_SECRET ?? "dev-insecure-secret"}:oauth`);
 const fail = (req: NextRequest, why: string) => NextResponse.redirect(new URL(`/login?error=${why}`, req.url));
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
       if (!g.emailVerified) return fail(req, "google_unverified");
       user = await db.user.update({ where: { id: byEmail.id }, data: { googleId: g.sub, avatarUrl: byEmail.avatarUrl ?? g.picture, emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date() } });
     } else {
-      user = await db.user.create({ data: { name: g.name, email: g.email, googleId: g.sub, avatarUrl: g.picture, emailVerifiedAt: g.emailVerified ? new Date() : null, ...(await signupAttribution()) } });
+      user = await db.user.create({ data: { name: g.name, email: g.email, googleId: g.sub, avatarUrl: g.picture, emailVerifiedAt: g.emailVerified ? new Date() : null, ...(await signupAttribution()), ...(await referrerFromCookie(g.email)) } });
       isNew = true;
     }
   }

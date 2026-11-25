@@ -12,6 +12,9 @@ import { Avatar } from "@/components/avatar";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
+import { featureOn } from "@/lib/features";
+import { shopName } from "@/lib/shops";
+import { db } from "@/lib/db";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string }> };
 
@@ -54,6 +57,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
   // Unsaved edits from the seller's own dashboard preview. Only the signed-in owner ever sees a draft.
   const draft = sp.draft ? await readDraft(sp.draft, t.link.userId) : null;
   const link = draft?.fields ? { ...t.link, ...draft.fields } : t.link;
+  // v2 Shop button: live for everyone once switched on in admin; before that only an admin sees it (to test).
+  const showShop = !!t.link.shopUrl && ((await featureOn("shop")) || (await viewerIsAdmin()));
   const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
   const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok });
   const policies = [
@@ -226,6 +231,18 @@ export default async function ProfilePage({ params, searchParams }: P) {
           </div>
         </section>
 
+        {showShop && (
+          <a href={`/${link.slug}/shop${via ? `?via=${via}` : ""}`} className={`mt-3 flex items-center gap-3.5 px-3.5 py-3 transition active:scale-[.99] ${card}`}>
+            <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[12px] bg-[var(--pg-soft)] text-[var(--pg-accent-ink)]">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9h16l-1.2 10.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8zM8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-semibold text-[var(--pg-ink)]">Visit my store</span>
+              <span className="block truncate text-[13px] text-[var(--pg-muted)]">See everything and order · {shopName(link.shopUrl)}</span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pg-muted)]" aria-hidden><path d="M7 17 17 7M9 7h8v8" /></svg>
+          </a>
+        )}
         {d.order.filter((k) => !d.hidden.includes(k)).map((k) => blocks[k])}
 
         {!d.hideBranding && (
@@ -266,4 +283,9 @@ async function readDraft(raw: string, ownerId: string): Promise<{ design?: unkno
     if (v?.fields && typeof v.fields === "object") for (const [k, max] of Object.entries(DRAFT_FIELDS)) { const x = v.fields[k]; if (typeof x === "string") fields[k as keyof typeof DRAFT_FIELDS] = x.slice(0, max); }
     return { design: v?.design && typeof v.design === "object" ? v.design : undefined, as: v?.as === "pro" || v?.as === "business" ? v.as : undefined, fields: Object.keys(fields).length ? fields : undefined };
   } catch { return null; }
+}
+
+async function viewerIsAdmin() {
+  const id = await getUserId();
+  return !!id && (await db.user.findUnique({ where: { id }, select: { role: true } }))?.role === "admin";
 }

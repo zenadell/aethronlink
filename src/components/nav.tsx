@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChart, IconCoins, IconGear, IconHome, IconLink, IconMegaphone, IconProfile, IconSpark, IconUsers } from "./icons";
+import { IconChart, IconCoins, IconGear, IconGift, IconHome, IconLink, IconMegaphone, IconProfile, IconSpark, IconUsers } from "./icons";
 import { LinkPending } from "./nav-pending";
 
 const items = [
@@ -13,16 +13,17 @@ const items = [
   { href: "/dashboard/promote", label: "Promote", Icon: IconMegaphone },
   { href: "/dashboard/customers", label: "Customers", Icon: IconUsers },
   { href: "/dashboard/report", label: "Weekly report", Icon: IconChart },
+  { href: "/dashboard/referrals", label: "Refer & earn", Icon: IconGift },
   { href: "/dashboard/settings", label: "Settings", Icon: IconGear },
 ];
 
 const isActive = (path: string, href: string, exact?: boolean) => (exact ? path === href : path.startsWith(href));
 
-export function SideNav() {
+export function SideNav({ hide = [] }: { hide?: string[] }) {
   const path = usePathname();
   return (
     <div className="space-y-0.5">
-      {items.map(({ href, label, Icon, exact, ai }) => {
+      {items.filter((x) => !hide.includes(x.href)).map(({ href, label, Icon, exact, ai }) => {
         const on = isActive(path, href, exact);
         return (
           <Link key={href} href={href} className={`flex h-9 items-center gap-3 rounded-[11px] px-2.5 text-[13.5px] transition active:scale-[.98] ${on ? "bg-black/[.05] font-medium text-ink" : "text-ink-2 hover:bg-black/[.03] hover:text-ink"}`}>

@@ -32,12 +32,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // A plan given from Admin that has run out: leave the "preview ended" notice and email (once) first.
   const { noticeEndedGift } = await import("@/lib/gifts");
   await noticeEndedGift(uid).catch(() => null);
-  const [user, links, viewing, notice] = await Promise.all([
+  const { featureOn } = await import("@/lib/features");
+  const [user, links, viewing, notice, refOn] = await Promise.all([
     requireUser(),
     getUserLinks(uid),
     impersonating(),
     // A message from the Knotfy team (e.g. "You've been upgraded to Pro"), shown once.
     db.userNotice.findFirst({ where: { userId: uid, readAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
+    featureOn("referrals"),
   ]);
   const opts: ChannelOpt[] = links.flatMap((l) => [
     { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
@@ -84,7 +86,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <LinkButton href="/dashboard/links/new" variant="secondary" className="!h-10 w-full !text-[13.5px]"><IconPlus /> New link</LinkButton>
         </div>
 
-        <nav className="mt-6"><SideNav /></nav>
+        <nav className="mt-6"><SideNav hide={refOn || user.role === "admin" ? [] : ["/dashboard/referrals"]} /></nav>
 
         <div className="mt-auto space-y-2 px-1">
           {shield && (

@@ -7,6 +7,7 @@ import { clearPending, createSession, destroySession, pendingUser, setPending } 
 import { pwFingerprint, readToken } from "@/lib/tokens";
 import { sentRecently } from "@/lib/mail";
 import { signupAttribution } from "@/lib/attribution";
+import { referrerFromCookie } from "@/lib/referrals";
 import { sendPasswordChanged, sendPasswordReset, sendVerifyEmail } from "@/lib/mail/messages";
 
 export type AuthState = { error?: string; ok?: string; email?: string; name?: string } | undefined;
@@ -24,7 +25,7 @@ export async function signup(_: AuthState, fd: FormData): Promise<AuthState> {
   const { name, email, password } = parsed.data;
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { error: existing.googleId && !existing.passwordHash ? "This email signs in with Google. Use “Continue with Google”." : "An account with that email exists. Sign in instead.", email, name };
-  const user = await db.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 11), ...(await signupAttribution()) } });
+  const user = await db.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 11), ...(await signupAttribution()), ...(await referrerFromCookie(email)) } });
   const claim = String(fd.get("claim") ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
   // No session yet: the account opens when they tap the link in their email.
   await setPending(user.id);

@@ -1,4 +1,5 @@
 import "server-only";
+import { rewardReferral } from "./referrals";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { DAYS, type Interval, type Tier } from "./plans";
@@ -27,6 +28,7 @@ export async function activatePayment(p: {
       });
       return { activated: true };
     });
+    await rewardReferral(p).catch((e) => console.error("referral reward", e));
     const u = await db.user.findUnique({ where: { id: p.userId } });
     if (u) await sendReceipt(u, { reference: p.reference, amount: p.amount, interval: `${p.tier} · ${p.interval === "annually" ? "yearly" : "monthly"}`, until: u.planExpiresAt, recurring: p.recurring }).catch(() => {});
     return out;
