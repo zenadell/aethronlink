@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { HOLD_DAYS, minPayout, money, referralSummary, rewardLabel } from "@/lib/referrals";
 import { CopyButton } from "@/components/copy";
-import { PayoutForm, RequestPayout } from "@/components/referrals";
+import { PayoutForm, RequestPayout, SharePoster } from "@/components/referrals";
 import { featureOn } from "@/lib/features";
 import { notFound } from "next/navigation";
 
@@ -38,12 +38,15 @@ export default async function ReferralsPage() {
           <code className="min-w-0 flex-1 truncate text-[14px] text-white">{link.replace(/^https?:\/\//, "")}</code>
           <CopyButton text={link} />
         </div>
-        <div className="relative mt-3 flex flex-wrap gap-2">
+        <p className="relative mt-4 text-[12px] font-medium uppercase tracking-[.12em] text-white/45">Share the link</p>
+        <div className="relative mt-2 flex flex-wrap gap-2">
           <a href={`https://wa.me/?text=${encodeURIComponent(pitch)}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center rounded-full bg-[#00c46a] px-4 text-[13.5px] font-semibold text-[#06140c]">Share on WhatsApp</a>
           <a href={`https://x.com/intent/post?text=${encodeURIComponent(pitch)}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center rounded-full bg-white/10 px-4 text-[13.5px] font-medium">Post on X</a>
           <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center rounded-full bg-white/10 px-4 text-[13.5px] font-medium">Facebook</a>
         </div>
       </section>
+
+      <section className={card}><SharePoster code={s.code} pitch={pitch} /></section>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className={card}><p className="text-[12.5px] text-muted">Signed up</p><p className="mt-1 text-[26px] font-semibold tabular">{s.signups}</p></div>
