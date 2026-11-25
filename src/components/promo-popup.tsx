@@ -34,20 +34,34 @@ export function PromoPopup({ where }: { where: "site" | "dashboard" }) {
   }, [open]);
   if (!p) return null;
   return (
-    <div className={`fixed inset-0 z-[70] flex items-end justify-center p-3 sm:items-center ${open ? "visible" : "invisible"}`} role="dialog" aria-modal="true" aria-label={p.title}>
-      <button type="button" aria-label="Close" onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/55 backdrop-blur-[3px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
-      <div className={`relative w-full max-w-[380px] transition duration-[480ms] ease-[cubic-bezier(.2,.9,.25,1)] ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-10 scale-95 opacity-0"}`}>
-        <div className="overflow-hidden rounded-[30px] bg-white shadow-[0_40px_90px_-24px_rgba(0,0,0,.6)]">
-          {p.hasImage && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/promo/${p.id}/image?v=${p.v}`} alt={p.title} className="block aspect-[4/5] w-full bg-[#06140c] object-cover" />}
-          <div className="px-5 pb-5 pt-4 text-center">
-            {!p.hasImage && <p className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-ink">{p.title}</p>}
-            {!p.hasImage && p.body && <p className="mx-auto mt-1 max-w-[300px] text-[14px] leading-snug text-muted">{p.body}</p>}
-            <a href={`/api/promo/${p.id}/go`} className="mt-3.5 flex h-12 items-center justify-center rounded-full bg-[#06140c] text-[15px] font-semibold text-white transition active:scale-[.98]">{p.ctaLabel}</a>
-            <button type="button" onClick={() => setOpen(false)} className="mt-1.5 h-9 w-full text-[13.5px] font-medium text-muted">Not now</button>
+    <div className={`fixed inset-0 z-[70] flex items-end justify-center p-4 sm:items-center ${open ? "visible" : "invisible"}`} role="dialog" aria-modal="true" aria-label={p.title}>
+      <button type="button" aria-label="Close" onClick={() => setOpen(false)} className={`absolute inset-0 bg-[#030805]/70 backdrop-blur-md transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
+      <div className={`relative w-full max-w-[392px] transition-all duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-12 scale-[.96] opacity-0"}`}>
+        <div className="overflow-hidden rounded-[32px] bg-[#0b100d] shadow-[0_50px_120px_-30px_rgba(0,0,0,.85),0_0_0_1px_rgba(255,255,255,.08)]">
+          {p.hasImage ? (
+            <div className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/promo/${p.id}/image?v=${p.v}`} alt={p.title} className="block max-h-[62dvh] w-full object-cover" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0b100d] to-transparent" />
+            </div>
+          ) : (
+            <div className="relative overflow-hidden px-7 pb-2 pt-10 text-center">
+              <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,196,106,.4),transparent_65%)]" />
+              <p className="relative text-[11px] font-semibold uppercase tracking-[.2em] text-[#00c46a]">Knotfy offer</p>
+              <p className="relative mt-3 text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] text-white">{p.title}</p>
+              {p.body && <p className="relative mx-auto mt-2.5 max-w-[300px] text-[14.5px] leading-relaxed text-white/65">{p.body}</p>}
+            </div>
+          )}
+          <div className="relative px-5 pb-5 pt-3">
+            <a href={`/api/promo/${p.id}/go`} className="group flex h-[54px] items-center justify-center gap-2 rounded-full bg-white text-[15.5px] font-semibold tracking-[-0.01em] text-[#06140c] shadow-[0_10px_30px_-10px_rgba(255,255,255,.35)] transition active:scale-[.98]">
+              {p.ctaLabel}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="transition group-hover:translate-x-0.5" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <button type="button" onClick={() => setOpen(false)} className="mt-1 h-10 w-full text-[13.5px] font-medium text-white/55 transition hover:text-white/80">Not now</button>
           </div>
         </div>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute -top-3 right-1 grid h-9 w-9 place-items-center rounded-full bg-white text-ink shadow-[0_6px_18px_-6px_rgba(0,0,0,.5)] sm:-right-3">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-black/50">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
     </div>
