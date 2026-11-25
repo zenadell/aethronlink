@@ -735,6 +735,7 @@ model Promo {
   active     Boolean   @default(false)
   views      Int       @default(0)
   clicks     Int       @default(0)
+  rev         Int      @default(1) // bumped only when the offer is edited, so people see an edited offer once more (views/taps never change it)
   design      String   @default("") // "" | working | ready | failed: a library design remade by the image engine
   templateId  String   @default("")
   designError String   @default("")

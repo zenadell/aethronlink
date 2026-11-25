@@ -9,11 +9,11 @@ export async function livePromo(where: "site" | "dashboard"): Promise<LivePromo 
   const p = await db.promo.findFirst({
     where: { active: true, audience: { in: [where, "both"] }, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, title: true, body: true, ctaLabel: true, delaySec: true, updatedAt: true, image: false },
+    select: { id: true, title: true, body: true, ctaLabel: true, delaySec: true, rev: true },
   }).catch(() => null);
   if (!p) return null;
   const img = await db.promo.count({ where: { id: p.id, image: { not: null } } });
-  return { id: p.id, title: p.title, body: p.body, ctaLabel: p.ctaLabel, hasImage: img > 0, delaySec: p.delaySec, v: p.updatedAt.getTime() };
+  return { id: p.id, title: p.title, body: p.body, ctaLabel: p.ctaLabel, hasImage: img > 0, delaySec: p.delaySec, v: p.rev };
 }
 
 /** Only links inside Knotfy, or full https links. */

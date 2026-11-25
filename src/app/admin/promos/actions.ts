@@ -42,7 +42,7 @@ export async function savePromo(fd: FormData) {
     if (!(await premiumOn())) return { ok: false as const, error: "The image engine isn't switched on (Admin → AI keys)." };
   }
   const data = { title, body, ctaLabel, ctaHref: href, audience, delaySec, endsAt, ...(image !== undefined ? { image: image ? new Uint8Array(image) : null, design: "", designError: "" } : {}), ...(designer ? { design: "working", templateId: designer, designError: "" } : {}) };
-  const row = id ? await db.promo.update({ where: { id }, data }) : await db.promo.create({ data });
+  const row = id ? await db.promo.update({ where: { id }, data: { ...data, rev: { increment: 1 } } }) : await db.promo.create({ data });
   if (designer) {
     const kicker = clip(fd.get("kicker"), 24);
     const note = `This is a promotional offer pop-up. Main message (the headline): "${title}". Supporting line: "${body}". ${kicker ? `Small label above: "${kicker}". ` : ""}Button: "${ctaLabel}". Use these words, not the template's.`;
@@ -55,7 +55,7 @@ export async function savePromo(fd: FormData) {
         const img = await db.posterAiImage.findUnique({ where: { id: r.imageId }, select: { data: true } });
         const sharp = (await import("sharp")).default;
         const jpg = await sharp(Buffer.from(img!.data)).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer();
-        await db.promo.update({ where: { id: row.id }, data: { image: new Uint8Array(jpg), design: "ready" } });
+        await db.promo.update({ where: { id: row.id }, data: { image: new Uint8Array(jpg), design: "ready", rev: { increment: 1 } } });
       } catch {
         await db.promo.update({ where: { id: row.id }, data: { design: "failed", designError: "The engine couldn't finish. Try again or pick another design." } }).catch(() => null);
       }

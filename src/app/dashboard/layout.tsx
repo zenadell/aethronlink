@@ -1,4 +1,5 @@
 import { PromoPopup } from "@/components/promo-popup";
+import { ReferToast } from "@/components/refer-toast";
 import Link from "next/link";
 
 // AI work (premium posters, image repaints) can take a couple of minutes.
@@ -124,6 +125,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <FirstRunGate hasLink={links.length > 0}>{children}</FirstRunGate>
         </main>
         {links.length > 0 && <PromoPopup where="dashboard" />}
+        {links.length > 0 && refOn && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
       <TabBar />
       <AssistantDock />

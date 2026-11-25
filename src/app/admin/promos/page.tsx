@@ -9,7 +9,7 @@ const WHERE: Record<string, string> = { both: "Website + dashboard", site: "Webs
 
 export default async function AdminPromos() {
   await requireAdmin();
-  const rows = await db.promo.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true, audience: true, delaySec: true, endsAt: true, active: true, views: true, clicks: true, updatedAt: true, design: true, designError: true } });
+  const rows = await db.promo.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true, audience: true, delaySec: true, endsAt: true, active: true, views: true, clicks: true, updatedAt: true, rev: true, design: true, designError: true } });
   const withImg = new Set((await db.promo.findMany({ where: { image: { not: null } }, select: { id: true } })).map((r) => r.id));
   const now = Date.now();
   return (
@@ -17,7 +17,7 @@ export default async function AdminPromos() {
       <div><h1 className="text-[28px] font-semibold">Offer pop-ups</h1><p className="text-[13.5px] text-muted">A poster that pops up a few seconds after someone arrives, with a button to the offer. Each person sees each offer once. One offer can be live on the website and another for sellers in their dashboard.</p></div>
       <section className={card}><h2 className="mb-3 text-[16px] font-semibold">New offer</h2><PromoForm /></section>
       {rows.map((r) => {
-        const p: PromoRow = { id: r.id, title: r.title, body: r.body, ctaLabel: r.ctaLabel, ctaHref: r.ctaHref, audience: r.audience, delaySec: r.delaySec, endsAt: r.endsAt ? r.endsAt.toISOString().slice(0, 10) : "", hasImage: withImg.has(r.id), v: r.updatedAt.getTime() };
+        const p: PromoRow = { id: r.id, title: r.title, body: r.body, ctaLabel: r.ctaLabel, ctaHref: r.ctaHref, audience: r.audience, delaySec: r.delaySec, endsAt: r.endsAt ? r.endsAt.toISOString().slice(0, 10) : "", hasImage: withImg.has(r.id), v: r.rev };
         const ended = r.endsAt && r.endsAt.getTime() < now;
         return (
           <section key={r.id} className={`${card} flex flex-col gap-4 sm:flex-row`}>
