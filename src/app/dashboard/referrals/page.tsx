@@ -38,7 +38,7 @@ export default async function ReferralsPage() {
           <code className="min-w-0 flex-1 truncate text-[14px] text-white">{link.replace(/^https?:\/\//, "")}</code>
           <CopyButton text={link} />
         </div>
-        <p className="relative mt-4 text-[12px] font-medium uppercase tracking-[.12em] text-white/45">Share the link</p>
+        <p className="relative mt-4 text-[12px] font-medium uppercase tracking-[.12em] text-white/45">Share the link · it shows your poster as the preview</p>
         <div className="relative mt-2 flex flex-wrap gap-2">
           <a href={`https://wa.me/?text=${encodeURIComponent(pitch)}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center rounded-full bg-[#00c46a] px-4 text-[13.5px] font-semibold text-[#06140c]">Share on WhatsApp</a>
           <a href={`https://x.com/intent/post?text=${encodeURIComponent(pitch)}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center rounded-full bg-white/10 px-4 text-[13.5px] font-medium">Post on X</a>

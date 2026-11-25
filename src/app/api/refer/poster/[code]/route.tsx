@@ -47,6 +47,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
         h({ color: "rgba(255,255,255,.65)", fontSize: 26 }, "7 days of Pro, free"),
         h({ marginTop: 6, alignSelf: "flex-start", alignItems: "center", height: 52, padding: "0 22px", borderRadius: 999, background: G, color: INK, fontSize: 24, fontWeight: 800 }, link.replace(/^https?:\/\//, "")))),
   );
+  // ?og=1: the wide 1200×630 version that WhatsApp, X, Facebook and Telegram show as the link preview.
+  if (new URL(req.url).searchParams.get("og") === "1") {
+    const wide = h({ width: 1200, height: 630, background: INK, position: "relative", fontFamily: "Inter", overflow: "hidden", padding: "64px 70px", alignItems: "center", gap: 56 },
+      h({ position: "absolute", left: 520, top: -520, width: 1100, height: 1100, borderRadius: 1100, background: "radial-gradient(circle, rgba(0,196,106,.34) 0%, rgba(0,196,106,.08) 42%, rgba(0,196,106,0) 70%)" }),
+      h({ flexDirection: "column", flex: 1, height: "100%" },
+        h({ alignItems: "center", gap: 14, color: "white", fontSize: 34, fontWeight: 800, letterSpacing: -0.8 }, { type: "img", key: null, props: { src: MARK, width: 46, height: 46 } }, "knotfy"),
+        h({ marginTop: 44, color: G, fontSize: 21, fontWeight: 600, letterSpacing: 4.5, textTransform: "uppercase" }, `Invited by ${first}`),
+        h({ marginTop: 16, flexDirection: "column", color: "white", fontSize: 66, fontWeight: 800, letterSpacing: -2.6, lineHeight: 1.03 }, h({}, "One link for your"), h({ color: G }, "whole business.")),
+        h({ marginTop: 22, color: "rgba(255,255,255,.7)", fontSize: 25, lineHeight: 1.4, maxWidth: 640 }, "Your profile, products, all your socials and WhatsApp orders, in one link buyers trust.")),
+      h({ flexDirection: "column", alignItems: "center", gap: 18, padding: 26, borderRadius: 32, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)" },
+        h({ padding: 12, borderRadius: 20, background: "white" }, { type: "img", key: null, props: { src: qr, width: 220, height: 220 } }),
+        h({ color: "white", fontSize: 28, fontWeight: 800, letterSpacing: -0.6 }, "Scan to start free"),
+        h({ alignItems: "center", height: 44, padding: "0 20px", borderRadius: 999, background: G, color: INK, fontSize: 19, fontWeight: 800 }, "7 days of Pro, free")),
+    );
+    return new ImageResponse(wide as never, { width: 1200, height: 630, fonts: await loadFonts(), headers: { "Cache-Control": "public, max-age=86400" } });
+  }
   const dl: Record<string, string> = new URL(req.url).searchParams.get("download") === "1" ? { "Content-Disposition": `attachment; filename="knotfy-invite-${code}.png"` } : {};
   return new ImageResponse(tree as never, { width: 1080, height: 1350, fonts: await loadFonts(), headers: { "Cache-Control": "public, max-age=3600", ...dl } });
 }
