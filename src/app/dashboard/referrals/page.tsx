@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { HOLD_DAYS, minPayout, money, referralSummary } from "@/lib/referrals";
+import { HOLD_DAYS, minPayout, money, referralSummary, rewardLabel } from "@/lib/referrals";
 import { CopyButton } from "@/components/copy";
 import { PayoutForm, RequestPayout } from "@/components/referrals";
 import { featureOn } from "@/lib/features";
@@ -29,7 +29,10 @@ export default async function ReferralsPage() {
       <section className="relative overflow-hidden rounded-[26px] bg-[#06140c] p-6 text-white sm:p-7">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(0,196,106,.35),transparent_65%)]" />
         <p className="relative text-[13px] font-medium uppercase tracking-[.14em] text-[#00c46a]">Your reward</p>
-        <p className="relative mt-2 max-w-md text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">Earn 20% of the first month every time someone you invite subscribes.</p>
+        <p className="relative mt-2 max-w-md text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[28px]">Get paid every time someone you invite subscribes.</p>
+        <div className="relative mt-4 grid max-w-md grid-cols-3 gap-2">
+          {(["starter", "pro", "business"] as const).map((t) => <div key={t} className="rounded-2xl bg-white/[.07] px-3 py-2.5"><p className="text-[11.5px] capitalize text-white/60">{t}</p><p className="text-[18px] font-semibold">{rewardLabel[t]}</p></div>)}
+        </div>
         <p className="relative mt-2 max-w-md text-[13.5px] text-white/65">Sign-ups and free trials don&apos;t count; a real payment does. There&apos;s no limit on how many people you invite.</p>
         <div className="relative mt-5 flex items-center gap-2 rounded-full bg-white/10 p-1.5 pl-4">
           <code className="min-w-0 flex-1 truncate text-[14px] text-white">{link.replace(/^https?:\/\//, "")}</code>
@@ -79,7 +82,7 @@ export default async function ReferralsPage() {
       <section className={card}>
         <h2 className="text-[16px] font-semibold">How it works</h2>
         <ol className="mt-3 space-y-2.5 text-[13.5px] text-ink-2">
-          {["Share your link with other sellers: on your Status, in groups, anywhere.", "They sign up with it and try Knotfy free.", "When they pay for their first plan, you earn 20% of one month of it."].map((t, i) => (
+          {["Share your link with other sellers: on your Status, in groups, anywhere.", "They sign up with it and try Knotfy free.", `When they pay for their first plan, you earn ${rewardLabel.starter} (Starter), ${rewardLabel.pro} (Pro) or ${rewardLabel.business} (Business). Outside Nigeria, the same share in their currency.`].map((t, i) => (
             <li key={i} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">{i + 1}</span><span className="pt-0.5">{t}</span></li>
           ))}
         </ol>

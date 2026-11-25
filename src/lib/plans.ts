@@ -6,7 +6,7 @@ export const INTERVALS: Interval[] = ["monthly", "annually"];
 const naira = (k: number) => "₦" + (k / 100).toLocaleString("en");
 
 /** Monthly prices in kobo. Yearly = 10 months (2 months free). */
-const MONTHLY: Record<Tier, number> = { starter: 300000, pro: 550000, business: 1000000 };
+const MONTHLY: Record<Tier, number> = { starter: 300000, pro: 550000, business: 1000000 }; // if these change, update PRICE_NGN in referrals.ts
 export const DAYS: Record<Interval, number> = { monthly: 30, annually: 365 };
 
 export function price(tier: Tier, interval: Interval) {

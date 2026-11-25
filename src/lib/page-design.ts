@@ -34,12 +34,13 @@ const SECTION_KEYS = Object.keys(SECTIONS) as Section[];
 export type PageDesign = {
   theme: PageTheme; mode: "light" | "dark"; font: PageFont; button: ButtonStyle;
   cta: string; announcement: string; cover: "photo" | "plain"; stats: boolean;
+  announceStyle: "bar" | "popup"; announceTitle: string;
   order: Section[]; hidden: Section[];
   // Business only
   hideBranding: boolean; gradientBg: boolean;
 };
 
-export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
+export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
 
 const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 
@@ -54,7 +55,9 @@ export function parseDesign(raw: string | null | undefined): PageDesign {
     font: pick(j.font, Object.keys(PAGE_FONTS) as PageFont[], "modern"),
     button: pick(j.button, Object.keys(BUTTONS) as ButtonStyle[], "pill"),
     cta: String(j.cta ?? "").slice(0, 28),
-    announcement: String(j.announcement ?? "").slice(0, 90),
+    announcement: String(j.announcement ?? "").slice(0, 160),
+    announceStyle: j.announceStyle === "popup" ? "popup" : "bar",
+    announceTitle: String(j.announceTitle ?? "").slice(0, 40),
     cover: j.cover === "plain" ? "plain" : "photo",
     stats: j.stats !== false,
     order: [...new Set([...order, ...SECTION_KEYS])],
@@ -91,6 +94,7 @@ export function designVars(d: PageDesign): Record<string, string> {
       ? (d.gradientBg ? ("gradient" in t ? t.gradient : `linear-gradient(170deg, ${t.dark} 0%, ${t.dark} 38%, ${hex(t.accent, 0.55)} 100%)`) : t.dark)
       : d.gradientBg ? `linear-gradient(180deg, ${hex(t.accent, 0.2)} 0%, ${t.tint} 36%, #ffffff 72%)` : t.tint,
     "--pg-fade": dark ? t.dark : t.tint,
+    "--pg-popup": dark ? t.dark : "#ffffff",
     "--pg-card": dark ? "rgba(255,255,255,.06)" : "#ffffff",
     "--pg-card-2": dark ? "rgba(255,255,255,.04)" : "#fafaf8",
     "--pg-ink": dark ? "#ffffff" : "#111814",

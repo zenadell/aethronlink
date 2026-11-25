@@ -40,7 +40,7 @@ export default async function SettingsPage() {
           ["/dashboard/customers", "Customers", "Everyone who has bought from you"],
           ["/dashboard/report", "Weekly report", "What sold, and where it came from"],
           ["/dashboard/billing", "Plan & billing", "Your plan, renewals and receipts"],
-          ...(refOn ? [["/dashboard/referrals", "Refer & earn", "Invite sellers, earn 20% when they subscribe"]] : []),
+          ...(refOn ? [["/dashboard/referrals", "Refer & earn", "Invite sellers, earn when they subscribe"]] : []),
         ].map(([href, t, d]) => (
           <Link key={href} href={href} className="flex items-center gap-3 border-b border-black/[.05] px-4 py-3.5 last:border-0 active:bg-black/[.03]">
             <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium text-ink">{t}</span><span className="block truncate text-[12.5px] text-muted">{d}</span></span>

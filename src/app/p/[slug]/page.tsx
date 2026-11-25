@@ -12,6 +12,7 @@ import { Avatar } from "@/components/avatar";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
+import { Announcement } from "@/components/announcement";
 import { featureOn } from "@/lib/features";
 import { shopName } from "@/lib/shops";
 import { db } from "@/lib/db";
@@ -200,9 +201,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
         </div>
       )}
       <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"}`}>
-        {d.announcement && (
-          <p className="mb-3 rounded-[var(--pg-radius)] px-4 py-2.5 text-center text-[13.5px] font-semibold" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)" }}>{d.announcement}</p>
-        )}
+        {d.announcement && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.cta || "Chat on WhatsApp"} chatHref={chatHref} preview={!!draft} />}
         {/* Header card */}
         <section className={`overflow-hidden ${card} shadow-[0_0_0_1px_var(--pg-line),0_20px_50px_-30px_rgba(17,24,20,.35)]`}>
           {d.cover === "photo" && (

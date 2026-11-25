@@ -37,7 +37,7 @@ export default async function AdminReferrals() {
       <div><h1 className="text-[28px] font-semibold">Referrals</h1><p className="text-[13.5px] text-muted">{signups} sign-ups came from referral links · {rewards.filter((r) => r.status !== "void").length} became paying · you owe {owed.size ? [...owed].map(([c, n]) => money(n, c)).join(" + ") : "nothing"}</p></div>
 
       <section className={`${card} divide-y divide-black/[.05] py-1`}>
-        <Switch feature="referrals" on={refOn} title="Refer & earn" body="Sellers get a link and earn 20% of one month when someone they invited pays. Off: the page and menu item disappear; links already shared still count." />
+        <Switch feature="referrals" on={refOn} title="Refer & earn" body="Sellers get a link and earn ₦500 / ₦600 / ₦1,100 (Starter / Pro / Business) when someone they invited pays; other currencies get the same share. Off: the page and menu item disappear; links already shared still count." />
         <Switch feature="shop" on={shopOn} title="Shop button (version 2)" body="Sellers can add their online store (Shoppwith, Selar, Shopify…) and buyers get a “Visit my store” button on the profile. You can test it while it's off." />
       </section>
 

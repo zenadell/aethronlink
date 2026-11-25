@@ -5,11 +5,14 @@ import { db } from "./db";
 
 /**
  * Refer & earn. A seller shares knotfy.com/r/<code>. When someone signs up through it and later
- * pays for their first plan, the referrer earns 20% of one month of that plan, in the currency
- * paid. It's held 14 days (refunds, chargebacks), then they can ask for it to be paid out.
+ * pays for their first plan, the referrer earns a fixed reward per plan (₦500 Starter, ₦600 Pro,
+ * ₦1,100 Business); in other currencies, the same share of the price they paid. It's held 14 days (refunds, chargebacks), then they can ask for it to be paid out.
  * Only real payments count: sign-ups and free trials earn nothing.
  */
-export const REF_RATE = 0.2;
+/** Reward per plan in naira (kobo). Other currencies get the same share of one month's price. */
+export const REWARD_NGN = { starter: 50000, pro: 60000, business: 110000 } as const;
+const PRICE_NGN = { starter: 300000, pro: 550000, business: 1000000 } as const; // keep in step with MONTHLY in plans.ts
+export const rewardLabel = { starter: "₦500", pro: "₦600", business: "₦1,100" } as const;
 export const HOLD_DAYS = 14;
 export const REF_COOKIE = "kn_ref";
 /** Smallest payout, in minor units, per currency (bank transfers cost money). */
@@ -48,11 +51,12 @@ export async function referrerFromCookie(email: string) {
  * Called after a plan payment is recorded. Only the referred seller's first plan payment earns,
  * and only once (one reward per referred seller, enforced by the database).
  */
-export async function rewardReferral(p: { userId: string; reference: string; amount: number; currency: string; interval: string }) {
+export async function rewardReferral(p: { userId: string; reference: string; amount: number; currency: string; interval: string; tier: string }) {
   const u = await db.user.findUnique({ where: { id: p.userId }, select: { referredById: true, _count: { select: { payments: true } } } });
   if (!u?.referredById || u._count.payments !== 1) return;
+  const tier = (p.tier in REWARD_NGN ? p.tier : "pro") as keyof typeof REWARD_NGN;
   const month = p.interval === "annually" ? p.amount / 10 : p.amount; // a year costs 10 months
-  const amount = Math.round((month * REF_RATE) / 100) * 100; // whole units
+  const amount = p.currency === "NGN" ? REWARD_NGN[tier] : Math.round((month * REWARD_NGN[tier]) / PRICE_NGN[tier] / 100) * 100; // whole units
   if (amount <= 0) return;
   await db.referralReward.create({
     data: { referrerId: u.referredById, referredId: p.userId, paymentRef: p.reference, amount, currency: p.currency, availableAt: new Date(Date.now() + HOLD_DAYS * 864e5) },

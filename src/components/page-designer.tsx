@@ -86,8 +86,16 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
         <Row label="Button text" hint="Leave empty for “Chat on WhatsApp”">
           <input value={d.cta} onChange={(e) => set("cta", e.target.value.slice(0, 28))} placeholder="Order on WhatsApp" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
         </Row>
-        <Row label="Announcement" hint="Shows at the top of your page">
-          <input value={d.announcement} onChange={(e) => set("announcement", e.target.value.slice(0, 90))} placeholder="🎄 Christmas sale: 20% off until Friday" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+        <Row label="Announcement" hint="A sale, new stock, holiday hours…">
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => set("announceStyle", "bar")} className={chip(d.announceStyle === "bar")}>Bar on the page</button>
+              <button type="button" onClick={() => set("announceStyle", "popup")} className={chip(d.announceStyle === "popup")}>Pop-up when buyers arrive</button>
+            </div>
+            <input value={d.announceTitle} onChange={(e) => set("announceTitle", e.target.value.slice(0, 40))} placeholder="Title (optional), e.g. Christmas sale" aria-label="Announcement title" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+            <textarea value={d.announcement} onChange={(e) => set("announcement", e.target.value.slice(0, 160))} rows={2} placeholder="20% off every bag until Friday. Free delivery in Lagos." aria-label="Announcement message" className="w-full resize-none rounded-xl bg-[#f6f6f3] px-3.5 py-3 text-[16px] leading-snug outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+            <p className="text-[11.5px] text-muted">{d.announceStyle === "popup" ? "Greets each buyer once when they open your page, with your WhatsApp button. It also stays on the page as a bar." : "A neat bar under your header; buyers tap it to read the full message."} Leave the message empty to hide it.</p>
+          </div>
         </Row>
         <Row label="Top of the page">
           <div className="flex flex-wrap gap-1.5">
