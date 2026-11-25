@@ -81,6 +81,16 @@ export function effectiveDesign(raw: string, u: BillingUser): PageDesign {
   return tier === "business" ? d : { ...d, hideBranding: false, gradientBg: false };
 }
 
+/** Business, light look: a soft wash of the theme's two colours from the top corners, fading to white. */
+function lightGradient(a: string, b: string, tint: string, hex: (c: string, a: number) => string) {
+  return [
+    `radial-gradient(120% 55% at 0% 0%, ${hex(a, 0.5)} 0%, ${hex(a, 0)} 62%)`,
+    `radial-gradient(110% 50% at 100% 8%, ${hex(b, 0.4)} 0%, ${hex(b, 0)} 60%)`,
+    `radial-gradient(100% 45% at 50% 100%, ${hex(a, 0.28)} 0%, ${hex(a, 0)} 70%)`,
+    `linear-gradient(180deg, ${tint} 0%, #ffffff 100%)`,
+  ].join(", ");
+}
+
 /** CSS variables the seller page reads. */
 export function designVars(d: PageDesign): Record<string, string> {
   const t = PAGE_THEMES[d.theme];
@@ -92,11 +102,12 @@ export function designVars(d: PageDesign): Record<string, string> {
     // Business gradient: the theme's own when it has one, otherwise a glow of its accent colour.
     "--pg-bg": dark
       ? (d.gradientBg ? ("gradient" in t ? t.gradient : `linear-gradient(170deg, ${t.dark} 0%, ${t.dark} 38%, ${hex(t.accent, 0.55)} 100%)`) : t.dark)
-      : d.gradientBg ? `linear-gradient(180deg, ${hex(t.accent, 0.2)} 0%, ${t.tint} 36%, #ffffff 72%)` : t.tint,
+      : d.gradientBg ? lightGradient(t.accent, (t.btn.match(/#[0-9a-f]{6}/gi) ?? [t.accent]).pop()!, t.tint, hex) : t.tint,
     "--pg-fade": dark ? t.dark : t.tint,
     "--pg-popup": dark ? t.dark : "#ffffff",
-    "--pg-card": dark ? "rgba(255,255,255,.06)" : "#ffffff",
-    "--pg-card-2": dark ? "rgba(255,255,255,.04)" : "#fafaf8",
+    // With the Business gradient (light), cards turn to frosted glass so the colour shows through.
+    "--pg-card": dark ? "rgba(255,255,255,.06)" : d.gradientBg ? "rgba(255,255,255,.62)" : "#ffffff",
+    "--pg-card-2": dark ? "rgba(255,255,255,.04)" : d.gradientBg ? "rgba(255,255,255,.5)" : "#fafaf8",
     "--pg-ink": dark ? "#ffffff" : "#111814",
     "--pg-ink-2": dark ? "rgba(255,255,255,.8)" : "rgba(17,24,20,.78)",
     "--pg-muted": dark ? "rgba(255,255,255,.56)" : "rgba(17,24,20,.55)",

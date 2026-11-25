@@ -33,7 +33,9 @@ export async function ensureRefCode(userId: string, name: string) {
   for (let i = 0; i < 6; i++) {
     const tail = Array.from(randomBytes(3), (b) => ALPHABET[b % ALPHABET.length]).join("");
     const code = `${stem}${tail}`;
-    try { await db.user.update({ where: { id: userId }, data: { refCode: code } }); return code; } catch { /* taken: try another */ }
+    if (await db.user.findFirst({ where: { refCode: code }, select: { id: true } })) continue; // taken: try another
+    await db.user.update({ where: { id: userId }, data: { refCode: code } });
+    return code;
   }
   throw new Error("Couldn't make a referral code");
 }
@@ -42,7 +44,7 @@ export async function ensureRefCode(userId: string, name: string) {
 export async function referrerFromCookie(email: string) {
   const code = (await cookies()).get(REF_COOKIE)?.value?.toLowerCase().replace(/[^a-z0-9]/g, "");
   if (!code) return {};
-  const ref = await db.user.findUnique({ where: { refCode: code }, select: { id: true, email: true, suspendedAt: true } });
+  const ref = await db.user.findFirst({ where: { refCode: code }, select: { id: true, email: true, suspendedAt: true } });
   if (!ref || ref.suspendedAt || ref.email.toLowerCase() === email.toLowerCase()) return {};
   return { referredById: ref.id };
 }

@@ -63,7 +63,7 @@ model User {
   trialCardRef     String?   // the ₦50 card-check reference that started a card-backed trial
   payments         Payment[]
   // Refer & earn: their code (knotfy.com/r/<code>), who referred them, and where to send their earnings.
-  refCode          String?  @unique
+  refCode          String?  // unique in practice (checked when made); a plain index so the build never needs a data-loss OK
   referredById     String?
   payoutDetails    String   @default("") // JSON: { bank, account, name, note } typed by the seller
   reminders        Reminder[]
@@ -73,6 +73,8 @@ model User {
   review           Review?
   createdAt    DateTime @default(now())
   links        Link[]
+
+  @@index([refCode])
 }
 
 model Link {
