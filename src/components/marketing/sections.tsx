@@ -37,7 +37,7 @@ const plansFor = (postersLive: boolean) => TIERS.map((t) => ({
 }));
 
 export const FAQ: [string, string][] = [
-  ["What is Knotfy?", "Knotfy is a platform for businesses in Nigeria that sell on WhatsApp. Sellers get a branded link (knotfy.com/yourname) that opens their WhatsApp chat in one tap, a business page buyers trust, and tracking that shows which Instagram, TikTok or Status post brought each chat and sale. It also includes an AI agent that writes posts, replies and posters, a customer book, a weekly money report, and Instagram and Facebook ads run for the seller. Buyers can find trusted sellers by category and city on Knotfy Explore. Plans start at ₦3,000 a month, with a 7-day free trial."],
+  ["What is Knotfy?", "Knotfy is a platform for businesses in Nigeria that sell on WhatsApp. Sellers get a branded link (knotfy.com/yourname) that opens their profile, with their products, delivery terms, every social account and a one-tap WhatsApp button, a page buyers trust, and tracking that shows which Instagram, TikTok or Status post brought each chat and sale. It also includes an AI agent that writes posts, replies and posters, a customer book, a weekly money report, and Instagram and Facebook ads run for the seller. Buyers can find trusted sellers by category and city on Knotfy Explore. Plans start at ₦3,000 a month, with a 7-day free trial."],
   ["Who is Knotfy for?", "Small businesses and solo sellers who take orders on WhatsApp: fashion and bags, beauty and skincare, hair, food and cakes, gadgets, home and furniture, shortlets, events, services and more."],
   ["Is this an official WhatsApp product?", "No. Knotfy is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
@@ -185,7 +185,7 @@ export function HowItWorks() {
         <Reveal className="mt-16 px-3 sm:px-6"><HeroStage /></Reveal>
         <div className="grid-cols-1 mx-auto mt-20 grid max-w-[1080px] gap-5 px-4 sm:px-8 md:grid-cols-3">
           {[
-            ["1", "Claim your link", `${HOST}/amaka opens your WhatsApp with a ready message. Add a backup number while you're there.`],
+            ["1", "Claim your link", `${HOST}/amaka opens your profile, with your socials and a one-tap WhatsApp button. Add a backup number while you're there.`],
             ["2", "Post a link everywhere", "Each place gets its own link and QR code. Buyers tap, WhatsApp opens, the chat arrives labelled."],
             ["3", "Log sales in seconds", "Buyer paid? Paste their first message and the amount. Revenue sorts itself by channel."],
           ].map(([n, t, b], i) => (

@@ -1,10 +1,11 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { savePageDesign } from "@/app/dashboard/profile/design-actions";
 import { BUTTONS, PAGE_FONTS, PAGE_THEMES, SECTIONS, type PageDesign, type PageTheme, type Section } from "@/lib/page-design";
 import { StatusSheet } from "./status-sheet";
+import { draftUrl, setDraft } from "@/lib/preview-draft";
 
 const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]";
 const chip = (on: boolean) => `rounded-full px-3.5 py-1.5 text-[13px] transition ${on ? "bg-ink font-medium text-white" : "bg-black/[.05] text-ink-2 hover:bg-black/[.08]"}`;
@@ -35,6 +36,8 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
   const locked = tier === "none";
   const biz = tier === "business";
   const dirty = JSON.stringify(d) !== saved;
+  useEffect(() => { setDraft("design", dirty && !locked ? d : null); }, [d, dirty, locked]);
+  useEffect(() => () => setDraft("design", null), []);
   const set = <K extends keyof PageDesign>(k: K, v: PageDesign[K]) => setD((x) => ({ ...x, [k]: v }));
   const move = (s: Section, by: -1 | 1) => setD((x) => {
     const o = [...x.order]; const i = o.indexOf(s); const j = i + by;
@@ -125,7 +128,7 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
         <div className={dirty || busy ? "sticky bottom-[76px] z-10 mt-3 lg:bottom-4" : "mt-3"}>
           <div className="flex gap-2">
             <button type="button" onClick={save} disabled={busy || !dirty} className="h-12 flex-1 rounded-full bg-ink text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.6)] transition hover:bg-black disabled:bg-transparent disabled:text-muted disabled:shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">{busy ? "Publishing…" : dirty ? "Publish design" : "Design published"}</button>
-            <a href={previewHref} target="_blank" className="grid h-12 place-items-center rounded-full bg-white px-5 text-[14px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)]">Preview ↗</a>
+            <a href={dirty && !locked ? draftUrl(previewHref, { design: d }) : previewHref} target="_blank" className="grid h-12 place-items-center rounded-full bg-white px-5 text-[14px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.1)]">Preview ↗</a>
           </div>
         </div>
       )}

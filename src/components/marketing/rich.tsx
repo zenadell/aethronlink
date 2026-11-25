@@ -77,7 +77,7 @@ export function PainPoints() {
 /* ───────────────────────── before / after ───────────────────────── */
 
 const BEFORE = ["No link, or a long wa.me link nobody taps", "Same link everywhere, no idea which post works", "Ads that bring likes, not buyers", "Sales scattered across 40 chats and a notebook", "Ad money spent on hope", "A ban wipes out every link and flyer", "Buyers ask “are you legit?” and leave"];
-const AFTER = ["A clean, branded link that opens your chat in one tap", "A link for every place you post, every chat labelled", "Ads we run for you, every chat they bring tracked", "Every sale logged in seconds, revenue sorted by channel", "Proof of which post and platform paid", "One tap moves everything to your backup number", "A profile page with photos, socials and facts buyers trust"];
+const AFTER = ["One branded link to your profile, socials and WhatsApp", "A link for every place you post, every chat labelled", "Ads we run for you, every chat they bring tracked", "Every sale logged in seconds, revenue sorted by channel", "Proof of which post and platform paid", "One tap moves everything to your backup number", "A profile page with photos, socials and facts buyers trust"];
 
 export function BeforeAfter() {
   return (
@@ -216,8 +216,8 @@ function ExploreMock() {
 }
 
 const FEATURES: { k: string; t: string; b: string; pts: string[]; v: React.ReactNode }[] = [
-  { k: "Your WhatsApp link", t: "A professional link buyers actually tap.", b: "Swap the long wa.me link for a clean one with your business name. It opens your chat in one tap and shows your logo and photo wherever you share it.", pts: ["knotfy.com/yourbusiness", "Picture previews on WhatsApp, Instagram and Facebook", "A ready message so buyers know what to say"], v: <LinkCompareMock /> },
-  { k: "Tracked links", t: "One link for every place you post.", b: "Your main link opens your WhatsApp with a ready message. Add a version for each place you post, and see exactly how many chats each one brings.", pts: ["Short, clean names like /amaka/ig", "Facebook and TikTok links set up for you", "Unlimited channels on Pro"], v: <LinksMock /> },
+  { k: "Your WhatsApp link", t: "A professional link buyers actually tap.", b: "Swap the long wa.me link for a clean one with your business name. It opens your profile, with your products, terms and every social account, and a WhatsApp button buyers tap to order. Your logo and photo show wherever you share it.", pts: ["knotfy.com/yourbusiness", "Picture previews on WhatsApp, Instagram and Facebook", "A ready message so buyers know what to say"], v: <LinkCompareMock /> },
+  { k: "Tracked links", t: "One link for every place you post.", b: "Your main link opens your profile, and its WhatsApp button starts the chat with a ready message. Add a version for each place you post, and see exactly how many chats each one brings.", pts: ["Short, clean names like /amaka/ig", "Facebook and TikTok links set up for you", "Unlimited channels on Pro"], v: <LinksMock /> },
   { k: "Chat tags", t: "Every chat tells you where it came from.", b: "A tiny ref code rides along with the buyer's first message. You see at a glance that this chat came from your Instagram bio, not your Status.", pts: ["Works with regular WhatsApp and WhatsApp Business", "Turn tags off per link if you prefer", "No API approval, nothing to install"], v: <RefDemo /> },
   { k: "Sales in seconds", t: "Screenshot in. Sale logged.", b: "Drop in a bank alert or payment screenshot. Knotfy reads the amount, the buyer and the ref, and files the sale under the post that earned it.", pts: ["Or paste the buyer's first message", "Revenue sorted by channel automatically", "You confirm before anything is saved"], v: <ScreenshotMock /> },
   { k: "Opens the app", t: "Buyers land in WhatsApp, not a login page.", b: "Instagram and TikTok often open plain WhatsApp links inside their own browser, stranding buyers on a web page. Knotfy goes straight to the app.", pts: ["Smart handling for in-app browsers", "Fast pages that load on slow data", "Picture previews when you share your link"], v: <AppOpenDemo /> },
@@ -553,7 +553,7 @@ export const BILLING_FAQ: [string, string][] = [
 /* ───────────────────────── about extras ───────────────────────── */
 
 const ROADMAP: [string, string, string][] = [
-  ["Live", "Professional WhatsApp links", "A branded link with your name, logo and photo that opens your chat in one tap."],
+  ["Live", "Professional WhatsApp links", "A branded link to your profile: your name, logo, photos, every social and a one-tap WhatsApp button."],
   ["Live", "Tracking and sales logging", "Every chat labelled with the post that brought it, and revenue by platform."],
   ["Live", "AI agent", "Sales from screenshots, captions, replies, follow-ups and the Monday report."],
   ["Live", "Business pages and Explore", "A page buyers trust, and a place for new buyers to find you."],
@@ -614,7 +614,7 @@ export function LinkSection() {
         <Reveal>
           <Eyebrow>It starts with your link</Eyebrow>
           <h2 className="mt-3 text-[40px] font-semibold leading-[1.03] tracking-[-0.05em] text-ink sm:text-[60px]">A WhatsApp link buyers actually tap.</h2>
-          <p className="mt-6 text-[18px] leading-[1.55] text-muted sm:text-[20px]">Most sellers post every day with no way for buyers to reach them in one tap. Or they paste a long wa.me link full of numbers that looks like spam. Knotfy gives your business a clean, branded link that opens your WhatsApp chat instantly, with your name, logo and photo showing wherever you share it.</p>
+          <p className="mt-6 text-[18px] leading-[1.55] text-muted sm:text-[20px]">Most sellers post every day with no way for buyers to reach them in one tap. Or they paste a long wa.me link full of numbers that looks like spam. Knotfy gives your business one clean, branded link to your profile, with your products, every social account and a WhatsApp button that opens your chat instantly.</p>
           <ul className="mt-7 space-y-3">
             {["Your own name: knotfy.com/yourbusiness", "Shows your logo and photo when shared on WhatsApp, Instagram and more", "Opens the WhatsApp app with a ready message, not a web page", "One link for every bio, post, Status, flyer and ad"].map((x) => <li key={x} className="flex gap-2.5 text-[16px] text-ink-2"><Check />{x}</li>)}
           </ul>
@@ -628,7 +628,7 @@ export function LinkSection() {
 /* ───────────────────────── the whole platform ───────────────────────── */
 
 export const PILLARS: { k: string; t: string; b: string; d: string; c: string; href: string }[] = [
-  { k: "Link", t: "Your WhatsApp link", b: "A short, branded link that opens your chat in one tap and shows your logo and photo when shared.", d: "M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1", c: "#0a9f5c", href: "/product" },
+  { k: "Link", t: "Your WhatsApp link", b: "A short, branded link to your profile, your socials and your WhatsApp, with your logo and photo when shared.", d: "M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1", c: "#0a9f5c", href: "/product" },
   { k: "Page", t: "Your business page", b: "Logo, cover, product photos, every social and your delivery terms. A page that makes buyers trust you.", d: "M4 5h16v14H4zM4 9h16M8 13h5", c: "#0a84ff", href: "/product" },
   { k: "Tracking", t: "Know what sells", b: "Every chat is labelled with the post that brought it. Log sales in seconds and see revenue by platform.", d: "M4 19V5M4 19h16M8 15l4-4 3 3 5-6", c: "#e86f00", href: "/product" },
   { k: "AI agent", t: "An agent that works for you", b: "Logs sales from screenshots, writes captions and replies, and finds old customers worth messaging.", d: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", c: "#6a4dff", href: "/agent" },

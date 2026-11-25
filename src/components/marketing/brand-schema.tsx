@@ -6,7 +6,7 @@
 export function BrandSchema() {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
   const sameAs = (process.env.KNOTFY_SOCIALS ?? "").split(",").map((s) => s.trim()).filter((s) => /^https:\/\//.test(s));
-  const description = "Knotfy is a Nigerian platform for businesses that sell on WhatsApp. It gives sellers a branded WhatsApp link, a trusted business page, tracking that shows which post or ad brought each sale, an AI sales agent, poster designs and managed Instagram and Facebook ads. Buyers use Knotfy Explore to find trusted sellers by category and city.";
+  const description = "Knotfy is a Nigerian platform for businesses that sell on WhatsApp. It gives sellers one branded link to their profile, socials and WhatsApp, a trusted business page, tracking that shows which post or ad brought each sale, an AI sales agent, poster designs and managed Instagram and Facebook ads. Buyers use Knotfy Explore to find trusted sellers by category and city.";
   const data = {
     "@context": "https://schema.org",
     "@graph": [

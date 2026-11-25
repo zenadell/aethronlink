@@ -3,6 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { deletePhoto, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
+import { draftUrl, setDraft, useDraft } from "@/lib/preview-draft";
 import { Avatar } from "./avatar";
 import { StatusSheet } from "./status-sheet";
 
@@ -211,9 +212,16 @@ export function DetailsForm({ link }: { link: Details }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
   const [dirty, setDirty] = useState(false);
   const [sheet, setSheet] = useState(false);
-  useEffect(() => { if (state?.ok) setDirty(false); }, [state]);
+  useEffect(() => { if (state?.ok) { setDirty(false); setDraft("fields", null); } }, [state]);
+  useEffect(() => () => setDraft("fields", null), []);
+  const track = (f: HTMLFormElement) => {
+    setDirty(true);
+    const out: Record<string, string> = {};
+    for (const k of ["bio", "city", "deliveryTime", "deliveryAreas", "paymentMethods", "refundPolicy"]) { const v = new FormData(f).get(k); if (typeof v === "string") out[k] = v; }
+    setDraft("fields", out);
+  };
   return (
-    <form action={action} onSubmit={() => setSheet(true)} onChange={() => setDirty(true)} className="space-y-6">
+    <form action={action} onSubmit={() => setSheet(true)} onChange={(e) => track(e.currentTarget)} className="space-y-6">
       <StatusSheet open={sheet} onClose={() => setSheet(false)}
         state={pending ? "working" : state?.error ? "error" : "success"}
         title={pending ? "Publishing your page…" : state?.error ? "There is a problem" : "We are live! 🎉"}
@@ -247,16 +255,41 @@ export function DetailsForm({ link }: { link: Details }) {
   );
 }
 
-/* ── Live preview (laptop): the real public page in a phone frame, reloaded after each save ── */
+/* ── Live preview (laptop): the real public page in a phone frame. It follows unsaved edits as the
+   seller makes them: the next version loads hidden behind the current one, then swaps in at the
+   same scroll position, so there is no flicker. ── */
 export function PreviewFrame({ src, version }: { src: string; version: string }) {
+  const draft = useDraft();
+  const base = `${src}?v=${encodeURIComponent(version)}`;
+  const want = draftUrl(base, draft);
+  const editing = want !== base;
+  // Two frames: the visible one, and the next version loading invisibly behind it.
+  const [slots, setSlots] = useState<[string, string | null]>([want, null]);
+  const [active, setActive] = useState(0);
+  const refs = [useRef<HTMLIFrameElement>(null), useRef<HTMLIFrameElement>(null)];
+  const current = slots[active];
+  useEffect(() => {
+    if (want === current) return;
+    const t = setTimeout(() => setSlots((s) => { const n = [...s] as [string, string | null]; n[1 - active] = want; return n; }), 300);
+    return () => clearTimeout(t);
+  }, [want, current, active]);
+  const frame = "absolute left-0 top-0 h-[769px] w-[361px] origin-top-left scale-[0.78] border-0";
   return (
     <div className="mx-auto w-[300px]">
       <div className="rounded-[44px] bg-[#0f1411] p-[10px] shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)]">
         <div className="relative h-[600px] overflow-hidden rounded-[34px] bg-[#f7f7f5]">
-          <iframe key={version} src={src} title="Profile preview" className="absolute left-0 top-0 h-[769px] w-[361px] origin-top-left scale-[0.78] border-0" />
+          {slots.map((u, i) => u && (
+            <iframe key={i} ref={refs[i]} src={u} title={i === active ? "Profile preview" : ""} aria-hidden={i !== active} tabIndex={i === active ? 0 : -1}
+              className={`${frame} ${i === active ? "" : "invisible"}`}
+              onLoad={(e) => {
+                if (i === active) return;
+                try { const y = refs[active].current?.contentWindow?.scrollY ?? 0; e.currentTarget.contentWindow?.scrollTo(0, y); } catch {}
+                setActive(i);
+              }} />
+          ))}
         </div>
       </div>
-      <p className="mt-3 text-center text-[12px] text-muted">Live preview · updates when you save</p>
+      <p className="mt-3 text-center text-[12px] text-muted">{editing ? <><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#f5a524] align-middle" />Your changes · not published yet</> : "Live preview · this is what buyers see"}</p>
     </div>
   );
 }

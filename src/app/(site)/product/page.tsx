@@ -9,7 +9,7 @@ export const metadata = {
 export default function ProductPage() {
   return (
     <>
-      <PageHero eyebrow="Product" title={<>Everything you need to sell smarter on <span className="text-money">WhatsApp.</span></>} sub="A professional WhatsApp link that buyers actually tap, a business page they trust, tracking that shows which post sold, an AI agent and ads we run for you. All in one place.">
+      <PageHero eyebrow="Product" title={<>Everything you need to sell smarter on <span className="text-money">WhatsApp.</span></>} sub="One professional link to your profile, socials and WhatsApp, a page buyers trust, tracking that shows which post sold, an AI agent and ads we run for you. All in one place.">
         <HeroActions />
         <HeroNotes />
       </PageHero>

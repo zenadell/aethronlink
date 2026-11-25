@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "Knotfy: the WhatsApp link, page, AI agent and ads for sellers",
   applicationName: "Knotfy",
   description:
-    "Knotfy gives every WhatsApp seller a professional link that opens their chat in one tap, a business page buyers trust, tracking that shows which post sold, an AI agent, and Instagram and Facebook ads run for them. 7-day free trial.",
+    "Knotfy gives every WhatsApp seller one professional link to their whole business (profile, products, every social and WhatsApp), a page buyers trust, tracking that shows which post sold, an AI agent, and Instagram and Facebook ads run for them. 7-day free trial.",
   keywords: ["WhatsApp business link", "wa.me link alternative", "WhatsApp ads Nigeria", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "WhatsApp link with picture", "small business AI Nigeria", "sell on WhatsApp"],
   openGraph: { siteName: "Knotfy", type: "website", title: "Turn every post into a WhatsApp sale", description: "A professional WhatsApp link, a business page, sales tracking, an AI agent and ads we run for you. All in one place." },
   twitter: { card: "summary_large_image" },
