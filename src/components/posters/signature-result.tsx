@@ -5,6 +5,7 @@ import { aiSignatureEdit, aiSignatureMake, aiSignatureThree } from "@/app/dashbo
 import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
 import { StatusSheet } from "../status-sheet";
+import { ShareImage } from "../share-image";
 
 const CHIPS = ["Make it ocean blue", "Make it gold", "Use my second photo", "Say free delivery in Lagos"];
 type Item = { id: string; image: string };
@@ -80,7 +81,10 @@ export function SignatureResult({ form, mode, creditsLeft, onCredits, onDone }: 
                 <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. say 'free delivery'" aria-label="Ask for a change" className={`${inputCls} min-w-0 flex-1`} />
                 <button disabled={busy || !ask.trim()} className="h-12 shrink-0 rounded-full bg-ink px-4 text-[14px] font-medium text-white disabled:opacity-40">Send</button>
               </form>
-              <a href={`${cur.image}?download=1`} className="grid h-11 place-items-center rounded-full bg-brand text-[14px] font-semibold text-white">Download poster</a>
+              <div className="flex flex-wrap gap-2">
+                <ShareImage src={cur.image} filename="knotfy-poster.png" label="Share poster" className="h-11 flex-1 rounded-full bg-brand text-[14px] font-semibold text-white disabled:opacity-60" />
+                <a href={`${cur.image}?download=1`} className="grid h-11 flex-1 place-items-center rounded-full bg-black/[.06] text-[14px] font-semibold text-ink">Download</a>
+              </div>
             </div>
           </div>
         ) : (

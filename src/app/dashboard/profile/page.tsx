@@ -9,6 +9,8 @@ import { PageDesigner } from "@/components/page-designer";
 import { pageTier, parseDesign } from "@/lib/page-design";
 import { LandingSwitch } from "@/components/landing-switch";
 import { ShopField } from "@/components/shop-field";
+import { SharePreview } from "@/components/share-preview";
+import { previewAssets } from "@/lib/preview";
 import { featureFor, featureOn } from "@/lib/features";
 import { shopName } from "@/lib/shops";
 
@@ -25,6 +27,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } }),
   ]);
   const [shopFor, shopLive, shopTaps] = await Promise.all([featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
+  const pv = await previewAssets(link.id);
   const chans = await db.channel.findMany({ where: { linkId: pick.id, key: { not: "page" } }, select: { landing: true } });
   const logo = media.find((m) => m.kind === "logo")?.id ?? null;
   const photos = media.filter((m) => m.kind === "photo").map((m) => m.id);
@@ -58,6 +61,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} />
+        <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
         <PageDesigner key={`pd-${link.id}`} linkId={link.id} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />
       </div>
 

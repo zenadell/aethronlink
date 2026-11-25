@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { requestPayout, savePayoutDetails } from "@/app/dashboard/referrals/actions";
 import { inputCls } from "./ui";
+import { ShareImage } from "./share-image";
 
 export function PayoutForm({ initial }: { initial: { bank: string; account: string; name: string; note: string } }) {
   const router = useRouter();
@@ -43,33 +44,18 @@ export function RequestPayout({ currency, ready, min, readyLabel, minLabel, hasD
  * with the message, ready to attach it.
  */
 export function SharePoster({ code, pitch }: { code: string; pitch: string }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   const src = `/api/refer/poster/${code}`;
-  const share = async () => {
-    setBusy(true); setNote(null);
-    try {
-      const blob = await fetch(src).then((r) => r.blob());
-      const file = new File([blob], `knotfy-invite-${code}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: pitch }); return; }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-      setNote("Poster saved. WhatsApp is opening with your message: attach the poster there.");
-      window.open(`https://wa.me/?text=${encodeURIComponent(pitch)}`, "_blank", "noopener");
-    } catch (e) { if ((e as Error)?.name !== "AbortError") setNote("Couldn't share. Use Download instead."); }
-    finally { setBusy(false); }
-  };
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="Your Knotfy invite poster" className="w-full max-w-[220px] rounded-[18px] shadow-[0_14px_40px_-16px_rgba(0,0,0,.5)]" />
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-semibold">Share with a poster</p>
-        <p className="mt-1 text-[13px] text-muted">Your own invite poster with your name and a QR code of your link. It stands out on WhatsApp Status and Instagram.</p>
+        <p className="mt-1 text-[13px] text-muted">Your own invite poster with your name and a QR code of your link. Tap Share, pick WhatsApp (or Status, Instagram…), then paste the caption we copy for you.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={share} disabled={busy} className="h-10 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-white disabled:opacity-50">{busy ? "Getting it ready…" : "Share poster"}</button>
+          <ShareImage src={src} filename={`knotfy-invite-${code}.png`} caption={pitch} label="Share poster" className="h-10 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-white disabled:opacity-50" />
           <a href={`${src}?download=1`} className="inline-flex h-10 items-center rounded-full bg-black/[.05] px-4 text-[13.5px] font-medium">Download</a>
         </div>
-        {note && <p className="mt-2 text-[12.5px] text-muted">{note}</p>}
       </div>
     </div>
   );

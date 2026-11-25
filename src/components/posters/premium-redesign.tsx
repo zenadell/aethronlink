@@ -4,6 +4,7 @@ import Link from "next/link";
 import { aiJobStatus, aiPosterPremiumEditStart, aiPosterPremiumStart } from "@/app/dashboard/ai-actions";
 import { inputCls } from "../ui";
 import { StatusSheet } from "../status-sheet";
+import { ShareImage } from "../share-image";
 
 /**
  * Premium AI redesign of the chosen design: the poster-maker engine remakes the original uploaded
@@ -66,7 +67,10 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
               <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. make the price bigger" aria-label="Ask for a change to the AI poster" className={`${inputCls} min-w-0 flex-1 !bg-white/95`} />
               <button disabled={busy || !ask.trim()} className="h-12 shrink-0 rounded-full bg-white px-4 text-[14px] font-semibold text-[#0f1a14] disabled:opacity-40">{busy && mode === "edit" ? "…" : "Send"}</button>
             </form>
-            <a href={`${res.image}?download=1`} className="grid h-11 place-items-center rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c]">Download</a>
+            <div className="flex flex-wrap gap-2">
+              <ShareImage src={res.image} filename="knotfy-poster.png" label="Share poster" className="h-11 flex-1 rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c] disabled:opacity-60" />
+              <a href={`${res.image}?download=1`} className="grid h-11 flex-1 place-items-center rounded-full bg-white/15 text-[14px] font-semibold text-white">Download</a>
+            </div>
           </div>
         </div>
       )}

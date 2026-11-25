@@ -389,6 +389,15 @@ export async function updateShop(linkId: string, raw: string) {
   return { ok: true as const };
 }
 
+/** Drop the custom share preview: the link goes back to the card made from the profile (cover, logo, bio). */
+export async function resetLinkPreview(linkId: string) {
+  const user = await requireUser();
+  const link = await ownLink(user.id, linkId);
+  await db.link.update({ where: { id: link.id }, data: { previewImage: null, previewTitle: "", previewText: "", previewAt: new Date() } });
+  revalidatePath("/dashboard/profile"); revalidatePath(`/dashboard/links/${link.id}`);
+  return { ok: true as const };
+}
+
 /* ── Account settings ── */
 export async function updateProfile(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();

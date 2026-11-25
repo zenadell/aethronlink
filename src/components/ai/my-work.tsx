@@ -4,6 +4,7 @@ import Link from "next/link";
 import { aiJobStatus, aiPosterPremiumEditStart, aiSignatureEdit, deleteDraft, studioSaved, type SavedWork } from "@/app/dashboard/ai-actions";
 import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
+import { ShareImage } from "../share-image";
 
 const when = (iso: string) => {
   const d = new Date(iso), days = Math.floor((Date.now() - d.getTime()) / 864e5);
@@ -126,7 +127,10 @@ function PosterOpen({ p, onClose, onChanged }: { p: SavedWork["posters"][number]
         <img src={p.image} alt="Your poster" className={`w-full rounded-[18px] bg-black/5 ${busy ? "opacity-60" : ""}`} />
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex items-center justify-between gap-2"><p className="text-[14px] font-semibold">{p.kind === "redesign" ? "✦ AI redesign" : "Signature poster"}</p><button type="button" onClick={onClose} className="text-[13px] text-muted">Close</button></div>
-          <a href={`${p.image}?download=1`} className="grid h-11 place-items-center rounded-full bg-brand text-[14px] font-semibold text-white">Download poster</a>
+          <div className="flex flex-wrap gap-2">
+            <ShareImage src={p.image} filename="knotfy-poster.png" label="Share poster" className="h-11 flex-1 rounded-full bg-brand text-[14px] font-semibold text-white disabled:opacity-60" />
+            <a href={`${p.image}?download=1`} className="grid h-11 flex-1 place-items-center rounded-full bg-black/[.06] text-[14px] font-semibold text-ink">Download</a>
+          </div>
           <p className="text-[13px] font-medium">Change anything <span className="font-normal text-muted">· 1 credit</span></p>
           <form onSubmit={(e) => { e.preventDefault(); change(); }} className="flex gap-2">
             <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. make the price bigger" aria-label="Ask for a change" className={`${inputCls} min-w-0 flex-1`} />
