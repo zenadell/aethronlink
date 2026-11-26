@@ -757,6 +757,7 @@ model Waitlist {
   country      String?
   tester       Boolean   @default(false) // may sign up and use Knotfy before launch
   testerAt     DateTime?
+  remindAt     DateTime? // "hours to go" email sent
   launchMailAt DateTime? // "we're live" email sent
   createdAt    DateTime  @default(now())
 

@@ -25,7 +25,7 @@ export function LaunchSettings({ on, at, perk, defaultPerk }: { on: boolean; at:
         <button disabled={busy} className="h-11 rounded-full bg-ink px-5 text-[14px] font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
         <a href="/launch" target="_blank" className="text-[13.5px] font-medium text-brand">Preview the launch page ↗</a>
         <span className="text-[13px] text-muted">Emails:</span>
-        {([["joined", "Welcome"], ["name", "Name reserved"], ["tester", "Tester invite"], ["live", "We're live"]] as const).map(([k, l]) => <a key={k} href={`/api/admin/waitlist-email?kind=${k}`} target="_blank" className="text-[13px] font-medium text-brand">{l} ↗</a>)}
+        {([["joined", "1 · Welcome"], ["name", "Name reserved"], ["reminder", "2 · Hours to go"], ["live", "3 · We're live"], ["tester", "Tester invite"]] as const).map(([k, l]) => <a key={k} href={`/api/admin/waitlist-email?kind=${k}`} target="_blank" className="text-[13px] font-medium text-brand">{l} ↗</a>)}
         {msg && <span className={`text-[13px] ${msg.ok ? "text-brand" : "text-warn"}`}>{msg.text}</span>}
       </div>
     </form>
@@ -63,7 +63,7 @@ export function EmailLaunch({ left }: { left: number }) {
   const [busy, start] = useTransition();
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" disabled={busy || left === 0} onClick={() => { if (confirm(`Email "We're live" to the next ${Math.min(40, left)} people on the list?`)) start(async () => { const r = await emailLaunch(); setMsg(`Sent ${r.sent}. ${r.left ? `${r.left} still to email: press again.` : "Everyone has been emailed."}`); router.refresh(); }); }} className="h-11 rounded-full bg-brand px-5 text-[14px] font-semibold text-white disabled:opacity-40">{busy ? "Sending…" : `Email everyone: we're live (${left})`}</button>
+      <button type="button" disabled={busy || left === 0} onClick={() => { if (confirm(`Email "We're live" to the next ${Math.min(40, left)} people on the list?`)) start(async () => { const r = await emailLaunch(); setMsg(`Sent ${r.sent}. ${r.left ? `${r.left} still to email: press again.` : "Everyone has been emailed."}`); router.refresh(); }); }} className="h-11 rounded-full bg-brand px-5 text-[14px] font-semibold text-white disabled:opacity-40">{busy ? "Sending…" : `Send "we're live" now (${left})`}</button>
       {msg && <span className="text-[13px] text-muted">{msg}</span>}
     </div>
   );

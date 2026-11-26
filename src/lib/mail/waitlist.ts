@@ -111,6 +111,30 @@ export function waitlistNameEmail(p: { position: number; code: string; handle: s
   };
 }
 
+/** A few hours before launch. */
+export function waitlistReminderEmail(p: { position: number; code: string; handle: string; launchAt: string | null }) {
+  const opens = when(p.launchAt);
+  const hrs = p.launchAt ? Math.max(1, Math.round((new Date(p.launchAt).getTime() - Date.now()) / 36e5)) : null;
+  return {
+    subject: hrs ? `${hrs} hours to go` : "The doors open soon",
+    html: frame({
+      preheader: `Knotfy opens${opens ? ` ${opens}` : " soon"}. You're #${p.position} on the list.`,
+      title: "Hours to go",
+      heroTop: eyebrow("Almost time"),
+      hero: `<div style="margin-top:14px;font:500 40px/1.05 ${SANS};letter-spacing:-1.6px;color:#ffffff">${hrs ? `${hrs} hours` : "Hours"} to <span style="font:italic 400 46px ${SERIF};color:#7dffbf">go.</span></div>
+        <div style="margin-top:14px;font:400 15px/1.6 ${SANS};color:#9aa6a0">The doors open soon, and you're one of the first through them. Keep an eye on your inbox: your invite arrives the moment we're live.</div>`,
+      heroBottom: opens ? `<div style="margin-top:22px;display:inline-block;padding:8px 14px;border-radius:999px;background:#122019;border:1px solid #23362b;font:600 11px ${MONO};letter-spacing:2px;text-transform:uppercase;color:#b8f5d4">Doors open ${esc(opens)}</div>` : "",
+      blocks: [
+        p.handle
+          ? `${eyebrow("Your name")}<div style="margin-top:10px;font:500 22px ${SANS};letter-spacing:-.5px;color:#ffffff">knotfy.com/<span style="color:#7dffbf">${esc(p.handle)}</span></div><div style="margin-top:6px;font:400 14px/1.6 ${SANS};color:#9aa6a0">Still yours. It'll be waiting when you sign up.</div>`
+          : `${eyebrow("Last chance")}<div style="margin-top:10px;font:400 15px/1.6 ${SANS};color:#c9d2cd">After launch, names go to whoever takes them first. Reserve <b style="color:#ffffff">knotfy.com/yourname</b> now.</div><div style="margin-top:16px">${button("Reserve my name", `${app()}/?me=${p.code}`)}</div>`,
+        shareBlock(p.code),
+      ],
+      footer: `You're #${p.position} on the Knotfy waiting list.<br>© ${new Date().getFullYear()} Knotfy · For everyone who sells online`,
+    }),
+  };
+}
+
 /** Launch day. */
 export function waitlistLiveEmail(p: { email: string; handle: string }) {
   const url = `${app()}/signup${p.handle ? `?claim=${p.handle}` : ""}`;

@@ -51,20 +51,12 @@ export async function removeWaitlist(id: string) {
   revalidatePath("/admin/launch");
 }
 
-/** Launch day: "We're live" to everyone on the list, 40 at a time (press again for the next batch). */
+/** Launch day: "We're live" to everyone on the list now (it also goes out by itself once the launch time passes). */
 export async function emailLaunch() {
   const admin = await requireAdmin();
-  const { sendEmail } = await import("@/lib/email");
-  const { waitlistLiveEmail } = await import("@/lib/mail/waitlist");
-  const batch = await db.waitlist.findMany({ where: { launchMailAt: null }, orderBy: [{ refs: "desc" }, { createdAt: "asc" }], take: 40 });
-  let sent = 0;
-  for (const w of batch) {
-    const m = waitlistLiveEmail({ email: w.email, handle: w.handle });
-    const r = await sendEmail({ to: w.email, subject: m.subject, html: m.html }).catch(() => ({ ok: false }));
-    if (r.ok) { sent++; await db.waitlist.update({ where: { id: w.id }, data: { launchMailAt: new Date() } }); }
-  }
-  const left = await db.waitlist.count({ where: { launchMailAt: null } });
-  await audit(admin.id, "launch.email", `${sent} sent`, "");
+  const { sendLive } = await import("@/lib/launch-mail");
+  const r = await sendLive(40);
+  await audit(admin.id, "launch.email", `${r.sent} sent`, "");
   revalidatePath("/admin/launch");
-  return { sent, left };
+  return r;
 }

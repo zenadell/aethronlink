@@ -174,8 +174,9 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
       if (me) fetch(`/api/waitlist/me?code=${encodeURIComponent(me)}`).then((r) => r.json()).then((x) => { if (x.ok) { setJoined(x); try { localStorage.setItem("kn-waitlist", JSON.stringify(x)); } catch {} } }).catch(() => {});
     } catch {}
     fetch("/api/waitlist").then((r) => r.json()).then((x) => setTotal(x.total)).catch(() => {});
+    fetch("/api/launch/tick", { method: "POST" }).catch(() => {});
   }, []);
-  useEffect(() => { if (c.done && !reloaded.current) { reloaded.current = true; setTimeout(() => location.reload(), 2500); } }, [c.done]);
+  useEffect(() => { if (c.done && !reloaded.current) { reloaded.current = true; fetch("/api/launch/tick", { method: "POST" }).catch(() => {}); setTimeout(() => location.reload(), 2500); } }, [c.done]);
   const date = at ? new Date(at) : null;
 
   return (

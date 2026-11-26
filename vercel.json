@@ -26,6 +26,22 @@
     {
       "path": "/api/cron/marketing?slot=evening",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/launch",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/launch",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/launch",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/launch",
+      "schedule": "0 23 * * *"
     }
   ]
 }

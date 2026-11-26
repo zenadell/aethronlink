@@ -42,6 +42,7 @@ export default async function AdminLaunch() {
 
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-[16px] font-semibold">Waiting list ({list.length})</h2><EmailLaunch left={rows.filter((r) => !r.launchMailAt && r.source !== "tester").length} /></div>
+        <p className="mt-1 text-[12.5px] text-muted">Emails go out by themselves: a welcome when someone joins, &ldquo;hours to go&rdquo; when launch is under 12 hours away, and &ldquo;the doors are open&rdquo; the moment it opens. Free Resend sends up to 100 emails a day, so a big list goes out over a few days unless you upgrade.</p>
         {list.length === 0 ? <p className="mt-2 text-[13.5px] text-muted">Nobody yet. Share knotfy.com once Coming soon is on.</p> : (
           <ul className="mt-3 divide-y divide-black/[.05]">
             {list.map((w, i) => (
