@@ -39,21 +39,9 @@ export async function setTester(email: string, on: boolean) {
 
 async function inviteTester(email: string) {
   const { sendEmail } = await import("@/lib/email");
-  const { renderEmail } = await import("@/lib/mail/template");
-  const app = process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com";
-  await sendEmail({
-    to: email,
-    subject: "You're invited to try Knotfy before anyone else",
-    html: renderEmail({
-      preheader: "Private early access, just for you.",
-      heading: "You're in early",
-      blocks: [
-        { type: "p", html: "You've been given private early access to Knotfy before it opens to everyone." },
-        { type: "note", html: `This invite only works for <b>${email}</b>. Create your account (or continue with Google) using exactly this email. Please keep it to yourself until launch.` },
-      ],
-      cta: { label: "Create my account", url: `${app}/signup` },
-    }),
-  });
+  const { testerInviteEmail } = await import("@/lib/mail/waitlist");
+  const m = testerInviteEmail(email);
+  await sendEmail({ to: email, subject: m.subject, html: m.html });
 }
 
 export async function removeWaitlist(id: string) {
@@ -67,25 +55,12 @@ export async function removeWaitlist(id: string) {
 export async function emailLaunch() {
   const admin = await requireAdmin();
   const { sendEmail } = await import("@/lib/email");
-  const { renderEmail } = await import("@/lib/mail/template");
-  const app = process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com";
+  const { waitlistLiveEmail } = await import("@/lib/mail/waitlist");
   const batch = await db.waitlist.findMany({ where: { launchMailAt: null }, orderBy: [{ refs: "desc" }, { createdAt: "asc" }], take: 40 });
   let sent = 0;
   for (const w of batch) {
-    const r = await sendEmail({
-      to: w.email,
-      subject: "Knotfy is open. Your spot is ready",
-      html: renderEmail({
-        preheader: "You were on the waiting list. Come on in.",
-        heading: "We're live",
-        blocks: [
-          { type: "p", html: "Thank you for waiting. Knotfy is open: one link for your whole business, your profile, products, every social and WhatsApp orders, in one page buyers trust." },
-          ...(w.handle ? [{ type: "big" as const, label: "Your reserved name", value: `knotfy.com/${w.handle}` }] : []),
-          { type: "note", html: `Sign up with <b>${w.email}</b> to claim ${w.handle ? "your name" : "your spot"}.` },
-        ],
-        cta: { label: "Open my account", url: `${app}/signup${w.handle ? `?claim=${w.handle}` : ""}` },
-      }),
-    }).catch(() => ({ ok: false }));
+    const m = waitlistLiveEmail({ email: w.email, handle: w.handle });
+    const r = await sendEmail({ to: w.email, subject: m.subject, html: m.html }).catch(() => ({ ok: false }));
     if (r.ok) { sent++; await db.waitlist.update({ where: { id: w.id }, data: { launchMailAt: new Date() } }); }
   }
   const left = await db.waitlist.count({ where: { launchMailAt: null } });

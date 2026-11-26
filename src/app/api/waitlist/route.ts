@@ -42,28 +42,17 @@ export async function POST(req: NextRequest) {
   if (inviter) await db.waitlist.update({ where: { id: inviter.id }, data: { refs: { increment: 1 } } });
   const position = await positionOf(row);
   const total = await db.waitlist.count();
-  sendJoined(email, position, row.code, handle).catch(() => {});
+  const { after } = await import("next/server");
+  after(() => sendJoined(email, position, row.code, handle).catch(() => {}));
   return NextResponse.json({ ok: true, position, code: row.code, handle, total });
 }
 
 async function sendJoined(email: string, position: number, code: string, handle: string) {
   const { sendEmail } = await import("@/lib/email");
-  const { renderEmail } = await import("@/lib/mail/template");
-  const app = process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com";
-  const share = `${app}/?w=${code}`;
-  await sendEmail({
-    to: email,
-    subject: `You're #${position} on the Knotfy waiting list`,
-    html: renderEmail({
-      preheader: "We'll email you the moment Knotfy opens.",
-      heading: `You're #${position} on the list`,
-      blocks: [
-        { type: "p", html: "Thanks for joining. Knotfy gives your business one link for everything: your profile, products, every social and WhatsApp orders, in one page buyers trust." },
-        ...(handle ? [{ type: "big" as const, label: "Your name is reserved", value: `knotfy.com/${handle}` }] : []),
-        { type: "p", html: `Want to get in sooner? Every friend who joins with your link moves you up the list:<br><a href="${share}" style="color:#0a9f5c;font-weight:600">${share.replace(/^https?:\/\//, "")}</a>` },
-        { type: "note", html: "We'll email you the moment Knotfy opens. No spam, ever." },
-      ],
-      cta: { label: "Share my link", url: `https://wa.me/?text=${encodeURIComponent(`Something new for people who sell online is launching soon. Join the waiting list: ${share}`)}` },
-    }),
-  });
+  const { waitlistJoinedEmail } = await import("@/lib/mail/waitlist");
+  const { launchNow } = await import("@/lib/launch");
+  const m = waitlistJoinedEmail({ position, code, handle, launchAt: (await launchNow()).at });
+  const r = await sendEmail({ to: email, subject: m.subject, html: m.html });
+  const { log } = await import("@/lib/syslog");
+  log("email", r.ok ? "info" : "error", r.ok ? "waitlist welcome sent" : "waitlist welcome NOT sent", { to: email.replace(/^(.{2}).*(@.*)$/, "$1•••$2") });
 }

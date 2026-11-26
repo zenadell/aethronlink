@@ -24,6 +24,8 @@ export function LaunchSettings({ on, at, perk, defaultPerk }: { on: boolean; at:
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={busy} className="h-11 rounded-full bg-ink px-5 text-[14px] font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
         <a href="/launch" target="_blank" className="text-[13.5px] font-medium text-brand">Preview the launch page ↗</a>
+        <span className="text-[13px] text-muted">Emails:</span>
+        {([["joined", "Welcome"], ["name", "Name reserved"], ["tester", "Tester invite"], ["live", "We're live"]] as const).map(([k, l]) => <a key={k} href={`/api/admin/waitlist-email?kind=${k}`} target="_blank" className="text-[13px] font-medium text-brand">{l} ↗</a>)}
         {msg && <span className={`text-[13px] ${msg.ok ? "text-brand" : "text-warn"}`}>{msg.text}</span>}
       </div>
     </form>

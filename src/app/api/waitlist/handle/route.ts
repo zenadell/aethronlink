@@ -18,5 +18,13 @@ export async function POST(req: NextRequest) {
   if ((await db.link.findUnique({ where: { slug: handle }, select: { id: true } })) || (await reservedBy(handle)))
     return NextResponse.json({ ok: false, error: `knotfy.com/${handle} is taken. Try another.` }, { status: 409 });
   await db.waitlist.update({ where: { id: w.id }, data: { handle } });
+  const { after } = await import("next/server");
+  after(async () => {
+    const { sendEmail } = await import("@/lib/email");
+    const { waitlistNameEmail } = await import("@/lib/mail/waitlist");
+    const { launchNow, positionOf } = await import("@/lib/launch");
+    const m = waitlistNameEmail({ handle, code: w.code, position: await positionOf(w), launchAt: (await launchNow()).at });
+    await sendEmail({ to: w.email, subject: m.subject, html: m.html }).catch(() => {});
+  });
   return NextResponse.json({ ok: true, handle });
 }

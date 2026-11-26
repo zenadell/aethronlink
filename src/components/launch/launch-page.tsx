@@ -169,6 +169,9 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
     try {
       const w = new URLSearchParams(location.search).get("w"); if (w) localStorage.setItem("kn-w-ref", w);
       const j = localStorage.getItem("kn-waitlist"); if (j) setJoined(JSON.parse(j));
+      // Coming back from the email ("Reserve my name"): load their place, on any device.
+      const me = new URLSearchParams(location.search).get("me");
+      if (me) fetch(`/api/waitlist/me?code=${encodeURIComponent(me)}`).then((r) => r.json()).then((x) => { if (x.ok) { setJoined(x); try { localStorage.setItem("kn-waitlist", JSON.stringify(x)); } catch {} } }).catch(() => {});
     } catch {}
     fetch("/api/waitlist").then((r) => r.json()).then((x) => setTotal(x.total)).catch(() => {});
   }, []);
