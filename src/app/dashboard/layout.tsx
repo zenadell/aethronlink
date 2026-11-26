@@ -46,6 +46,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const { featureStates, FEATURES } = await import("@/lib/features");
   const fs = await featureStates();
   const isAdmin = user.role === "admin";
+  const onAt = await db.setting.findMany({ where: { key: { endsWith: ":onAt", startsWith: "feature:" } } }).catch(() => []);
+  const fresh = onAt.filter((r) => Date.now() - new Date(r.value).getTime() < 14 * 864e5).map((r) => r.key.split(":")[1]) as (keyof typeof FEATURES)[];
+  const newHrefs = fresh.filter((f) => FEATURES[f] && fs[f]).flatMap((f) => FEATURES[f].routes.map((r) => `${r}|${onAt.find((x) => x.key === `feature:${f}:onAt`)!.value}`));
   const hidden = isAdmin ? [] : (Object.keys(FEATURES) as (keyof typeof FEATURES)[]).filter((f) => !fs[f]).flatMap((f) => [...FEATURES[f].routes]);
   // Coming soon: only admins (and an admin viewing as a seller) and invited testers get in before launch.
   {
@@ -109,7 +112,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <LinkButton href="/dashboard/links/new" variant="secondary" className="!h-10 w-full !text-[13.5px]"><IconPlus /> New link</LinkButton>
         </div>
 
-        <nav className="mt-6"><SideNav hide={hidden} /></nav>
+        <nav className="mt-6"><SideNav hide={hidden} fresh={newHrefs} /></nav>
 
         <div className="mt-auto space-y-2 px-1">
           {shield && (
@@ -148,7 +151,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {links.length > 0 && fs.promos && <PromoPopup where="dashboard" />}
         {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
-      <TabBar hide={hidden} />
+      <TabBar hide={hidden} fresh={newHrefs} />
       {(isAdmin || fs.assistant) && <AssistantDock />}
       {!viewing && <NoticeSheet notice={notice} />}
     </div>
