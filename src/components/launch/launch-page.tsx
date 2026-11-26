@@ -116,6 +116,32 @@ function Joined({ j, onUpdate }: { j: Joined; onUpdate: (j: Joined) => void }) {
   );
 }
 
+/* ── The menu: floats at the top and stays there while you scroll, turning into a compact pill ── */
+function StickyNav({ countdown, place, onJoin }: { countdown: string | null; place: number | null; onJoin: () => void }) {
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const on = () => setSmall(window.scrollY > 40);
+    on(); window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const ease = "duration-500 ease-[cubic-bezier(.16,1,.3,1)]";
+  return (
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 sm:pt-5">
+      <div className={`mx-auto flex items-center justify-between rounded-full transition-all ${ease} ${small ? "h-[52px] max-w-[620px] bg-[#0d1511]/75 pl-3 pr-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_18px_50px_-18px_rgba(0,0,0,.85)] backdrop-blur-xl" : "h-[56px] max-w-[1180px] bg-transparent pl-2 pr-1.5"}`}>
+        <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex items-center gap-2.5">
+          <KnotfyMark size={28} />
+          <span className="text-[17px] font-semibold tracking-[-0.04em]">knotfy</span>
+        </a>
+        <nav className="hidden items-center gap-1 text-[13.5px] sm:flex">
+          <a href="#inside" className="rounded-full px-3.5 py-2 text-white/65 transition hover:bg-white/[.06] hover:text-white">What&apos;s inside</a>
+          {countdown && <span className="rounded-full px-3 py-2 font-mono text-[11.5px] uppercase tracking-[.16em] text-white/45">{countdown}</span>}
+        </nav>
+        <button type="button" onClick={onJoin} className="h-10 rounded-full bg-white px-4 text-[13.5px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">{place ? `You're #${place}` : "Join waitlist"}</button>
+      </div>
+    </header>
+  );
+}
+
 /* ── The join card: opens over the page from the bottom section, no scrolling away ── */
 function JoinModal({ open, onClose, serifClass, joined, onJoined, onUpdate }: { open: boolean; onClose: () => void; serifClass: string; joined: Joined | null; onJoined: (j: Joined) => void; onUpdate: (j: Joined) => void }) {
   useEffect(() => {
@@ -180,8 +206,9 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
   const date = at ? new Date(at) : null;
 
   return (
-    <div className="min-h-dvh scroll-smooth bg-[#050806] p-2.5 text-white sm:p-3">
+    <div id="top" className="min-h-dvh scroll-smooth bg-[#050806] p-2.5 text-white sm:p-3">
       <style>{CSS}</style>
+      <StickyNav countdown={date && c.ready && !c.done ? `${Number(c.d)}d ${c.h}h ${c.m}m` : null} place={joined?.position ?? null} onJoin={() => setModal(true)} />
       <div className="relative flex min-h-[calc(100dvh-20px)] flex-col overflow-hidden rounded-[22px] bg-[#070b09] shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)] sm:min-h-[calc(100dvh-24px)] sm:rounded-[28px]">
         <div className="kl-fade absolute inset-0"><Threads /></div>
         {/* legibility: soft darkness behind the words, deeper at the edges */}
@@ -189,12 +216,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#070b09_0%,transparent_18%,transparent_78%,#070b09_100%)]" />
         <div aria-hidden className="kl-grain pointer-events-none absolute inset-0 opacity-[.06] mix-blend-overlay" />
 
-        <header className="relative z-10 flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7">
-          <div className="flex items-center gap-2.5">
-            <KnotfyMark size={28} />
-            <span className="text-[17px] font-semibold tracking-[-0.04em]">knotfy</span>
-          </div>
-        </header>
+        <div aria-hidden className="h-[76px] sm:h-[88px]" />
 
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-16 text-center">
           <div className="kl-in inline-flex items-center gap-2 rounded-full bg-white/[.06] py-1.5 pl-2 pr-3.5 text-[12.5px] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] backdrop-blur-md">
