@@ -157,7 +157,7 @@ function Stage({ s, i }: { s: (typeof STAGES)[number]; i: number }) {
 }
 
 /** Below the launch screen: what Knotfy does today, one stage at a time, then a last call to join. */
-export function LaunchFeatures({ serifClass, onJoinClick }: { serifClass: string; onJoinClick: () => void }) {
+export function LaunchFeatures({ serifClass, onJoinClick, countdown, place, total }: { serifClass: string; onJoinClick: () => void; countdown: string | null; place: number | null; total: number | null }) {
   const head = useInView<HTMLDivElement>();
   const end = useInView<HTMLDivElement>();
   return (
@@ -171,12 +171,41 @@ export function LaunchFeatures({ serifClass, onJoinClick }: { serifClass: string
         <p className="mx-auto mt-5 max-w-[520px] text-[16.5px] leading-relaxed text-white/70">Here&apos;s what opens on launch day, for anyone who sells on WhatsApp, Instagram and TikTok.</p>
       </div>
       <div className="mt-16 sm:mt-20">{STAGES.map((s, i) => <Stage key={s.n} s={s} i={i} />)}</div>
-      <div ref={end.ref} className="relative overflow-hidden rounded-[32px] border border-white/[.09] bg-[#0b120e] py-24 text-center transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)] sm:py-32" style={{ opacity: end.on ? 1 : 0, transform: end.on ? "none" : "translateY(24px)" }}>
+      <div ref={end.ref} className="relative overflow-hidden rounded-[32px] border border-white/[.1] bg-[#0b120e] px-6 py-16 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_60px_120px_-60px_rgba(0,196,106,.45)] transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)] sm:px-12 sm:py-24" style={{ opacity: end.on ? 1 : 0, transform: end.on ? "none" : "translateY(24px)" }}>
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-70"><Threads /></div>
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_50%_at_50%_50%,rgba(11,18,14,.92),transparent_100%)]" />
-        <h2 className="relative text-[44px] font-medium leading-[1] tracking-[-0.045em] sm:text-[72px]">Be <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>first</span> in.</h2>
-        <p className="relative mx-auto mt-5 max-w-[420px] text-[16.5px] text-white/70">Join the waitlist and claim your name before anyone else.</p>
-        <button type="button" onClick={onJoinClick} className="relative mt-8 h-12 rounded-full bg-white px-7 text-[15px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">Join the waitlist</button>
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_50%_45%,rgba(11,18,14,.94),rgba(11,18,14,.6)_60%,transparent_100%)]" />
+        <div className="relative">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/[.06] py-1.5 pl-2 pr-3.5 text-[12.5px] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]">
+            <span className="grid h-5 place-items-center rounded-full bg-[#00c46a] px-2 text-[10.5px] font-semibold text-[#04120a]">Early</span>
+            {countdown ? `Doors open in ${countdown}` : "Early access"}
+          </p>
+          <h2 className="mt-6 text-[46px] font-medium leading-[1] tracking-[-0.045em] sm:text-[80px]">Be <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>first</span> in.</h2>
+          <p className="mx-auto mt-5 max-w-[460px] text-[16.5px] leading-relaxed text-white/70">Join the waitlist today and walk in before everyone else on launch day.</p>
+
+          <div className="mx-auto mt-10 grid max-w-[820px] gap-3 text-left sm:grid-cols-3">
+            {([
+              ["M4 7h16M4 12h10M4 17h6", "Claim your name", "Reserve knotfy.com/yourname before anyone else can take it."],
+              ["M5 12l4 4L19 6", "First through the door", "Invites go out in the order of the list, so earlier means sooner."],
+              ["M12 19V5M5 12l7-7 7 7", "Move up the list", "Every friend who joins with your link moves you closer to the front."],
+            ] as const).map(([d, t, b], i) => (
+              <div key={t} className="rounded-[22px] bg-white/[.04] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] backdrop-blur-md transition-all duration-700" style={{ opacity: end.on ? 1 : 0, transform: end.on ? "none" : "translateY(16px)", transitionDelay: `${300 + i * 120}ms` }}>
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-[#00c46a]/15 text-[#5cf0a6] shadow-[inset_0_0_0_1px_rgba(0,196,106,.3)]">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+                </span>
+                <p className="mt-4 text-[15.5px] font-medium tracking-[-0.01em] text-white">{t}</p>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/60">{b}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-col items-center gap-4">
+            <button type="button" onClick={onJoinClick} className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[15px] font-medium text-[#050806] shadow-[0_12px_40px_-12px_rgba(255,255,255,.45)] transition hover:bg-white/90 active:scale-[.98]">
+              {place ? `You're #${place} · invite friends` : "Join the waitlist"}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="transition group-hover:translate-x-0.5" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+            {total !== null && total >= 25 && <p className="text-[13px] text-white/50">{total.toLocaleString()} sellers are already waiting</p>}
+          </div>
+        </div>
       </div>
       </div>
     </section>

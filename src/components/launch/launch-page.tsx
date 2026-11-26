@@ -116,6 +116,45 @@ function Joined({ j, onUpdate }: { j: Joined; onUpdate: (j: Joined) => void }) {
   );
 }
 
+/* ── The join card: opens over the page from the bottom section, no scrolling away ── */
+function JoinModal({ open, onClose, serifClass, joined, onJoined, onUpdate }: { open: boolean; onClose: () => void; serifClass: string; joined: Joined | null; onJoined: (j: Joined) => void; onUpdate: (j: Joined) => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    const t = setTimeout(() => document.querySelector<HTMLInputElement>('[data-join-modal] input')?.focus({ preventScroll: true }), 350);
+    return () => { window.removeEventListener("keydown", esc); clearTimeout(t); };
+  }, [open, onClose]);
+  return (
+    <div data-join-modal className={`fixed inset-0 z-[100] flex items-end justify-center p-3 sm:items-center sm:p-6 ${open ? "visible" : "invisible"}`} role="dialog" aria-modal="true" aria-label="Join the waitlist">
+      <button type="button" aria-label="Close" onClick={onClose} className={`absolute inset-0 bg-[#020403]/75 backdrop-blur-md transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
+      <div className={`relative w-full max-w-[460px] overflow-hidden rounded-[30px] bg-[#0b120e] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_60px_140px_-40px_rgba(0,0,0,.9),0_0_120px_-40px_rgba(0,196,106,.5)] transition-all duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-10 scale-[.97] opacity-0"}`}>
+        <div className="relative h-[150px] overflow-hidden">
+          {open && <Threads />}
+          <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,#0b120e)]" />
+          <div className="absolute inset-x-0 bottom-3 flex justify-center"><KnotfyMark size={44} /></div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-white/80 ring-1 ring-white/15 backdrop-blur-md transition hover:text-white">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <div className="px-6 pb-7 pt-3 text-center sm:px-8 sm:pb-8">
+          {joined ? (
+            <Joined j={joined} onUpdate={onUpdate} />
+          ) : (
+            <>
+              <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">Early access</p>
+              <h3 className="mt-3 text-[34px] font-medium leading-[1.05] tracking-[-0.04em] text-white">Join the <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>waitlist</span></h3>
+              <p className="mx-auto mt-3 max-w-[340px] text-[14.5px] leading-relaxed text-white/60">Get in before everyone else, claim your name and hear the moment Knotfy opens.</p>
+              <div className="mt-6"><JoinForm onJoined={onJoined} /></div>
+              <p className="mt-4 text-[12px] text-white/35">No spam. Just one email when the doors open.</p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * "Coming soon": one framed screen. Light threads move behind a short, confident message; one
  * email field; a quiet countdown. After joining: your place, claim your name, invite to move up.
@@ -124,6 +163,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
   const c = useCountdown(at);
   const [joined, setJoined] = useState<Joined | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  const [modal, setModal] = useState(false);
   const reloaded = useRef(false);
   useEffect(() => {
     try {
@@ -201,15 +241,23 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
 
         <footer className="relative z-10 flex flex-col items-center gap-3 px-5 pb-5 sm:flex-row sm:justify-between sm:px-8 sm:pb-7">
           <a href="#inside" className="order-2 flex items-center gap-1.5 text-[12px] text-white/45 transition hover:text-white sm:order-1">See what&apos;s coming <span className="kl-bob inline-block">↓</span></a>
-          {date && <span className="order-1 font-mono text-[11px] uppercase tracking-[.2em] text-white/50 sm:order-2">{c.done ? "Opening now" : `Opens ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT`}</span>}
+          {date && <span className="order-1 font-mono text-[11px] uppercase tracking-[.2em] text-white/50 sm:order-2">{c.done ? "Opening now" : `Opens ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" })} · ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT`}</span>}
           <span className="order-3 hidden text-[12px] text-white/35 sm:inline">For sellers everywhere</span>
         </footer>
       </div>
-      <LaunchFeatures serifClass={serif.className} onJoinClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(() => (document.querySelector<HTMLInputElement>('input[type="email"], input[aria-label="Your name"]'))?.focus({ preventScroll: true }), 700); }} />
-      <footer className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-3 border-t border-white/[.07] px-5 py-8 text-[12px] text-white/35 sm:flex-row sm:px-8">
-        <span className="flex items-center gap-2"><KnotfyMark size={20} /><span className="text-[14px] font-semibold tracking-[-0.04em] text-white/80">knotfy</span></span>
-        <span>© {new Date().getFullYear()} Knotfy · For everyone who sells online</span>
+      <LaunchFeatures serifClass={serif.className} onJoinClick={() => setModal(true)} countdown={date && c.ready && !c.done ? `${Number(c.d)}d ${Number(c.h)}h ${Number(c.m)}m` : null} place={joined?.position ?? null} total={total} />
+
+      {/* The giant wordmark that closes the page */}
+      <footer className="relative mx-auto mt-10 max-w-[1240px] overflow-hidden px-5 sm:px-8">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-white/[.08] py-7 text-[12.5px] text-white/45 sm:flex-row">
+          <span className="flex items-center gap-2"><KnotfyMark size={20} /><span className="text-[14px] font-semibold tracking-[-0.04em] text-white/85">knotfy</span></span>
+          <span>One link for your whole business</span>
+          <span>© {new Date().getFullYear()} Knotfy</span>
+        </div>
+        <div aria-hidden className="kl-wordmark pointer-events-none select-none text-center font-semibold leading-[.78] tracking-[-0.075em]">knotfy</div>
       </footer>
+
+      <JoinModal open={modal} onClose={() => setModal(false)} serifClass={serif.className} joined={joined} onJoined={(j) => { setJoined(j); setTotal(j.total); }} onUpdate={setJoined} />
     </div>
   );
 }
@@ -223,6 +271,7 @@ const CSS = `
 @keyframes kl-fade{to{opacity:1}}
 .kl-bob{animation:kl-bob 1.8s ease-in-out infinite}
 @keyframes kl-bob{50%{transform:translateY(3px)}}
+.kl-wordmark{font-size:clamp(110px,27vw,400px);background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(0,196,106,.10) 55%,rgba(0,196,106,0) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:-.12em}
 .kl-tick{animation:kl-tick .5s cubic-bezier(.16,1,.3,1)}
 @keyframes kl-tick{from{opacity:.2;transform:translateY(-3px)}}
 .kl-grain{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
