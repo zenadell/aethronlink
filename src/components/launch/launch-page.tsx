@@ -1,9 +1,24 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { Instrument_Serif } from "next/font/google";
+import { LaunchFeatures } from "./launch-features";
 
 const serif = Instrument_Serif({ weight: "400", style: "italic", subsets: ["latin"], display: "swap" });
+
+/** Knotfy's mark: the two linked squares inside the green circle. */
+export function KnotfyMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 200 200" aria-label="Knotfy">
+      <circle cx="100" cy="100" r="100" fill="#00c46a" />
+      <g transform="translate(43 43) scale(0.57)" fill="none">
+        <rect x="28" y="28" width="98" height="98" rx="22" stroke="#06140c" strokeWidth="26" />
+        <rect x="74" y="74" width="98" height="98" rx="22" stroke="#06140c" strokeWidth="26" />
+        <path d="M104 74H148" stroke="#00c46a" strokeWidth="40" /><path d="M100 74H152" stroke="#06140c" strokeWidth="26" />
+        <path d="M52 126H96" stroke="#00c46a" strokeWidth="40" /><path d="M48 126H100" stroke="#06140c" strokeWidth="26" />
+      </g>
+    </svg>
+  );
+}
 
 /* ── Light threads: fine green strands that sway like silk and lean toward the cursor ── */
 function Threads() {
@@ -168,7 +183,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
   const date = at ? new Date(at) : null;
 
   return (
-    <div className="min-h-dvh bg-[#050806] p-2.5 text-white sm:p-3">
+    <div className="min-h-dvh scroll-smooth bg-[#050806] p-2.5 text-white sm:p-3">
       <style>{CSS}</style>
       <div className="relative flex min-h-[calc(100dvh-20px)] flex-col overflow-hidden rounded-[22px] bg-[#070b09] shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)] sm:min-h-[calc(100dvh-24px)] sm:rounded-[28px]">
         <div className="kl-fade absolute inset-0"><Threads /></div>
@@ -178,17 +193,16 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
         <div aria-hidden className="kl-grain pointer-events-none absolute inset-0 opacity-[.06] mix-blend-overlay" />
 
         <header className="relative z-10 flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7">
-          <div className="flex items-center gap-2">
-            <svg width="22" height="22" viewBox="0 0 200 200" aria-hidden><g fill="none" stroke="#fff" strokeWidth="24"><rect x="28" y="28" width="98" height="98" rx="24" /><rect x="74" y="74" width="98" height="98" rx="24" /></g></svg>
+          <div className="flex items-center gap-2.5">
+            <KnotfyMark size={28} />
             <span className="text-[17px] font-semibold tracking-[-0.04em]">knotfy</span>
           </div>
-          <Link href="/login" className="text-[13px] text-white/55 transition hover:text-white">Sign in</Link>
         </header>
 
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-16 text-center">
-          <div className="kl-in inline-flex items-center gap-2 rounded-full bg-white/[.06] py-1.5 pl-2 pr-3.5 text-[12.5px] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] backdrop-blur-md">
-            <span className="grid h-5 place-items-center rounded-full bg-[#00c46a] px-2 text-[10.5px] font-semibold text-[#04120a]">Soon</span>
-            {c.done ? "We're opening now" : "Early access is open"}
+          <div className="kl-in inline-flex items-center gap-2.5 rounded-full bg-white/[.05] py-1.5 pl-3 pr-4 font-mono text-[11px] uppercase tracking-[.22em] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,.09)] backdrop-blur-md">
+            <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00c46a] opacity-70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#00c46a]" /></span>
+            {c.done ? "We're opening now" : "Something new is coming"}
           </div>
 
           <h1 className="mt-7 max-w-[820px] text-[44px] font-medium leading-[1.02] tracking-[-0.045em] sm:text-[68px] lg:text-[80px]">
@@ -219,7 +233,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
         </main>
 
         <footer className="relative z-10 flex flex-col items-center gap-3 px-5 pb-5 sm:flex-row sm:justify-between sm:px-8 sm:pb-7">
-          <span className="order-2 text-[12px] text-white/35 sm:order-1">© {new Date().getFullYear()} Knotfy</span>
+          <a href="#inside" className="order-2 flex items-center gap-1.5 text-[12px] text-white/45 transition hover:text-white sm:order-1">See what&apos;s coming <span className="kl-bob inline-block">↓</span></a>
           {date && (
             <div className="order-1 font-mono text-[11.5px] uppercase tracking-[.2em] text-white/55 sm:order-2" aria-label="Time until launch">
               {c.done ? "Opening now" : <>Opens in <span className="text-white">{c.ready ? c.d : "--"}</span>d <span className="text-white">{c.ready ? c.h : "--"}</span>h <span className="text-white">{c.ready ? c.m : "--"}</span>m <span className="kl-tick inline-block text-white" key={c.s}>{c.ready ? c.s : "--"}</span>s</>}
@@ -228,6 +242,11 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
           <span className="order-3 hidden text-[12px] text-white/35 sm:inline">{date ? date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "For sellers everywhere"}</span>
         </footer>
       </div>
+      <LaunchFeatures serifClass={serif.className} onJoinClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(() => (document.querySelector<HTMLInputElement>('input[type="email"], input[aria-label="Your name"]'))?.focus({ preventScroll: true }), 700); }} />
+      <footer className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-3 border-t border-white/[.07] px-5 py-8 text-[12px] text-white/35 sm:flex-row sm:px-8">
+        <span className="flex items-center gap-2"><KnotfyMark size={20} /><span className="text-[14px] font-semibold tracking-[-0.04em] text-white/80">knotfy</span></span>
+        <span>© {new Date().getFullYear()} Knotfy · For everyone who sells online</span>
+      </footer>
     </div>
   );
 }
@@ -239,6 +258,8 @@ const CSS = `
 @keyframes kl-in{to{opacity:1;transform:none;filter:none}}
 .kl-fade{opacity:0;animation:kl-fade 2.4s ease .1s forwards}
 @keyframes kl-fade{to{opacity:1}}
+.kl-bob{animation:kl-bob 1.8s ease-in-out infinite}
+@keyframes kl-bob{50%{transform:translateY(3px)}}
 .kl-tick{animation:kl-tick .5s cubic-bezier(.16,1,.3,1)}
 @keyframes kl-tick{from{opacity:.2;transform:translateY(-3px)}}
 .kl-grain{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
