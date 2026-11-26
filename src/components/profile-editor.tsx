@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { deletePhoto, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
@@ -134,7 +135,7 @@ export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[
 }
 
 /* ── 3. Socials: rows like the public page; add by tapping a platform ── */
-export function SocialsEditor({ linkId, initial }: { linkId: string; initial: Social[] }) {
+export function SocialsEditor({ linkId, initial, limit, planName }: { linkId: string; initial: Social[]; limit: number; planName: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateSocials, undefined);
   const [list, setList] = useState<Social[]>(initial);
   const [focus, setFocus] = useState<number | null>(null);
@@ -157,8 +158,8 @@ export function SocialsEditor({ linkId, initial }: { linkId: string; initial: So
             {list.map((x, i) => (
               <li key={`${x.p}-${i}`} className="flex items-center gap-3 py-2.5 pl-4 pr-2">
                 <SocialIcon p={x.p} size={34} />
-                <label className="min-w-0 flex-1">
-                  <span className="block text-[11.5px] font-medium text-muted">{PLATFORMS[x.p].name}</span>
+                <label className={`min-w-0 flex-1 ${i >= limit ? "opacity-55" : ""}`}>
+                  <span className="block text-[11.5px] font-medium text-muted">{PLATFORMS[x.p].name}{i >= limit && <span className="ml-1.5 rounded-full bg-warn-soft px-1.5 py-px text-[10.5px] text-warn">Hidden on your plan</span>}</span>
                   <input ref={(el) => { inputs.current[i] = el; }} value={x.h} onChange={(e) => setList((l) => l.map((y, j) => (j === i ? { ...y, h: e.target.value } : y)))}
                     placeholder={PLATFORMS[x.p].placeholder} className="block w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
                 </label>
@@ -169,7 +170,13 @@ export function SocialsEditor({ linkId, initial }: { linkId: string; initial: So
             ))}
           </ul>
         )}
-        {list.length < MAX_SOCIALS && available.length > 0 && (
+        {list.length >= limit && limit < MAX_SOCIALS && (
+          <div className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 ${list.length ? "border-t border-black/[.05]" : ""}`}>
+            <p className="text-[12.5px] text-muted">{planName} shows {limit} social link{limit === 1 ? "" : "s"}. {limit < 5 ? "Pro shows up to 5, Business shows them all." : "Business shows them all."}</p>
+            <Link href="/dashboard/billing" className="h-8 rounded-full bg-ink px-3.5 text-[12.5px] font-medium leading-8 text-white">See plans</Link>
+          </div>
+        )}
+        {list.length < Math.min(limit, MAX_SOCIALS) && available.length > 0 && (
           <div className={`px-4 py-3.5 ${list.length ? "border-t border-black/[.05]" : ""}`}>
             <p className="text-[12.5px] text-muted">{list.length ? "Add another" : "Add where buyers can find you"}</p>
             <div className="mt-2.5 grid grid-cols-4 gap-1 min-[400px]:grid-cols-5 sm:flex sm:flex-wrap sm:gap-2">

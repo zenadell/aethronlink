@@ -316,6 +316,12 @@ export async function updateSocials(_: FormState, fd: FormData): Promise<FormSta
     const h = cleanHandle(x.p, String(x.h ?? ""));
     if (h && !list.some((y) => y.p === x.p && y.h === h)) list.push({ p: x.p, h });
   }
+  // Per plan: Starter 2, Pro 5, Business all. Links saved before a downgrade are kept (only the allowed ones show).
+  const { limitsFor } = await import("@/lib/plans");
+  const { readSocials } = await import("@/lib/socials");
+  const allowed = limitsFor(user).socials;
+  const had = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok }).length;
+  if (list.length > allowed && list.length > had) return { error: `Your plan shows up to ${allowed} social links. Upgrade to show more.` };
   const ig = list.find((x) => x.p === "instagram")?.h ?? "", tt = list.find((x) => x.p === "tiktok")?.h ?? "";
   await db.link.update({ where: { id: link.id }, data: { socials: JSON.stringify(list.slice(0, MAX_SOCIALS)), instagram: ig, tiktok: tt } });
   revalidatePath("/dashboard/profile");

@@ -9,6 +9,7 @@ import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
 import { Avatar } from "@/components/avatar";
+import { limitsFor } from "@/lib/plans";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
@@ -61,7 +62,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   // v2 Shop button: live for everyone once switched on in admin; before that only an admin sees it (to test).
   const showShop = !!t.link.shopUrl && ((await featureOn("shop")) || (await viewerIsAdmin()));
   const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
-  const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok });
+  const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok }).slice(0, limitsFor(link.user).socials); // Starter 2, Pro 5, Business all
   const policies = [
     ["Delivery time", link.deliveryTime],
     ["Delivers to", link.deliveryAreas],

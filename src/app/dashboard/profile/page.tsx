@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
 import { PageDesigner } from "@/components/page-designer";
 import { pageTier, parseDesign } from "@/lib/page-design";
+import { access, limitsFor, tierName } from "@/lib/plans";
 import { LandingSwitch } from "@/components/landing-switch";
 import { ShopField } from "@/components/shop-field";
 import { SharePreview } from "@/components/share-preview";
@@ -58,7 +59,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
         <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
         <PhotoStrip linkId={link.id} photos={photos} />
-        <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} />
+        <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} />
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />

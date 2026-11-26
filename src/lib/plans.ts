@@ -17,9 +17,9 @@ export function price(tier: Tier, interval: Interval) {
 export const monthlyValue = (tier: Tier, interval: Interval) => (interval === "monthly" ? MONTHLY[tier] : Math.round((MONTHLY[tier] * 10) / 12));
 
 export const TIER_INFO: Record<Tier, { name: string; tagline: string; highlights: string[] }> = {
-  starter: { name: "Starter", tagline: "One business, done properly.", highlights: ["1 link, up to 5 channels", "Picture previews on WhatsApp", "Ban switch + backup number", "Trust page", "Customer book", "30 AI actions a month", "10 poster credits a month (Signature designs)"] },
-  pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "20 poster credits a month + AI redesign", "Page design: 11 themes, fonts, announcement bar", "Listed in Knotfy Explore + Google", "Monday money report", "Profile page with photos and socials", "CSV export"] },
-  business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "1,500 AI actions a month", "40 poster credits a month + AI redesign", "Remove Knotfy branding from your page", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
+  starter: { name: "Starter", tagline: "One business, done properly.", highlights: ["1 link, up to 5 channels", "2 social links on your profile", "Picture previews on WhatsApp", "Ban switch + backup number", "Trust page", "Customer book", "30 AI actions a month", "10 poster credits a month (Signature designs)"] },
+  pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "20 poster credits a month + AI redesign", "Page design: 11 themes, fonts, announcement bar", "Listed in Knotfy Explore + Google", "Monday money report", "Profile page with photos and up to 5 socials", "CSV export"] },
+  business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "Every social on your profile", "1,500 AI actions a month", "40 poster credits a month + AI redesign", "Remove Knotfy branding from your page", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
 };
 
 /** Plan highlights, with poster credits marked "coming soon" while the poster maker is switched off in admin. */
@@ -33,12 +33,12 @@ export const TRIAL_POSTERS = 3;
 export const GRACE_DAYS = 3;
 export const RESERVE_DAYS = 90;
 
-export type Limits = { links: number; channels: number; ai: number; posters: number; explore: boolean; featured: boolean; allInsights: boolean; weeklyEmail: boolean; csv: boolean; trustBranding: boolean; boostFee: number };
+export type Limits = { links: number; channels: number; socials: number; ai: number; posters: number; explore: boolean; featured: boolean; allInsights: boolean; weeklyEmail: boolean; csv: boolean; trustBranding: boolean; boostFee: number };
 export const LIMITS: Record<Tier | "none", Limits> = {
-  none: { links: 1, channels: 2, ai: 0, posters: 0, explore: false, featured: false, allInsights: false, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
-  starter: { links: 1, channels: 5, ai: 30, posters: 10, explore: false, featured: false, allInsights: true, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
-  pro: { links: 5, channels: 1000, ai: 600, posters: 20, explore: true, featured: false, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.15 },
-  business: { links: 25, channels: 1000, ai: 1500, posters: 40, explore: true, featured: true, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.1 },
+  none: { links: 1, channels: 2, socials: 2, ai: 0, posters: 0, explore: false, featured: false, allInsights: false, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
+  starter: { links: 1, channels: 5, socials: 2, ai: 30, posters: 10, explore: false, featured: false, allInsights: true, weeklyEmail: false, csv: false, trustBranding: true, boostFee: 0.15 },
+  pro: { links: 5, channels: 1000, socials: 5, ai: 600, posters: 20, explore: true, featured: false, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.15 },
+  business: { links: 25, channels: 1000, socials: 10, ai: 1500, posters: 40, explore: true, featured: true, allInsights: true, weeklyEmail: true, csv: true, trustBranding: false, boostFee: 0.1 },
 };
 
 const DAY = 864e5;
