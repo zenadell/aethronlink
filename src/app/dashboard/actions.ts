@@ -57,6 +57,11 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     if (backup === primary) return { error: "Backup number must be different from your main number", fields: raw };
   }
   if (await db.link.findUnique({ where: { slug } })) return { error: `${BRAND_HOST}/${slug} is already taken`, fields: raw };
+  { // a name reserved on the waiting list belongs to that person
+    const { reservedBy } = await import("@/lib/launch");
+    const r = await reservedBy(slug);
+    if (r && r.email !== user.email.toLowerCase()) return { error: `${BRAND_HOST}/${slug} is already taken`, fields: raw };
+  }
   // One WhatsApp number = one Knotfy account (a second account can't reuse it for another trial or plan).
   if ((await phoneOwner(primary, user.id))?.owner === "other") return { error: PHONE_TAKEN, fields: raw };
   if (backup && (await phoneOwner(backup, user.id))?.owner === "other") return { error: "Your backup number is already on another Knotfy account. Use a different backup number.", fields: raw };

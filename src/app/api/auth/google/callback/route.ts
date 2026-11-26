@@ -40,6 +40,8 @@ export async function GET(req: NextRequest) {
       if (!g.emailVerified) return fail(req, "google_unverified");
       user = await db.user.update({ where: { id: byEmail.id }, data: { googleId: g.sub, avatarUrl: byEmail.avatarUrl ?? g.picture, emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date() } });
     } else {
+      const { launchNow, canEnterEarly } = await import("@/lib/launch");
+      if ((await launchNow()).soon && !(await canEnterEarly({ email: g.email }))) return fail(req, "not_open");
       user = await db.user.create({ data: { name: g.name, email: g.email, googleId: g.sub, avatarUrl: g.picture, emailVerifiedAt: g.emailVerified ? new Date() : null, ...(await signupAttribution()), ...(await referrerFromCookie(g.email)) } });
       isNew = true;
     }

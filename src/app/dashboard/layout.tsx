@@ -43,6 +43,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.userNotice.findFirst({ where: { userId: uid, readAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
     featureOn("referrals"),
   ]);
+  // Coming soon: only admins (and an admin viewing as a seller) and invited testers get in before launch.
+  {
+    const { launchNow, canEnterEarly } = await import("@/lib/launch");
+    const l = await launchNow();
+    if (l.soon && !viewing && !(await canEnterEarly(user))) {
+      return (
+        <div className="grid min-h-dvh place-items-center bg-[#030906] px-6 text-center text-white">
+          <div className="max-w-sm">
+            <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[#00c46a]">You&apos;re early</p>
+            <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.03em]">Knotfy opens {l.at ? `on ${new Date(l.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "soon"}.</h1>
+            <p className="mt-3 text-[14.5px] text-white/60">Your account is ready and waiting. We&apos;ll email you the moment the doors open.</p>
+            <form action={logout} className="mt-6"><button className="h-11 rounded-full bg-white/10 px-5 text-[14px] font-medium">Sign out</button></form>
+          </div>
+        </div>
+      );
+    }
+  }
   const opts: ChannelOpt[] = links.flatMap((l) => [
     { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
     ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),

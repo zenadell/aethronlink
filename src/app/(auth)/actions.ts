@@ -23,6 +23,9 @@ export async function signup(_: AuthState, fd: FormData): Promise<AuthState> {
   const parsed = SignupSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message, email: raw.email, name: raw.name };
   const { name, email, password } = parsed.data;
+  // Coming soon: only invited testers can create an account before launch.
+  const { launchNow, canEnterEarly } = await import("@/lib/launch");
+  if ((await launchNow()).soon && !(await canEnterEarly({ email }))) return { error: "Knotfy isn't open yet. Join the waiting list on knotfy.com and we'll email you the moment it opens.", email, name };
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { error: existing.googleId && !existing.passwordHash ? "This email signs in with Google. Use “Continue with Google”." : "An account with that email exists. Sign in instead.", email, name };
   const user = await db.user.create({ data: { name, email, passwordHash: await bcrypt.hash(password, 11), ...(await signupAttribution()), ...(await referrerFromCookie(email)) } });

@@ -744,3 +744,22 @@ model Promo {
 
   @@index([active])
 }
+
+/** The "coming soon" waiting list. A person can reserve their knotfy.com/<handle> and move up by inviting friends. */
+model Waitlist {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  handle       String    @default("") // reserved name, e.g. "amakabags"
+  code         String    @unique      // their "move up the list" code: knotfy.com/?w=<code>
+  referredBy   String    @default("") // code of who invited them
+  refs         Int       @default(0)  // how many joined through them
+  source       String    @default("")
+  country      String?
+  tester       Boolean   @default(false) // may sign up and use Knotfy before launch
+  testerAt     DateTime?
+  launchMailAt DateTime? // "we're live" email sent
+  createdAt    DateTime  @default(now())
+
+  @@index([handle])
+  @@index([refs, createdAt])
+}

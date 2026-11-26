@@ -9,6 +9,7 @@ const ERRORS: Record<string, string> = {
   google_expired: "That took too long. Please try Google sign-in again.",
   google_state: "Something didn't match. Please try Google sign-in again.",
   google_failed: "Google sign-in didn't work this time. Please try again.",
+  not_open: "Knotfy isn't open yet. Join the waiting list on knotfy.com and we'll email you the moment it opens.",
   google_unverified: "Google hasn't verified that email, so we can't link it to your account. Sign in with your password.",
   google_off: "Google sign-in isn't available right now. Use your email and password.",
   suspended: "This account is suspended. Reply to any Knotfy email to talk to us.",
