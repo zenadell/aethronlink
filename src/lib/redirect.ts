@@ -97,6 +97,14 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
       ...(channelKey ? { channels: { where: { key: channelKey.toLowerCase() } } } : {}),
     },
   });
+  if (!link) {
+    // A name reserved on the waiting list: say so, instead of "not found".
+    const { reservedBy } = await import("./launch");
+    if (await reservedBy(slug.toLowerCase())) return new NextResponse(
+      shell(`knotfy.com/${slug} · Reserved`, `<div class="c"><div class="av">✓</div><h1>This name is reserved</h1><p><b>knotfy.com/${esc(slug.toLowerCase())}</b> has been claimed on the Knotfy waiting list. It goes live on launch day.</p><a class="b" href="/">Reserve your own name</a><div class="f">Knotfy</div></div>`),
+      { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } },
+    );
+  }
   if (!link || link.status !== "active") return notFound(slug);
   if (!access(link.user).linksLive) return paused(link.title);
 
