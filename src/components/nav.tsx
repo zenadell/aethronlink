@@ -37,12 +37,12 @@ export function SideNav({ hide = [] }: { hide?: string[] }) {
   );
 }
 
-export function TabBar() {
+export function TabBar({ hide = [] }: { hide?: string[] }) {
   const path = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[.07] bg-white/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
       <div className="mx-auto grid max-w-md grid-cols-5">
-        {items.filter((x) => x.tab).map(({ href, label, short, Icon, exact }) => {
+        {items.filter((x) => x.tab && !hide.includes(x.href)).map(({ href, label, short, Icon, exact }) => {
           const on = isActive(path, href, exact);
           return (
             <Link key={href} href={href} className={`relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10.5px] transition active:scale-[.96] ${on ? "font-semibold text-ink" : "text-muted"}`}>

@@ -17,6 +17,7 @@ function Delta({ d, light = false }: { d: number | null; light?: boolean }) {
 }
 
 export default async function ReportPage() {
+  await (await import("@/lib/features")).gate("report");
   const user = await requireUser();
   const r = await buildReport(user.id);
   const c = user.currency;

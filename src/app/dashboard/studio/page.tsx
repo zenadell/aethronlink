@@ -14,6 +14,7 @@ const DAYS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Satu
 const BLOCKS = ["midnight", "3am", "6am", "9am", "noon", "3pm", "6pm", "9pm"];
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ channel?: string; tab?: string; followup?: string; credits?: string; as?: string }> }) {
+  await (await import("@/lib/features")).gate("assistant");
   const user = await requireUser();
   const sp = await searchParams;
   const [links, o, q, credits, postersLive] = await Promise.all([

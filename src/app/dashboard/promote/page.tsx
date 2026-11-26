@@ -27,6 +27,7 @@ const LISTING: Record<string, [string, string]> = {
 };
 
 export default async function PromotePage({ searchParams }: { searchParams: Promise<{ boost?: string; poster?: string; spotlight?: string }> }) {
+  await (await import("@/lib/features")).gate("promote");
   const user = await requireUser();
   const sp = await searchParams;
   const pro = access(user).features;

@@ -18,6 +18,7 @@ function ago(d: Date) {
 }
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  await (await import("@/lib/features")).gate("customers");
   const user = await requireUser();
   const { view = "all" } = await searchParams;
   const all = await db.customer.findMany({ where: { userId: user.id }, orderBy: { lastSaleAt: "desc" }, include: { sales: { orderBy: { createdAt: "desc" }, take: 1, include: { channel: true } } } });

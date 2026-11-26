@@ -43,6 +43,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.userNotice.findFirst({ where: { userId: uid, readAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
     featureOn("referrals"),
   ]);
+  const { featureStates, FEATURES } = await import("@/lib/features");
+  const fs = await featureStates();
+  const isAdmin = user.role === "admin";
+  const hidden = isAdmin ? [] : (Object.keys(FEATURES) as (keyof typeof FEATURES)[]).filter((f) => !fs[f]).flatMap((f) => [...FEATURES[f].routes]);
   // Coming soon: only admins (and an admin viewing as a seller) and invited testers get in before launch.
   {
     const { launchNow, canEnterEarly } = await import("@/lib/launch");
@@ -105,7 +109,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <LinkButton href="/dashboard/links/new" variant="secondary" className="!h-10 w-full !text-[13.5px]"><IconPlus /> New link</LinkButton>
         </div>
 
-        <nav className="mt-6"><SideNav hide={refOn || user.role === "admin" ? [] : ["/dashboard/referrals"]} /></nav>
+        <nav className="mt-6"><SideNav hide={hidden} /></nav>
 
         <div className="mt-auto space-y-2 px-1">
           {shield && (
@@ -141,11 +145,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <HideOnBillingFlows><BillingBanner user={user} hasLink={links.length > 0} /></HideOnBillingFlows>
           <FirstRunGate hasLink={links.length > 0}>{children}</FirstRunGate>
         </main>
-        {links.length > 0 && <PromoPopup where="dashboard" />}
-        {links.length > 0 && refOn && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
+        {links.length > 0 && fs.promos && <PromoPopup where="dashboard" />}
+        {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
-      <TabBar />
-      <AssistantDock />
+      <TabBar hide={hidden} />
+      {(isAdmin || fs.assistant) && <AssistantDock />}
       {!viewing && <NoticeSheet notice={notice} />}
     </div>
   );

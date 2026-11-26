@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const app = process.env.NEXT_PUBLIC_APP_URL!;
+  if (!(await (await import("@/lib/features")).featureOn("report"))) return NextResponse.json({ skipped: "report switched off" });
   const users = await db.user.findMany({ where: { weeklyReport: true, links: { some: {} } }, select: { id: true, email: true, plan: true, planExpiresAt: true } });
   let sent = 0, skipped = 0, failed = 0;
   for (const u of users) {
