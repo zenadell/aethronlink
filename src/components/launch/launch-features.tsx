@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Threads } from "./threads";
 
 /** Adds "on" once the element scrolls into view (once). */
 function useInView<T extends HTMLElement>(margin = "-12% 0px") {
@@ -14,7 +15,7 @@ function useInView<T extends HTMLElement>(margin = "-12% 0px") {
   return { ref, on };
 }
 
-const card = "relative h-[260px] overflow-hidden rounded-[26px] bg-[#0b110e] shadow-[inset_0_0_0_1px_rgba(255,255,255,.07)] sm:h-[300px]";
+const card = "relative h-[260px] overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#16231c,#0e1612)] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),inset_0_1px_0_rgba(255,255,255,.08),0_40px_90px_-40px_rgba(0,196,106,.35)] sm:h-[300px]";
 const G = "#00c46a";
 
 /* ── 01 · One link opens everything ── */
@@ -141,14 +142,15 @@ function Stage({ s, i }: { s: (typeof STAGES)[number]; i: number }) {
   const { ref, on } = useInView<HTMLDivElement>();
   const flip = i % 2 === 1;
   return (
-    <div ref={ref} className="grid items-center gap-8 border-t border-white/[.07] py-14 sm:py-20 lg:grid-cols-2 lg:gap-16">
+    <div ref={ref} className="grid items-center gap-8 border-t border-white/[.09] py-14 sm:py-20 lg:grid-cols-2 lg:gap-16">
       <div className={`transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)] ${flip ? "lg:order-2" : ""}`} style={{ opacity: on ? 1 : 0, transform: on ? "none" : "translateY(24px)", filter: on ? "none" : "blur(6px)" }}>
-        <p className="font-mono text-[12px] tracking-[.2em] text-[#00c46a]">{s.n}</p>
+        <p className="inline-flex rounded-full bg-[#00c46a]/12 px-2.5 py-1 font-mono text-[11.5px] tracking-[.18em] text-[#5cf0a6] shadow-[inset_0_0_0_1px_rgba(0,196,106,.3)]">{s.n}</p>
         <h3 className="mt-4 text-[32px] font-medium leading-[1.05] tracking-[-0.04em] text-white sm:text-[44px]">{s.title}</h3>
-        <p className="mt-4 max-w-[440px] text-[16px] leading-relaxed text-white/55">{s.body}</p>
+        <p className="mt-4 max-w-[440px] text-[16.5px] leading-relaxed text-white/70">{s.body}</p>
       </div>
-      <div className={`transition-all delay-150 duration-1000 ease-[cubic-bezier(.16,1,.3,1)] ${flip ? "lg:order-1" : ""}`} style={{ opacity: on ? 1 : 0, transform: on ? "none" : "translateY(40px) scale(.98)" }}>
-        <s.Vis on={on} />
+      <div className={`relative transition-all delay-150 duration-1000 ease-[cubic-bezier(.16,1,.3,1)] ${flip ? "lg:order-1" : ""}`} style={{ opacity: on ? 1 : 0, transform: on ? "none" : "translateY(40px) scale(.98)" }}>
+        <div aria-hidden className="pointer-events-none absolute -inset-16 rounded-full bg-[radial-gradient(closest-side,rgba(0,196,106,.22),transparent)] blur-2xl" />
+        <div className="relative"><s.Vis on={on} /></div>
       </div>
     </div>
   );
@@ -159,17 +161,23 @@ export function LaunchFeatures({ serifClass, onJoinClick }: { serifClass: string
   const head = useInView<HTMLDivElement>();
   const end = useInView<HTMLDivElement>();
   return (
-    <section id="inside" className="mx-auto max-w-[1100px] px-5 pb-10 pt-24 text-white sm:px-8 sm:pt-32">
-      <div ref={head.ref} className="mx-auto max-w-[720px] text-center transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)]" style={{ opacity: head.on ? 1 : 0, transform: head.on ? "none" : "translateY(24px)" }}>
+    <section id="inside" className="relative overflow-hidden text-white">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[620px] opacity-60 [mask-image:linear-gradient(180deg,transparent,black_25%,black_55%,transparent)]"><Threads /></div>
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_40%_at_50%_0%,rgba(0,196,106,.16),transparent_70%),radial-gradient(ellipse_50%_30%_at_0%_45%,rgba(0,196,106,.08),transparent_70%),radial-gradient(ellipse_50%_30%_at_100%_70%,rgba(0,196,106,.08),transparent_70%)]" />
+      <div className="relative mx-auto max-w-[1100px] px-5 pb-10 pt-24 sm:px-8 sm:pt-32">
+      <div ref={head.ref} className="relative mx-auto max-w-[720px] text-center transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)]" style={{ opacity: head.on ? 1 : 0, transform: head.on ? "none" : "translateY(24px)" }}>
         <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">What&apos;s inside</p>
         <h2 className="mt-5 text-[38px] font-medium leading-[1.04] tracking-[-0.045em] sm:text-[60px]">Everything your business needs, <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>in one link.</span></h2>
-        <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-relaxed text-white/55">Here&apos;s what opens on launch day, for anyone who sells on WhatsApp, Instagram and TikTok.</p>
+        <p className="mx-auto mt-5 max-w-[520px] text-[16.5px] leading-relaxed text-white/70">Here&apos;s what opens on launch day, for anyone who sells on WhatsApp, Instagram and TikTok.</p>
       </div>
       <div className="mt-16 sm:mt-20">{STAGES.map((s, i) => <Stage key={s.n} s={s} i={i} />)}</div>
-      <div ref={end.ref} className="border-t border-white/[.07] py-24 text-center transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)] sm:py-32" style={{ opacity: end.on ? 1 : 0, transform: end.on ? "none" : "translateY(24px)" }}>
-        <h2 className="text-[44px] font-medium leading-[1] tracking-[-0.045em] sm:text-[72px]">Be <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>first</span> in.</h2>
-        <p className="mx-auto mt-5 max-w-[420px] text-[16px] text-white/55">Join the waitlist and claim your name before anyone else.</p>
-        <button type="button" onClick={onJoinClick} className="mt-8 h-12 rounded-full bg-white px-7 text-[15px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">Join the waitlist</button>
+      <div ref={end.ref} className="relative overflow-hidden rounded-[32px] border border-white/[.09] bg-[#0b120e] py-24 text-center transition-all duration-1000 ease-[cubic-bezier(.16,1,.3,1)] sm:py-32" style={{ opacity: end.on ? 1 : 0, transform: end.on ? "none" : "translateY(24px)" }}>
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-70"><Threads /></div>
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_45%_50%_at_50%_50%,rgba(11,18,14,.92),transparent_100%)]" />
+        <h2 className="relative text-[44px] font-medium leading-[1] tracking-[-0.045em] sm:text-[72px]">Be <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>first</span> in.</h2>
+        <p className="relative mx-auto mt-5 max-w-[420px] text-[16.5px] text-white/70">Join the waitlist and claim your name before anyone else.</p>
+        <button type="button" onClick={onJoinClick} className="relative mt-8 h-12 rounded-full bg-white px-7 text-[15px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">Join the waitlist</button>
+      </div>
       </div>
     </section>
   );

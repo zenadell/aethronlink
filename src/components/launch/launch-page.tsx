@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Instrument_Serif } from "next/font/google";
 import { LaunchFeatures } from "./launch-features";
+import { Threads } from "./threads";
 
 const serif = Instrument_Serif({ weight: "400", style: "italic", subsets: ["latin"], display: "swap" });
 
@@ -18,54 +19,6 @@ export function KnotfyMark({ size = 28 }: { size?: number }) {
       </g>
     </svg>
   );
-}
-
-/* ── Light threads: fine green strands that sway like silk and lean toward the cursor ── */
-function Threads() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!; const ctx = c.getContext("2d")!;
-    let w = 0, h = 0, raf = 0, t = 0, mx = 0.5, tmx = 0.5;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fit = () => { const d = Math.min(2, window.devicePixelRatio || 1); w = c.clientWidth; h = c.clientHeight; c.width = w * d; c.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
-    // Many fine strands moving together, so they fold like one sheet of silk; light catches the folds.
-    const N = 230;
-    const draw = () => {
-      t += 0.004;
-      mx += (tmx - mx) * 0.035;
-      ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
-      const band = 0.5 + Math.sin(t * 0.55) * 0.16 + (mx - 0.5) * 0.3;
-      for (let i = 0; i < N; i++) {
-        const u = i / (N - 1);
-        const x0 = -w * 0.08 + u * w * 1.16;
-        const near = Math.exp(-Math.pow((u - band) / 0.24, 2));
-        const fold = Math.pow(Math.max(0, Math.sin(u * 10 + t * 0.9)), 4); // light on the folds
-        const a = 0.05 + near * (0.12 + fold * 0.62);
-        const path = new Path2D();
-        for (let y = -30; y <= h + 30; y += 18) {
-          const k = y / h;
-          const x = x0
-            + Math.sin(k * 2.1 + u * 4.2 + t * 0.7) * 70 * (0.5 + near)
-            + Math.sin(k * 5.3 - t * 1.1 + u * 9) * 18
-            + (mx - 0.5) * 140 * Math.sin(Math.PI * Math.min(1, Math.max(0, k))) * near;
-          if (y === -30) path.moveTo(x, y); else path.lineTo(x, y);
-        }
-        if (a > 0.16) { ctx.lineWidth = 3.2; ctx.strokeStyle = `rgba(0,196,106,${a * 0.18})`; ctx.stroke(path); }
-        ctx.lineWidth = 0.7;
-        ctx.strokeStyle = fold > 0.6 && near > 0.5 ? `rgba(190,255,225,${a})` : `rgba(0,196,106,${a})`;
-        ctx.stroke(path);
-      }
-      ctx.globalCompositeOperation = "source-over";
-      if (!still) raf = requestAnimationFrame(draw);
-    };
-    const move = (e: PointerEvent) => { tmx = e.clientX / window.innerWidth; };
-    const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && !still) raf = requestAnimationFrame(draw); };
-    fit(); draw();
-    window.addEventListener("resize", fit); window.addEventListener("pointermove", move); document.addEventListener("visibilitychange", vis);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", fit); window.removeEventListener("pointermove", move); document.removeEventListener("visibilitychange", vis); };
-  }, []);
-  return <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />;
 }
 
 /* ── Words that rise softly into place ── */
@@ -200,8 +153,8 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
         </header>
 
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-16 text-center">
-          <div className="kl-in inline-flex items-center gap-2.5 rounded-full bg-white/[.05] py-1.5 pl-3 pr-4 font-mono text-[11px] uppercase tracking-[.22em] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,.09)] backdrop-blur-md">
-            <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00c46a] opacity-70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#00c46a]" /></span>
+          <div className="kl-in inline-flex items-center gap-2 rounded-full bg-white/[.06] py-1.5 pl-2 pr-3.5 text-[12.5px] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] backdrop-blur-md">
+            <span className="grid h-5 place-items-center rounded-full bg-[#00c46a] px-2 text-[10.5px] font-semibold text-[#04120a]">Soon</span>
             {c.done ? "We're opening now" : "Something new is coming"}
           </div>
 
@@ -216,7 +169,21 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
             Your profile, products, every social and WhatsApp orders, in one page buyers trust. Opening soon for sellers everywhere.
           </p>
 
-          <div className="kl-in mt-9 w-full" style={{ animationDelay: "850ms" }}>
+          {date && !c.done && (
+            <div className="kl-in mt-10 flex items-start justify-center gap-3 sm:gap-6" style={{ animationDelay: "800ms" }} aria-label="Time until launch">
+              {([[c.d, "Days"], [c.h, "Hours"], [c.m, "Minutes"], [c.s, "Seconds"]] as const).map(([v, l], i) => (
+                <div key={l} className="flex items-start gap-3 sm:gap-6">
+                  {i > 0 && <span className="pt-1 text-[34px] font-extralight leading-none text-white/20 sm:pt-2 sm:text-[52px]">:</span>}
+                  <div className="flex w-[58px] flex-col items-center sm:w-[92px]">
+                    <span key={l === "Seconds" ? v : undefined} className={`text-[40px] font-light leading-none tracking-[-0.04em] text-white tabular-nums sm:text-[64px] ${l === "Seconds" ? "kl-tick" : ""}`}>{c.ready ? v : "00"}</span>
+                    <span className="mt-2.5 font-mono text-[10px] uppercase tracking-[.22em] text-white/40 sm:text-[11px]">{l}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="kl-in mt-10 w-full" style={{ animationDelay: "850ms" }}>
             {joined ? <Joined j={joined} onUpdate={setJoined} /> : <JoinForm onJoined={(j) => { setJoined(j); setTotal(j.total); }} />}
           </div>
 
@@ -234,12 +201,8 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
 
         <footer className="relative z-10 flex flex-col items-center gap-3 px-5 pb-5 sm:flex-row sm:justify-between sm:px-8 sm:pb-7">
           <a href="#inside" className="order-2 flex items-center gap-1.5 text-[12px] text-white/45 transition hover:text-white sm:order-1">See what&apos;s coming <span className="kl-bob inline-block">↓</span></a>
-          {date && (
-            <div className="order-1 font-mono text-[11.5px] uppercase tracking-[.2em] text-white/55 sm:order-2" aria-label="Time until launch">
-              {c.done ? "Opening now" : <>Opens in <span className="text-white">{c.ready ? c.d : "--"}</span>d <span className="text-white">{c.ready ? c.h : "--"}</span>h <span className="text-white">{c.ready ? c.m : "--"}</span>m <span className="kl-tick inline-block text-white" key={c.s}>{c.ready ? c.s : "--"}</span>s</>}
-            </div>
-          )}
-          <span className="order-3 hidden text-[12px] text-white/35 sm:inline">{date ? date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "For sellers everywhere"}</span>
+          {date && <span className="order-1 font-mono text-[11px] uppercase tracking-[.2em] text-white/50 sm:order-2">{c.done ? "Opening now" : `Opens ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} WAT`}</span>}
+          <span className="order-3 hidden text-[12px] text-white/35 sm:inline">For sellers everywhere</span>
         </footer>
       </div>
       <LaunchFeatures serifClass={serif.className} onJoinClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setTimeout(() => (document.querySelector<HTMLInputElement>('input[type="email"], input[aria-label="Your name"]'))?.focus({ preventScroll: true }), 700); }} />
