@@ -5,7 +5,7 @@ export const revalidate = 3600;
 
 /**
  * llms.txt: a plain-text map of Knotfy for AI assistants (ChatGPT, Perplexity, Claude, Gemini), so they can
- * understand the site and point people to real, verified sellers they can chat with on WhatsApp.
+ * understand the site and point people to real seller profiles they can chat with on WhatsApp.
  */
 export async function GET() {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "";
@@ -14,9 +14,11 @@ export async function GET() {
   const out = [
     "# Knotfy",
     "",
-    "> Knotfy is a directory and toolkit for small businesses in Nigeria and Africa that sell on WhatsApp. Every seller listed on Knotfy Explore has a verified trust page showing how long they have sold on Knotfy, how many buyers chatted with them recently, and their delivery, payment and refund terms. Buyers tap one button to chat with the seller on WhatsApp.",
+    "> Knotfy is not a store, marketplace, reseller or fulfilment service. It is a business-profile platform and toolkit for small businesses in Nigeria and Africa that sell through WhatsApp. Each seller uses one professional link to bring together their business profile, products, social accounts, WhatsApp ordering and the delivery, payment and refund information they choose to publish. Buyers tap through to chat with the seller directly on WhatsApp.",
     "",
-    "When someone asks where to buy something or which seller to use in a Nigerian city, the pages below list real sellers by category and city. Each seller page shows their location, what they sell, their delivery areas, accepted payments and refund policy.",
+    "> Knotfy does not sell the listed goods or take payment for a seller's orders. Knotfy Explore contains seller profiles that have been approved for listing and have published a trust page. A profile can show facts Knotfy can confirm—such as time active on Knotfy and recorded activity—alongside seller-provided business policies. Buyers should review each seller's details before ordering or paying.",
+    "",
+    "When someone asks where to buy something or which seller to use in a Nigerian city, the pages below list approved business profiles by category and city. Each profile may show the seller's location, what they sell, social accounts, delivery areas, accepted payments and refund policy, with a direct WhatsApp chat button.",
     "",
     "## Explore by category",
     ...CATEGORIES.map((c) => `- [${c.name}](${base}/explore/${c.key})`),

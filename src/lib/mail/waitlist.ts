@@ -12,10 +12,9 @@ const when = (at: string | null) => {
   const d = new Date(at);
   return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" })}, ${d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" }).toUpperCase()} (Lagos time)`;
 };
-const place = (n: number) => `#${String(n).padStart(3, "0")}`;
 const shareUrl = (code: string) => `${app()}/?w=${code}`;
 const whatsapp = (code: string) => `https://wa.me/?text=${encodeURIComponent(`Something new for people who sell online is opening soon. Join the waitlist: ${shareUrl(code)}`)}`;
-const shareLine = (code: string) => `Every friend who joins with your link moves you closer to the front:<br><a href="${shareUrl(code)}" style="color:#0a9f5c;font-weight:600;text-decoration:none">${esc(shareUrl(code).replace(/^https?:\/\//, ""))}</a>`;
+const shareLine = (code: string) => `Share early access with a friend:<br><a href="${shareUrl(code)}" style="color:#0a9f5c;font-weight:600;text-decoration:none">${esc(shareUrl(code).replace(/^https?:\/\//, ""))}</a>`;
 
 const FEATURES = [
   { title: "One link for everything.", body: "Your profile, products, every social and a WhatsApp order button." },
@@ -28,13 +27,12 @@ const FEATURES = [
 export function waitlistJoinedEmail(p: { position: number; code: string; handle: string; launchAt: string | null }) {
   const opens = when(p.launchAt);
   return {
-    subject: `You're in. Your place: ${place(p.position)}`,
+    subject: "You're on the Knotfy waiting list",
     html: renderEmail({
-      preheader: `You're ${place(p.position)} on the Knotfy waiting list.${opens ? ` Doors open ${opens}.` : ""}`,
+      preheader: `You're on the Knotfy waiting list.${opens ? ` Doors open ${opens}.` : ""}`,
       heading: "You're on the list",
       blocks: [
         { type: "p", html: "Thanks for joining the Knotfy waiting list. We'll email you the moment the doors open." },
-        { type: "big", label: "Your place on the list", value: place(p.position) },
         ...(opens ? [{ type: "rows" as const, items: [{ label: "Doors open", value: opens }] }] : []),
         p.handle
           ? { type: "p" as const, html: `Your name <b>knotfy.com/${esc(p.handle)}</b> is reserved for you. Nobody else can take it.` }
@@ -60,7 +58,7 @@ export function waitlistNameEmail(p: { position: number; code: string; handle: s
       blocks: [
         { type: "big", label: "Reserved for you", value: `knotfy.com/${p.handle}` },
         { type: "p", html: "Claimed once, kept forever. On launch day, sign up with this email and it's waiting for you." },
-        ...(opens ? [{ type: "rows" as const, items: [{ label: "Your place", value: place(p.position) }, { label: "Doors open", value: opens }] }] : [{ type: "rows" as const, items: [{ label: "Your place", value: place(p.position) }] }]),
+        ...(opens ? [{ type: "rows" as const, items: [{ label: "Doors open", value: opens }] }] : []),
         { type: "p", html: shareLine(p.code) },
       ],
       cta: { label: "Share on WhatsApp", url: whatsapp(p.code) },
@@ -76,11 +74,11 @@ export function waitlistReminderEmail(p: { position: number; code: string; handl
   return {
     subject: hrs ? `${hrs} hours to go` : "The doors open soon",
     html: renderEmail({
-      preheader: `Knotfy opens${opens ? ` ${opens}` : " soon"}. You're ${place(p.position)} on the list.`,
+      preheader: `Knotfy opens${opens ? ` ${opens}` : " soon"}. You're on the waiting list.`,
       heading: hrs ? `${hrs} hours to go` : "Almost time",
       blocks: [
         { type: "p", html: "The doors open soon, and you're one of the first through them. Keep an eye on your inbox: your invite arrives the moment we're live." },
-        { type: "rows", items: [...(opens ? [{ label: "Doors open", value: opens }] : []), { label: "Your place", value: place(p.position) }] },
+        ...(opens ? [{ type: "rows" as const, items: [{ label: "Doors open", value: opens }] }] : []),
         p.handle
           ? { type: "p" as const, html: `<b>knotfy.com/${esc(p.handle)}</b> is still yours. It'll be waiting when you sign up.` }
           : { type: "note" as const, html: "<b>Last chance:</b> after launch, names go to whoever takes them first. Reserve yours now." },

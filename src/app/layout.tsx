@@ -7,13 +7,20 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com"),
-  title: "Knotfy: the WhatsApp link, page, AI agent and ads for sellers",
+  title: "Knotfy: trusted business profiles that turn social posts into WhatsApp sales",
   applicationName: "Knotfy",
   description:
-    "Knotfy gives every WhatsApp seller one professional link to their whole business (profile, products, every social and WhatsApp), a page buyers trust, tracking that shows which post sold, an AI agent, and Instagram and Facebook ads run for them. 7-day free trial.",
-  keywords: ["WhatsApp business link", "wa.me link alternative", "WhatsApp ads Nigeria", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "WhatsApp link with picture", "small business AI Nigeria", "sell on WhatsApp"],
-  openGraph: { siteName: "Knotfy", type: "website", title: "Turn every post into a WhatsApp sale", description: "A professional WhatsApp link, a business page, sales tracking, an AI agent and ads we run for you. All in one place." },
-  twitter: { card: "summary_large_image" },
+    "Knotfy is not a store or marketplace. It is the growth platform for WhatsApp sellers: one premium business profile link for products, socials, WhatsApp, delivery and refund details, plus sales tracking, AI support, buyer trust tools and Instagram/Facebook promotion—so more people find, trust and buy from your business.",
+  keywords: ["WhatsApp business profile", "trusted seller profile", "WhatsApp business link", "wa.me link alternative", "WhatsApp seller page Nigeria", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "Facebook ads for WhatsApp sellers", "small business profile Nigeria", "sell on WhatsApp"],
+  alternates: { canonical: "/" },
+  openGraph: {
+    siteName: "Knotfy", type: "website", locale: "en_NG", url: "/", title: "Turn every social post into a trusted WhatsApp sale",
+    description: "Not a marketplace: Knotfy gives sellers one premium profile for products, socials and WhatsApp—plus buyer trust, sales tracking, AI and Meta promotion tools to grow with confidence.",
+  },
+  twitter: {
+    card: "summary_large_image", title: "Turn every social post into a trusted WhatsApp sale",
+    description: "One premium profile link for your business, plus the trust, tracking, AI and promotion tools to grow it.",
+  },
 };
 
 const LENS_MAP = "data:image/svg+xml," + encodeURIComponent(

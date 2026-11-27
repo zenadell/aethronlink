@@ -2,8 +2,8 @@ import { CTASection, DashboardSection, FAQ, HowItWorks, PageHero } from "@/compo
 import { CompareSection, FaqList, FeatureRows, HeroActions, HeroNotes, TrustStrip, UseCases } from "@/components/marketing/rich";
 
 export const metadata = {
-  title: "Product · Knotfy",
-  description: "A professional WhatsApp link for your business, tracked links for every place you post, chat tags, sales from screenshots, a profile page buyers trust, ban protection, a customer book and a weekly money report.",
+  title: "The WhatsApp seller growth platform · Knotfy",
+  description: "Not a marketplace: Knotfy gives WhatsApp sellers one premium business profile for products, socials and ordering, plus buyer-trust tools, tracked links, sales insights, AI support, promotion and backup-number protection.",
 };
 
 export default function ProductPage() {

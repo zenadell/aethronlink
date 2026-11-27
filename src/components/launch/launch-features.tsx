@@ -157,7 +157,7 @@ function Stage({ s, i }: { s: (typeof STAGES)[number]; i: number }) {
 }
 
 /** Below the launch screen: what Knotfy does today, one stage at a time, then a last call to join. */
-export function LaunchFeatures({ serifClass, onJoinClick, countdown, place, total }: { serifClass: string; onJoinClick: () => void; countdown: string | null; place: number | null; total: number | null }) {
+export function LaunchFeatures({ serifClass, onJoinClick, countdown, joined, nameReserved, total }: { serifClass: string; onJoinClick: () => void; countdown: string | null; joined: boolean; nameReserved: boolean; total: number | null }) {
   const head = useInView<HTMLDivElement>();
   const end = useInView<HTMLDivElement>();
   return (
@@ -200,7 +200,7 @@ export function LaunchFeatures({ serifClass, onJoinClick, countdown, place, tota
 
           <div className="mt-10 flex flex-col items-center gap-4">
             <button type="button" onClick={onJoinClick} className="group inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[15px] font-medium text-[#050806] shadow-[0_12px_40px_-12px_rgba(255,255,255,.45)] transition hover:bg-white/90 active:scale-[.98]">
-              {place ? `You're #${place} · invite friends` : "Join the waitlist"}
+              {joined ? (nameReserved ? "Name reserved" : "Reserve your name") : "Join the waitlist"}
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="transition group-hover:translate-x-0.5" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
             {total !== null && total >= 25 && <p className="text-[13px] text-white/50">{total.toLocaleString()} sellers are already waiting</p>}

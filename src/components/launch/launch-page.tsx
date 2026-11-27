@@ -45,6 +45,16 @@ type Joined = { position: number; code: string; handle: string; total: number; a
 
 const pill = "flex w-full items-center rounded-full bg-[#0d1511]/80 p-1.5 pl-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.12),0_20px_50px_-20px_rgba(0,0,0,.9)] backdrop-blur-2xl transition focus-within:bg-white/[.09] focus-within:shadow-[inset_0_0_0_1px_rgba(255,255,255,.22)]";
 const btn = "h-11 shrink-0 rounded-full bg-white px-5 text-[14px] font-medium tracking-[-0.01em] text-[#050806] transition hover:bg-white/90 active:scale-[.98] disabled:opacity-60";
+const MIN_SUBMIT_MS = 1000;
+
+function waitForSavingToFinish(startedAt: number) {
+  const remaining = MIN_SUBMIT_MS - (performance.now() - startedAt);
+  return remaining > 0 ? new Promise((resolve) => setTimeout(resolve, remaining)) : Promise.resolve();
+}
+
+function SavingLabel({ children }: { children: string }) {
+  return <span className="inline-flex items-center gap-2"><svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden><circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.5" strokeOpacity=".25" /><path d="M20 12a8 8 0 0 0-8-8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>{children}</span>;
+}
 
 function JoinForm({ onJoined }: { onJoined: (j: Joined) => void }) {
   const [email, setEmail] = useState("");
@@ -52,11 +62,13 @@ function JoinForm({ onJoined }: { onJoined: (j: Joined) => void }) {
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null); setBusy(true);
+    const startedAt = performance.now();
     try {
       let ref = ""; try { ref = new URLSearchParams(location.search).get("w") || localStorage.getItem("kn-w-ref") || ""; } catch {}
       const r = await fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, ref }) });
       const j = await r.json();
       if (!j.ok) { setErr(j.error || "Something went wrong. Try again."); return; }
+      await waitForSavingToFinish(startedAt);
       try { localStorage.setItem("kn-waitlist", JSON.stringify(j)); } catch {}
       onJoined(j);
     } catch { setErr("No connection. Try again."); } finally { setBusy(false); }
@@ -64,8 +76,8 @@ function JoinForm({ onJoined }: { onJoined: (j: Joined) => void }) {
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-[420px]">
       <div className={pill}>
-        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" aria-label="Your email address" autoComplete="email" className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/40" />
-        <button disabled={busy} className={btn}>{busy ? "Joining…" : "Join waitlist"}</button>
+        <input type="email" required disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" aria-label="Your email address" autoComplete="email" className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/40 disabled:opacity-60" />
+        <button disabled={busy} className={btn}>{busy ? <SavingLabel>Joining</SavingLabel> : "Join waitlist"}</button>
       </div>
       {err && <p className="mt-2.5 text-center text-[13px] text-[#ff9c9c]">{err}</p>}
     </form>
@@ -81,32 +93,32 @@ function Joined({ j, onUpdate }: { j: Joined; onUpdate: (j: Joined) => void }) {
   const msg = `Something new for people who sell online is opening soon. Join the waitlist: ${link}`;
   const reserve = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null); setBusy(true);
+    const startedAt = performance.now();
     try {
       const r = await fetch("/api/waitlist/handle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: j.code, handle }) });
       const x = await r.json();
       if (!x.ok) { setErr(x.error); return; }
+      await waitForSavingToFinish(startedAt);
       const n = { ...j, handle: x.handle }; try { localStorage.setItem("kn-waitlist", JSON.stringify(n)); } catch {}
       onUpdate(n);
     } catch { setErr("No connection. Try again."); } finally { setBusy(false); }
   };
   return (
     <div className="kl-in mx-auto w-full max-w-[420px]">
-      <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">{j.again ? "Welcome back" : "You're on the list"}</p>
-      <p className="mt-2 text-[15px] text-white/75">Your place: <span className="font-mono text-white">#{String(j.position).padStart(3, "0")}</span></p>
       {j.handle ? (
-        <p className="mt-6 text-[15px] text-white/75">Reserved for you: <span className="text-white">knotfy.com/{j.handle}</span></p>
+        <p className="text-[15px] text-white/75">Reserved for you: <span className="text-white">knotfy.com/{j.handle}</span></p>
       ) : (
-        <form onSubmit={reserve} className="mt-6">
-          <p className="mb-2.5 text-[13px] text-white/50">Claim your name before anyone else.</p>
+        <form onSubmit={reserve}>
+          <p className="mb-2.5 text-[13px] text-white/50">This reserves your Knotfy name before anyone else can take it.</p>
           <div className={pill}>
             <span className="shrink-0 text-[15px] text-white/40">knotfy.com/</span>
-            <input value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32))} placeholder="yourname" aria-label="Your name" autoComplete="off" spellCheck={false} className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/30" />
-            <button disabled={busy || !handle} className={btn}>{busy ? "…" : "Reserve"}</button>
+            <input autoFocus disabled={busy} value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32))} placeholder="yourbrand" aria-label="Your brand name" autoComplete="off" spellCheck={false} className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/30 disabled:opacity-60" />
+            <button disabled={busy || !handle} className={btn}>{busy ? <SavingLabel>Saving</SavingLabel> : "Reserve now"}</button>
           </div>
           {err && <p className="mt-2.5 text-[13px] text-[#ff9c9c]">{err}</p>}
         </form>
       )}
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/50">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/50 sm:mt-7">
         <span>Move up by inviting friends:</span>
         <button type="button" onClick={() => navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }).catch(() => {})} className="text-white underline decoration-white/25 underline-offset-4 hover:decoration-white">{copied ? "Copied" : "Copy link"}</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" className="text-white underline decoration-white/25 underline-offset-4 hover:decoration-white">WhatsApp</a>
@@ -116,8 +128,24 @@ function Joined({ j, onUpdate }: { j: Joined; onUpdate: (j: Joined) => void }) {
   );
 }
 
+function WaitlistConfirmation({ j, onReserve }: { j: Joined; onReserve: () => void }) {
+  return (
+    <div className="kl-in mx-auto w-full max-w-[420px]">
+      <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">{j.again ? "Welcome back" : "You're on the list"}</p>
+      {j.handle ? (
+        <p className="mt-2 text-[15px] text-white/75">Your name <span className="text-white">knotfy.com/{j.handle}</span> is reserved.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-[15px] text-white/60">Choose the Knotfy name you want before someone else takes it.</p>
+          <button type="button" onClick={onReserve} className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">Reserve your name <span aria-hidden>→</span></button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /* ── The menu: floats at the top and stays there while you scroll, turning into a compact pill ── */
-function StickyNav({ countdown, place, onJoin }: { countdown: string | null; place: number | null; onJoin: () => void }) {
+function StickyNav({ countdown, joined, onJoin }: { countdown: string | null; joined: Joined | null; onJoin: () => void }) {
   const [small, setSmall] = useState(false);
   useEffect(() => {
     const on = () => setSmall(window.scrollY > 40);
@@ -136,7 +164,7 @@ function StickyNav({ countdown, place, onJoin }: { countdown: string | null; pla
           <a href="#inside" className="rounded-full px-3.5 py-2 text-white/65 transition hover:bg-white/[.06] hover:text-white">What&apos;s inside</a>
           {countdown && <span className="rounded-full px-3 py-2 font-mono text-[11.5px] uppercase tracking-[.16em] text-white/45">{countdown}</span>}
         </nav>
-        <button type="button" onClick={onJoin} className="h-10 rounded-full bg-white px-4 text-[13.5px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">{place ? `You're #${place}` : "Join waitlist"}</button>
+        <button type="button" onClick={onJoin} className="h-10 rounded-full bg-white px-4 text-[13.5px] font-medium text-[#050806] transition hover:bg-white/90 active:scale-[.98]">{joined ? (joined.handle ? "Name reserved" : "Reserve your name") : "Join waitlist"}</button>
       </div>
     </header>
   );
@@ -152,26 +180,31 @@ function JoinModal({ open, onClose, serifClass, joined, onJoined, onUpdate }: { 
     return () => { window.removeEventListener("keydown", esc); clearTimeout(t); };
   }, [open, onClose]);
   return (
-    <div data-join-modal className={`fixed inset-0 z-[100] flex items-end justify-center p-3 sm:items-center sm:p-6 ${open ? "visible" : "invisible"}`} role="dialog" aria-modal="true" aria-label="Join the waitlist">
+    <div data-join-modal className={`fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 ${open ? "visible" : "invisible"}`} role="dialog" aria-modal="true" aria-label="Join the waitlist">
       <button type="button" aria-label="Close" onClick={onClose} className={`absolute inset-0 bg-[#020403]/75 backdrop-blur-md transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
-      <div className={`relative w-full max-w-[460px] overflow-hidden rounded-[30px] bg-[#0b120e] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_60px_140px_-40px_rgba(0,0,0,.9),0_0_120px_-40px_rgba(0,196,106,.5)] transition-all duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-10 scale-[.97] opacity-0"}`}>
-        <div className="relative h-[150px] overflow-hidden">
+      <div className={`relative w-full max-w-[400px] overflow-hidden rounded-[26px] bg-[#0b120e] shadow-[inset_0_0_0_1px_rgba(255,255,255,.1),0_60px_140px_-40px_rgba(0,0,0,.9),0_0_120px_-40px_rgba(0,196,106,.5)] transition-all duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] sm:max-w-[460px] sm:rounded-[30px] ${open ? "translate-y-0 scale-100 opacity-100" : "translate-y-6 scale-[.97] opacity-0"}`}>
+        <div className="relative h-[124px] overflow-hidden sm:h-[150px]">
           {open && <Threads />}
           <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,#0b120e)]" />
-          <div className="absolute inset-x-0 bottom-3 flex justify-center"><KnotfyMark size={44} /></div>
+          <div className="absolute inset-x-0 bottom-2 flex justify-center sm:bottom-3"><KnotfyMark size={42} /></div>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-white/80 ring-1 ring-white/15 backdrop-blur-md transition hover:text-white">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
-        <div className="px-6 pb-7 pt-3 text-center sm:px-8 sm:pb-8">
+        <div className="px-5 pb-6 pt-2 text-center sm:px-8 sm:pb-8 sm:pt-3">
           {joined ? (
-            <Joined j={joined} onUpdate={onUpdate} />
+            <>
+              <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">Early access</p>
+              <h3 className="mt-3 text-[30px] font-medium leading-[1.05] tracking-[-0.04em] text-white sm:text-[34px]">Reserve your <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>name</span></h3>
+              <p className="mx-auto mt-2.5 max-w-[340px] text-[14px] leading-relaxed text-white/60 sm:mt-3 sm:text-[14.5px]">Make sure your brand has the Knotfy name you want when we open.</p>
+              <div className="mt-5 sm:mt-6"><Joined j={joined} onUpdate={onUpdate} /></div>
+            </>
           ) : (
             <>
               <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">Early access</p>
-              <h3 className="mt-3 text-[34px] font-medium leading-[1.05] tracking-[-0.04em] text-white">Join the <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>waitlist</span></h3>
-              <p className="mx-auto mt-3 max-w-[340px] text-[14.5px] leading-relaxed text-white/60">Get in before everyone else, claim your name and hear the moment Knotfy opens.</p>
-              <div className="mt-6"><JoinForm onJoined={onJoined} /></div>
+              <h3 className="mt-3 text-[30px] font-medium leading-[1.05] tracking-[-0.04em] text-white sm:text-[34px]">Join the <span className={`${serifClass} font-normal tracking-[-0.02em] text-[#7dffbf]`}>waitlist</span></h3>
+              <p className="mx-auto mt-2.5 max-w-[340px] text-[14px] leading-relaxed text-white/60 sm:mt-3 sm:text-[14.5px]">Get in before everyone else, claim your name and hear the moment Knotfy opens.</p>
+              <div className="mt-5 sm:mt-6"><JoinForm onJoined={onJoined} /></div>
               <p className="mt-4 text-[12px] text-white/35">No spam. Just one email when the doors open.</p>
             </>
           )}
@@ -183,7 +216,7 @@ function JoinModal({ open, onClose, serifClass, joined, onJoined, onUpdate }: { 
 
 /**
  * "Coming soon": one framed screen. Light threads move behind a short, confident message; one
- * email field; a quiet countdown. After joining: your place, claim your name, invite to move up.
+ * email field; a quiet countdown. After joining: reserve a name, then invite friends to join.
  */
 export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
   const c = useCountdown(at);
@@ -191,11 +224,12 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
   const [total, setTotal] = useState<number | null>(null);
   const [modal, setModal] = useState(false);
   const reloaded = useRef(false);
+  const reserveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
       const w = new URLSearchParams(location.search).get("w"); if (w) localStorage.setItem("kn-w-ref", w);
       const j = localStorage.getItem("kn-waitlist"); if (j) setJoined(JSON.parse(j));
-      // Coming back from the email ("Reserve my name"): load their place, on any device.
+      // Coming back from the email ("Reserve my name"): load their waitlist record on any device.
       const me = new URLSearchParams(location.search).get("me");
       if (me) fetch(`/api/waitlist/me?code=${encodeURIComponent(me)}`).then((r) => r.json()).then((x) => { if (x.ok) { setJoined(x); try { localStorage.setItem("kn-waitlist", JSON.stringify(x)); } catch {} } }).catch(() => {});
     } catch {}
@@ -203,12 +237,20 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
     fetch("/api/launch/tick", { method: "POST" }).catch(() => {});
   }, []);
   useEffect(() => { if (c.done && !reloaded.current) { reloaded.current = true; fetch("/api/launch/tick", { method: "POST" }).catch(() => {}); setTimeout(() => location.reload(), 2500); } }, [c.done]);
+  useEffect(() => () => { if (reserveTimer.current) clearTimeout(reserveTimer.current); }, []);
   const date = at ? new Date(at) : null;
+  const onWaitlistJoined = (j: Joined) => {
+    setJoined(j);
+    setTotal(j.total);
+    if (j.handle) return;
+    if (reserveTimer.current) clearTimeout(reserveTimer.current);
+    reserveTimer.current = setTimeout(() => setModal(true), 700);
+  };
 
   return (
     <div id="top" className="min-h-dvh scroll-smooth bg-[#050806] p-2.5 text-white sm:p-3">
       <style>{CSS}</style>
-      <StickyNav countdown={date && c.ready && !c.done ? `${Number(c.d)}d ${c.h}h ${c.m}m` : null} place={joined?.position ?? null} onJoin={() => setModal(true)} />
+      <StickyNav countdown={date && c.ready && !c.done ? `${Number(c.d)}d ${c.h}h ${c.m}m` : null} joined={joined} onJoin={() => setModal(true)} />
       <div className="relative flex min-h-[calc(100dvh-20px)] flex-col overflow-hidden rounded-[22px] bg-[#070b09] shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)] sm:min-h-[calc(100dvh-24px)] sm:rounded-[28px]">
         <div className="kl-fade absolute inset-0"><Threads /></div>
         {/* legibility: soft darkness behind the words, deeper at the edges */}
@@ -250,7 +292,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
           )}
 
           <div className="kl-in mt-10 w-full" style={{ animationDelay: "850ms" }}>
-            {joined ? <Joined j={joined} onUpdate={setJoined} /> : <JoinForm onJoined={(j) => { setJoined(j); setTotal(j.total); }} />}
+            {joined ? <WaitlistConfirmation j={joined} onReserve={() => setModal(true)} /> : <JoinForm onJoined={onWaitlistJoined} />}
           </div>
 
           {!joined && (
@@ -271,7 +313,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
           <span className="order-3 hidden text-[12px] text-white/35 sm:inline">For sellers everywhere</span>
         </footer>
       </div>
-      <LaunchFeatures serifClass={serif.className} onJoinClick={() => setModal(true)} countdown={date && c.ready && !c.done ? `${Number(c.d)}d ${Number(c.h)}h ${Number(c.m)}m` : null} place={joined?.position ?? null} total={total} />
+      <LaunchFeatures serifClass={serif.className} onJoinClick={() => setModal(true)} countdown={date && c.ready && !c.done ? `${Number(c.d)}d ${Number(c.h)}h ${Number(c.m)}m` : null} joined={!!joined} nameReserved={!!joined?.handle} total={total} />
 
       {/* The giant wordmark that closes the page */}
       <footer className="relative mx-auto mt-10 max-w-[1240px] overflow-hidden px-5 sm:px-8">
@@ -283,7 +325,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
         <div aria-hidden className="kl-wordmark pointer-events-none select-none text-center font-semibold leading-[.78] tracking-[-0.075em]">knotfy</div>
       </footer>
 
-      <JoinModal open={modal} onClose={() => setModal(false)} serifClass={serif.className} joined={joined} onJoined={(j) => { setJoined(j); setTotal(j.total); }} onUpdate={setJoined} />
+      <JoinModal open={modal} onClose={() => setModal(false)} serifClass={serif.className} joined={joined} onJoined={onWaitlistJoined} onUpdate={setJoined} />
     </div>
   );
 }
