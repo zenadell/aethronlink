@@ -202,12 +202,12 @@ async function showcaseInner(p: { userId: string; templateId: string; note: stri
       template,
       request: {
         prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the professional WhatsApp link, the business page and the AI agent."}
-If the design has a phone, tablet or laptop screen, show the attached Knotfy app screenshot on that screen. Keep every person, object and its position exactly as in the original design.
+Only if the design clearly shows a real device screen (a phone, tablet, laptop or monitor) that displays an app or website, you MAY show the attached Knotfy app screenshot on that screen. If a screen is blank, decorative, or shows something that does not need changing, leave it as it is. NEVER put the screenshot on anything that is not a device screen: clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs, cards and every other object keep their original look exactly. Keep every person, object and its position exactly as in the original design.
 ${brandRule("knotfy", true)}
 Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
         brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 0,
-        referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy app screenshot (for any device screen in the design)",
+        referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy app screenshot (optional: only for a real phone/laptop screen that shows an app; never on other objects)",
         brandLogoBase64: logo.toString("base64"), brandLogoMimeType: "image/png",
       },
     });

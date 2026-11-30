@@ -76,7 +76,7 @@ function JoinForm({ onJoined }: { onJoined: (j: Joined) => void }) {
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-[420px]">
       <div className={pill}>
-        <input type="email" required disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" aria-label="Your email address" autoComplete="email" className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/40 disabled:opacity-60" />
+        <input type="email" required disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" aria-label="Your email address" autoComplete="email" className="h-11 w-0 min-w-0 flex-1 truncate bg-transparent text-[15px] text-white outline-none placeholder:text-white/40 disabled:opacity-60" />
         <button disabled={busy} className={btn}>{busy ? <SavingLabel>Joining</SavingLabel> : "Join waitlist"}</button>
       </div>
       {err && <p className="mt-2.5 text-center text-[13px] text-[#ff9c9c]">{err}</p>}
@@ -106,13 +106,13 @@ function Joined({ j, onUpdate }: { j: Joined; onUpdate: (j: Joined) => void }) {
   return (
     <div className="kl-in mx-auto w-full max-w-[420px]">
       {j.handle ? (
-        <p className="text-[15px] text-white/75">Reserved for you: <span className="text-white">knotfy.com/{j.handle}</span></p>
+        <p className="text-[15px] text-white/75">Reserved for you: <span className="break-all text-white">knotfy.com/{j.handle}</span></p>
       ) : (
         <form onSubmit={reserve}>
           <p className="mb-2.5 text-[13px] text-white/50">This reserves your Knotfy name before anyone else can take it.</p>
           <div className={pill}>
             <span className="shrink-0 text-[15px] text-white/40">knotfy.com/</span>
-            <input autoFocus disabled={busy} value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32))} placeholder="yourbrand" aria-label="Your brand name" autoComplete="off" spellCheck={false} className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/30 disabled:opacity-60" />
+            <input autoFocus disabled={busy} value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32))} placeholder="yourbrand" aria-label="Your brand name" autoComplete="off" spellCheck={false} className="h-11 w-0 min-w-0 flex-1 truncate bg-transparent text-[15px] text-white outline-none placeholder:text-white/30 disabled:opacity-60" />
             <button disabled={busy || !handle} className={btn}>{busy ? <SavingLabel>Saving</SavingLabel> : "Reserve now"}</button>
           </div>
           {err && <p className="mt-2.5 text-[13px] text-[#ff9c9c]">{err}</p>}
@@ -133,7 +133,7 @@ function WaitlistConfirmation({ j, onReserve }: { j: Joined; onReserve: () => vo
     <div className="kl-in mx-auto w-full max-w-[420px]">
       <p className="font-mono text-[11px] uppercase tracking-[.24em] text-white/45">{j.again ? "Welcome back" : "You're on the list"}</p>
       {j.handle ? (
-        <p className="mt-2 text-[15px] text-white/75">Your name <span className="text-white">knotfy.com/{j.handle}</span> is reserved.</p>
+        <p className="mt-2 text-[15px] text-white/75">Your name <span className="break-all text-white">knotfy.com/{j.handle}</span> is reserved.</p>
       ) : (
         <>
           <p className="mt-2 text-[15px] text-white/60">Choose the Knotfy name you want before someone else takes it.</p>
@@ -244,7 +244,7 @@ export function LaunchPage({ at, perk }: { at: string | null; perk: string }) {
     setTotal(j.total);
     if (j.handle) return;
     if (reserveTimer.current) clearTimeout(reserveTimer.current);
-    reserveTimer.current = setTimeout(() => setModal(true), 700);
+    reserveTimer.current = setTimeout(() => setModal(true), 2500); // a beat to read "on the list" first
   };
 
   return (
