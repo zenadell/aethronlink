@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const POSTER_FONTS = ["./src/lib/posters/fonts/**/*"];
-const SHOWCASE_FILES = ["./public/upsell/knotfy-app.jpg", "./public/knotfy-mark.png"];
+const SHOWCASE_FILES = ["./public/upsell/knotfy-home.jpg", "./public/upsell/knotfy-home-phone.jpg", "./public/knotfy-mark.png"];
 
 // Once NEXT_PUBLIC_APP_URL points at the real domain, send anyone on the old *.vercel.app addresses there
 // (same path, so links already shared like knotfy.vercel.app/amaka keep working).
