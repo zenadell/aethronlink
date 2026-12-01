@@ -14,10 +14,11 @@ export const REMIND_HOURS = 12;
 
 export async function launchTick(limit = 40) {
   const l = await launchNow();
-  if (!l.on || !l.at) return { did: "nothing" as const };
+  if (!l.at) return { did: "nothing" as const };
   const left = new Date(l.at).getTime() - Date.now();
+  // Once the launch time has passed, the "we're live" email goes out even if the switch was turned off.
   if (left <= 0) return { did: "live" as const, ...(await sendLive(limit)) };
-  if (left <= REMIND_HOURS * 36e5) return { did: "reminder" as const, ...(await sendReminders(limit, l.at)) };
+  if (l.on && left <= REMIND_HOURS * 36e5) return { did: "reminder" as const, ...(await sendReminders(limit, l.at)) };
   return { did: "nothing" as const };
 }
 
