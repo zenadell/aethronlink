@@ -759,6 +759,8 @@ model Waitlist {
   testerAt     DateTime?
   remindAt     DateTime? // "hours to go" email sent
   launchMailAt DateTime? // "we're live" email sent
+  nudges       Int       @default(0) // follow-ups sent after launch to finish signing up / build their page
+  nudgedAt     DateTime?
   createdAt    DateTime  @default(now())
 
   @@index([handle])

@@ -125,3 +125,48 @@ export function testerInviteEmail(email: string) {
     }),
   };
 }
+
+/** After launch: still no account. */
+export function waitlistSignupNudgeEmail(p: { email: string; handle: string; n: number }) {
+  const last = p.n >= 3;
+  return {
+    subject: p.handle ? (last ? `Last call for knotfy.com/${p.handle}` : `knotfy.com/${p.handle} is waiting for you`) : last ? "Your spot on Knotfy is still open" : "Knotfy is open. Your spot is ready",
+    html: renderEmail({
+      preheader: p.handle ? "Your reserved name is ready. It takes two minutes to set up." : "Set up your Knotfy page in two minutes.",
+      heading: p.handle ? "Your name is still waiting" : "Your spot is ready",
+      blocks: [
+        { type: "p", html: p.handle ? `Knotfy is open and <b>knotfy.com/${esc(p.handle)}</b> is still held for you. Create your account and it's yours to use.` : "Knotfy is open. Create your account and pick your name before someone else does." },
+        ...(p.handle ? [{ type: "big" as const, label: "Reserved for you", value: `knotfy.com/${p.handle}` }] : []),
+        { type: "steps", items: [
+          { title: "Create your account", body: `Use <b>${esc(p.email)}</b>, or continue with Google.` },
+          { title: "Add your products", body: "Photos, prices and your WhatsApp number." },
+          { title: "Share your link", body: "One link with your products, every social and a WhatsApp order button." },
+        ] },
+        ...(last && p.handle ? [{ type: "note" as const, html: "This is our last reminder. Names that stay unclaimed may be released to other sellers." }] : []),
+      ],
+      cta: { label: p.handle ? "Claim my name" : "Create my account", url: `${app()}/signup${p.handle ? `?claim=${p.handle}` : ""}` },
+      footnote: "You joined the waiting list at knotfy.com.",
+    }),
+  };
+}
+
+/** After launch: has an account but no page yet. */
+export function waitlistPageNudgeEmail(p: { handle: string; n: number }) {
+  return {
+    subject: p.n >= 3 ? "Your Knotfy page is one step away" : "Finish your Knotfy page",
+    html: renderEmail({
+      preheader: "You're signed up. Your page takes two minutes to finish.",
+      heading: "Your page is almost there",
+      blocks: [
+        { type: "p", html: `You're signed up. Create your page${p.handle ? ` at <b>knotfy.com/${esc(p.handle)}</b>` : ""} so buyers can see your products, your socials and order on WhatsApp.` },
+        { type: "steps", items: [
+          { title: "Add your WhatsApp number", body: "Where orders come in." },
+          { title: "Add a few products", body: "A photo and a price is enough to start." },
+          { title: "Put the link in your bio", body: "Instagram, TikTok, WhatsApp Status, everywhere." },
+        ] },
+      ],
+      cta: { label: "Create my page", url: `${app()}/dashboard/links/new` },
+      footnote: "You joined the waiting list at knotfy.com.",
+    }),
+  };
+}

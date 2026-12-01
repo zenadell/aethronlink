@@ -51,3 +51,35 @@ export async function sendLive(limit: number) {
   }
   return { sent, left: await db.waitlist.count({ where: { launchMailAt: null, source: { not: "tester" } } }) };
 }
+
+/**
+ * After launch, follow up with waiting-list people who haven't finished: no account yet, or an
+ * account with no page. At most 4 emails each (launch day 7 AM and 2 PM Lagos time, then the
+ * same next day), at least 5 hours apart, and never once they have a page (marked nudges = 99). Run by the 7 AM and
+ * 2 PM scheduled jobs.
+ */
+export const MAX_NUDGES = 4;
+export async function sendNudges(limit = 60) {
+  const l = await launchNow();
+  if (!l.at || new Date(l.at).getTime() > Date.now()) return { sent: 0, done: 0 };
+  const { sendEmail } = await import("./email");
+  const { waitlistSignupNudgeEmail, waitlistPageNudgeEmail } = await import("./mail/waitlist");
+  const gap = new Date(Date.now() - 5 * 36e5);
+  const rows = await db.waitlist.findMany({
+    where: { nudges: { lt: MAX_NUDGES }, launchMailAt: { not: null }, OR: [{ nudgedAt: null }, { nudgedAt: { lt: gap } }] },
+    orderBy: { createdAt: "asc" }, take: limit,
+  });
+  let sent = 0, done = 0;
+  for (const w of rows) {
+    const sel = { id: true, emailTips: true, _count: { select: { links: true } } } as const;
+    const user = (await db.user.findUnique({ where: { email: w.email.toLowerCase() }, select: sel })) ?? (await db.user.findUnique({ where: { email: w.email }, select: sel }));
+    if (user && (user._count.links > 0 || !user.emailTips)) { await db.waitlist.update({ where: { id: w.id }, data: { nudges: 99 } }); done++; continue; }
+    const claimed = await db.waitlist.updateMany({ where: { id: w.id, nudges: w.nudges }, data: { nudges: w.nudges + 1, nudgedAt: new Date() } });
+    if (!claimed.count) continue;
+    const n = w.nudges + 1;
+    const m = user ? waitlistPageNudgeEmail({ handle: w.handle, n }) : waitlistSignupNudgeEmail({ email: w.email, handle: w.handle, n });
+    const r = await sendEmail({ to: w.email, subject: m.subject, html: m.html }).catch(() => ({ ok: false }));
+    if (r.ok) sent++; else await db.waitlist.update({ where: { id: w.id }, data: { nudges: w.nudges, nudgedAt: w.nudgedAt } });
+  }
+  return { sent, done };
+}

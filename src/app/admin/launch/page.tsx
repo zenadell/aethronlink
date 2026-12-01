@@ -47,7 +47,7 @@ export default async function AdminLaunch() {
           <ul className="mt-3 divide-y divide-black/[.05]">
             {list.map((w, i) => (
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13.5px]">
-                <span className="min-w-0"><span className="mr-2 font-semibold tabular-nums text-muted">#{i + 1}</span><span className="font-medium">{w.email}</span>{w.handle && <span className="text-brand"> · knotfy.com/{w.handle}</span>}<span className="text-muted"> · {when(w.createdAt)}{w.refs ? ` · invited ${w.refs}` : ""}{w.country ? ` · ${w.country}` : ""}{w.launchMailAt ? " · emailed" : ""}</span></span>
+                <span className="min-w-0"><span className="mr-2 font-semibold tabular-nums text-muted">#{i + 1}</span><span className="font-medium">{w.email}</span>{w.handle && <span className="text-brand"> · knotfy.com/{w.handle}</span>}<span className="text-muted"> · {when(w.createdAt)}{w.refs ? ` · invited ${w.refs}` : ""}{w.country ? ` · ${w.country}` : ""}{w.launchMailAt ? " · emailed" : ""}{w.nudges >= 99 ? " · has a page" : w.nudges ? ` · ${w.nudges} follow-up${w.nudges > 1 ? "s" : ""}` : ""}</span></span>
                 <RowActions id={w.id} email={w.email} tester={w.tester} />
               </li>
             ))}

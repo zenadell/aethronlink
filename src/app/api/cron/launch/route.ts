@@ -8,5 +8,8 @@ export const maxDuration = 300;
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json(await launchTick(150).catch((e) => ({ error: String(e) })));
+  const tick = await launchTick(150).catch((e) => ({ error: String(e) }));
+  if (req.nextUrl.searchParams.get("nudge") !== "1") return NextResponse.json(tick);
+  const { sendNudges } = await import("@/lib/launch-mail");
+  return NextResponse.json({ tick, nudges: await sendNudges(90).catch((e) => ({ error: String(e) })) });
 }
