@@ -18,8 +18,8 @@ const Words = z.object({
 
 /** The Starter side: the same message as a Signature poster (our renderer, Knotfy's own look). */
 async function starterVersion(note: string) {
-  const w = await askJSON(Words, "You write the words for a Knotfy ad (Knotfy: the WhatsApp selling platform). Short, confident, no emojis, no invented numbers.", `What the ad should say: ${note.trim() || "Sell more on WhatsApp, with your own link, page and AI agent. 7 days free."}`, { effort: "low", maxTokens: 400, name: "showcase_words" });
-  const shot = `data:image/jpeg;base64,${(await readFile(path.join(process.cwd(), "public/upsell/knotfy-app.jpg"))).toString("base64")}`;
+  const w = await askJSON(Words, "You write the words for a Knotfy ad (Knotfy: the WhatsApp selling platform). Short, confident, no emojis, no invented numbers.", `What the ad should say: ${note.trim() || "Sell more on WhatsApp: one link with your products, every social and a WhatsApp order button. 7 days free."}`, { effort: "low", maxTokens: 400, name: "showcase_words" });
+  const shot = `data:image/jpeg;base64,${(await readFile(path.join(process.cwd(), "public/upsell/knotfy-home-phone.jpg"))).toString("base64")}`;
   const png = await renderPost({ layout: "phone", accent: "emerald", type: "bold", pattern: "none", photos: [shot], copy: { kicker: w?.kicker ?? "Free 7 days", headline: w?.headline ?? "Sell more on WhatsApp", sub: "", cta: w?.cta ?? "Start free", points: [], stat: "" } });
   return new Uint8Array(await png.arrayBuffer());
 }

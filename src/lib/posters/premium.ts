@@ -194,20 +194,21 @@ async function showcaseInner(p: { userId: string; templateId: string; note: stri
   if (!template) return { ok: false as const, error: "That design can't be remade (no original image)." };
   const { readFile } = await import("node:fs/promises");
   const path = await import("node:path");
-  const app = await readFile(path.join(process.cwd(), "public/upsell/knotfy-app.jpg"));
+  const app = await readFile(path.join(process.cwd(), "public/upsell/knotfy-home.jpg"));
   const logo = await knotfyMarkPng(512);
   setOwner(p.userId);
   try {
     const out = await runSystemControlledPosterPipeline({
       template,
       request: {
-        prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the professional WhatsApp link, the business page and the AI agent."}
-Only if the design clearly shows a real device screen (a phone, tablet, laptop or monitor) that displays an app or website, you MAY show the attached Knotfy app screenshot on that screen. If a screen is blank, decorative, or shows something that does not need changing, leave it as it is. NEVER put the screenshot on anything that is not a device screen: clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs, cards and every other object keep their original look exactly. Keep every person, object and its position exactly as in the original design.
+        prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the one Knotfy link: a professional page with the seller's products, every social and a WhatsApp order button."}
+Only if the design clearly shows a real device screen (a phone, tablet, laptop or monitor) that displays an app or website, you MAY show the attached screenshot of the Knotfy home page (knotfy.com) on that screen, exactly as it looks. Never show a seller's shop or profile page (no bags, no shop names, no sample products) on any screen. If a screen is blank, decorative, or shows something that does not need changing, leave it as it is. NEVER put the screenshot on anything that is not a device screen: clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs, cards and every other object keep their original look exactly. Keep every person, object and its position exactly as in the original design.
 ${brandRule("knotfy", true)}
+Colours: Knotfy green (#00c46a), white and near-black only. No gold, yellow, orange or brown accents, buttons or panels anywhere in the poster.
 Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
         brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 0,
-        referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy app screenshot (optional: only for a real phone/laptop screen that shows an app; never on other objects)",
+        referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy home page screenshot, knotfy.com (optional: only for a real phone/laptop screen; never on other objects)",
         brandLogoBase64: logo.toString("base64"), brandLogoMimeType: "image/png",
       },
     });
