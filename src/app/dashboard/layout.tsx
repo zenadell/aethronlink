@@ -53,7 +53,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
   // An unfinished page: the next step as a return pop-up (unless they came from that step's email lately).
   let progress: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number; detail?: string } | null = null;
-  if (links.length > 0 && !viewing) {
+  // Not while we're celebrating a finished page on this visit: the next tip can wait for the next one.
+  const celebrating = !!(await db.setting.findUnique({ where: { key: `celebrate:${uid}` } }).catch(() => null));
+  if (links.length > 0 && !viewing && !celebrating) {
     const { pageProgress, PROGRESS, guideHref } = await import("@/lib/page-progress");
     const pr = await pageProgress(links[0].id).catch(() => null);
     if (pr?.next) {
@@ -191,7 +193,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <AssistantDock />
       {!viewing && <NoticeSheet notice={notice} />}
       {!viewing && progress && !journey && <ProgressNudge {...progress} />}
-      {!viewing && community && <CommunityPopup links={community} />}
+      {!viewing && community && !celebrating && <CommunityPopup links={community} />}
       {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>
   );

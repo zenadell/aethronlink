@@ -84,7 +84,7 @@ export function StatusSheet({ open, state, title, body, actions = [], onClose, i
         {state === "working" ? (
           <div className="mt-6 flex justify-center"><span className="inline-flex h-11 items-center gap-2.5 rounded-full bg-ink px-5 text-[14px] font-semibold text-white">Please wait<span className="kn-spin h-4 w-4 rounded-full border-2 border-white/30 border-t-white" /></span></div>
         ) : (
-          <div className="mt-6 flex gap-2.5">{(actions.length ? actions : [{ label: "Close", primary: true }]).map(btn)}</div>
+          <div className={`mt-6 flex gap-2.5 ${actions.length > 2 ? "flex-col [&>*]:flex-none" : ""}`}>{(actions.length ? actions : [{ label: "Close", primary: true }]).map(btn)}</div>
         )}
       </div>
     </div>,

@@ -22,13 +22,18 @@ export async function resolveJourney(userId: string): Promise<Journey | null> {
   const items = await profileReadiness(linkId);
   const missing = items.filter((i) => !i.done);
   if (!missing.length) {
-    const link = await db.link.findUnique({ where: { id: linkId }, select: { title: true } });
+    const link = await db.link.findUnique({ where: { id: linkId }, select: { title: true, slug: true } });
+    const page = link ? `/p/${link.slug}` : "";
     const name = link?.title ?? "Your page";
     if (g && (await db.indexRequest.updateMany({ where: { id: g.id, status: "waiting" }, data: { status: "pending", createdAt: new Date() } })).count) {
-      await db.userNotice.create({ data: { userId, title: `Well done! ${name} is on its way to Google`, body: "Your page is complete, so we've sent your request. The Knotfy team sends it to Google, usually within a day, and we'll message you when it's time to search your name.", ctaLabel: "", ctaHref: "" } });
+      await db.userNotice.create({ data: { userId, title: `Well done! ${name} is on its way to Google`, body: "Your page is complete, so we've sent your request. The Knotfy team sends it to Google, usually within a day, and we'll message you when it's time to search your name.", ctaLabel: "View my page", ctaHref: page } });
     }
     if (f && (await db.featuredRequest.updateMany({ where: { id: f.id, status: "waiting" }, data: { status: "pending", createdAt: new Date() } })).count) {
-      await db.userNotice.create({ data: { userId, title: `Well done! ${name} has asked to be featured`, body: "Your page is complete, so your request is with the Knotfy team. We'll message you the moment you're on the knotfy.com home page.", ctaLabel: "", ctaHref: "" } });
+      await db.userNotice.create({ data: { userId, title: `Well done! ${name} has asked to be featured`, body: "Your page is complete, so your request is with the Knotfy team. We'll message you the moment you're on the knotfy.com home page.", ctaLabel: "View my page", ctaHref: page } });
+    }
+    if (g || f) {
+      const value = JSON.stringify({ title: "Your page is complete!", body: g ? `${name} is in the queue for Google. Well done.` : `${name} has asked to be featured on knotfy.com. Well done.` });
+      await db.setting.upsert({ where: { key: `celebrate:${userId}` }, create: { key: `celebrate:${userId}`, value }, update: { value } }).catch(() => null);
     }
     return null;
   }

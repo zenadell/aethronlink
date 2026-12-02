@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { markNoticeRead } from "@/app/dashboard/notices/actions";
 import { TIER_INFO, type Tier } from "@/lib/plans";
 import { StatusSheet } from "./status-sheet";
+import { confetti } from "@/lib/confetti";
 
 /** The plan a gift notice is about ("You can try Business now"), so the sheet can list what's included. */
 function giftTier(n: { title: string; ctaHref: string }): Tier | null {
@@ -29,6 +30,9 @@ export function NoticeSheet({ notice }: { notice: { id: string; title: string; b
     const t = setTimeout(() => setOpen(true), 600);
     return () => clearTimeout(t);
   }, [notice]);
+  // A finished page ("Well done! …"): celebrate the moment the sheet opens.
+  const win = !!notice?.title.startsWith("Well done!");
+  useEffect(() => { if (open && win) confetti(); }, [open, win]);
   if (!notice) return null;
   const close = () => { remember(notice.id); setOpen(false); void markNoticeRead(notice.id); };
   const tier = giftTier(notice);
@@ -52,6 +56,10 @@ export function NoticeSheet({ notice }: { notice: { id: string; title: string; b
           : [{ label: "Close" }, { label: notice.ctaLabel || "See what's included", primary: true, onClick: () => setShowIncluded(true) }]} />
     );
   }
+  if (win) return (
+    <StatusSheet open={open} state="success" onClose={close} title={notice.title} body={notice.body}
+      actions={[...(notice.ctaHref ? [{ label: notice.ctaLabel || "View my page", href: notice.ctaHref, primary: true }] : []), { label: "Go to my dashboard", href: "/dashboard", primary: !notice.ctaHref }, { label: "Close" }]} />
+  );
   return (
     <StatusSheet open={open} state="success" onClose={close} title={notice.title} body={notice.body}
       actions={notice.ctaHref ? [{ label: "Close" }, { label: notice.ctaLabel || "Open", href: notice.ctaHref, primary: true }] : [{ label: "Close", primary: true }]} />

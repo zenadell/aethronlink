@@ -16,6 +16,7 @@ import { cookies } from "next/headers";
 import { access, googleListed, price } from "@/lib/plans";
 import { UpgradeNudge, type NudgeData } from "@/components/upgrade-nudge";
 import { GoogleFaster } from "@/components/google-faster";
+import { Celebrate } from "@/components/celebrate";
 import { GettingStarted, type Step } from "@/components/getting-started";
 import { readSocials } from "@/lib/socials";
 import { categoryName } from "@/lib/categories";
@@ -135,6 +136,10 @@ export default async function Overview() {
       { key: "share", title: "Put your link in your bio and Status", hint: `Copy knotfy.com/${first.slug} and paste it in your Instagram, TikTok and WhatsApp bio.`, done: allChats > 0, copy: `${appUrl.replace(/^https?:\/\//, "")}/${first.slug}`, cta: "Copy link" },
     ];
   }
+  // Just finished their page (and it went to Google / Featured by itself): celebrate once, here.
+  const cele = await db.setting.findUnique({ where: { key: `celebrate:${user.id}` } }).catch(() => null);
+  let party: { title: string; body: string } | null = null;
+  try { party = cele ? JSON.parse(cele.value) : null; } catch {}
   const { googleFastEligible } = await import("@/lib/google-fast");
   const gState = gReq?.status === "waiting" ? "none" : gReq ? (gReq.status === "done" ? "done" : "pending") : (await googleFastEligible(user).catch(() => false)) ? "none" : null;
   const gMissing = gState === "none" ? (await (await import("@/lib/google-fast")).profileReadiness(links[0].id).catch(() => [])).filter((r) => !r.done) : [];
@@ -182,6 +187,7 @@ export default async function Overview() {
       </div>
 
       {startSteps && <GettingStarted steps={startSteps} />}
+      {party && <Celebrate title={party.title} body={party.body} />}
       {gState && <GoogleFaster business={main.title} state={gState} missing={gMissing.map((r) => r.label)} guideKey={gMissing[0]?.key} popup={gState === "none" && !nudge && gReq?.status !== "waiting"} />}
 
       {/* Stats + chart */}
