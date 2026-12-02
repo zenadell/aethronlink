@@ -81,7 +81,7 @@ export function Hero() {
             </MagnifyLens>
           </div>
           <p className="rise rise-3 mx-auto mt-5 max-w-[700px] text-[19px] leading-[1.42] tracking-[-0.012em] text-muted sm:text-[23px]">
-            Knotfy is the WhatsApp selling platform for Nigerian businesses: a professional WhatsApp link, a page buyers trust, tracking that shows what sells, an AI assistant that does the busywork and ads we run for you.
+            One tap and buyers see your products, your prices and proof you&apos;re real, then message you ready to pay. No more &ldquo;send me your catalogue&rdquo;, no more &ldquo;are you real?&rdquo;, and you finally know which post brought the money.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
           <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · Cancel any time · Works with regular WhatsApp</p>
@@ -127,8 +127,8 @@ export function DashboardSection() {
       <section className="relative bg-[#f5f5f7] pb-32 pt-28 sm:pt-36">
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <Eyebrow>Your dashboard</Eyebrow>
-          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Your money, finally visible.</h2>
-          <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Revenue per channel, what each chat is worth, and when buyers message you. Built from sales you actually logged.</p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Know exactly which post paid off.</h2>
+          <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">See what every place you post actually earned you and when your buyers message, so you post more of what sells. Built from sales you logged.</p>
         </Reveal>
         <ScrollScale className="mx-auto mt-16 max-w-[1080px] px-4 sm:px-8"><DashPreview /></ScrollScale>
       </section>
@@ -142,14 +142,14 @@ export function FeaturesBento() {
       <section className="mx-auto max-w-[1180px] px-4 py-32 sm:px-8">
         <Reveal className="mx-auto max-w-5xl text-center">
           <Eyebrow>Why sellers switch</Eyebrow>
-          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">A free link gets you chats. This gets you answers.</h2>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">A free link gets you chats. Knotfy gets you buyers.</h2>
         </Reveal>
         <div className="grid-cols-1 mt-16 grid gap-5 lg:grid-cols-6">
-          <Reveal className="lg:col-span-4"><Tile kicker="Attribution" title="Every chat arrives tagged with where it came from." body="Your link adds a tiny ref code to the buyer's first message. When they pay, paste it and log the amount. Five seconds, and you know which post earned it."><RefDemo /></Tile></Reveal>
-          <Reveal delay={80} className="lg:col-span-2"><Tile kicker="Reliability" title="Actually opens WhatsApp." body="Instagram and TikTok often strand buyers on a web login page. We go straight to the app."><AppOpenDemo /></Tile></Reveal>
+          <Reveal className="lg:col-span-4"><Tile kicker="Attribution" title="Know which post brought every buyer." body="Your link adds a tiny ref code to the buyer's first message. When they pay, paste it and log the amount. Five seconds, and you know which post earned it."><RefDemo /></Tile></Reveal>
+          <Reveal delay={80} className="lg:col-span-2"><Tile kicker="Reliability" title="Buyers land in your chat, not a login page." body="Instagram and TikTok often strand buyers on a web login. Yours go straight into WhatsApp, ready to order."><AppOpenDemo /></Tile></Reveal>
           <Reveal className="lg:col-span-2"><Tile kicker="Ban insurance" title="Banned? Lose nothing." body="One tap moves every link, bio and printed QR to your backup number."><BanSwitchDemo /></Tile></Reveal>
-          <Reveal delay={80} className="lg:col-span-2"><Tile kicker="Weekly report" title="Your money, by channel." body="Every Monday: what sold, where it came from, what to post more of."><ReportDemo /></Tile></Reveal>
-          <Reveal delay={160} className="lg:col-span-2"><Tile kicker="Trust page" title="Buyers pay first." body="Delivery and refund terms, plus facts we can confirm."><TrustDemo /></Tile></Reveal>
+          <Reveal delay={80} className="lg:col-span-2"><Tile kicker="Weekly report" title="Start every week knowing what to post." body="Every Monday: what sold, where it came from, and what to post more of."><ReportDemo /></Tile></Reveal>
+          <Reveal delay={160} className="lg:col-span-2"><Tile kicker="Trust page" title="Buyers trust you before they ask." body="Your delivery and refund terms up front, plus facts Knotfy confirms about you."><TrustDemo /></Tile></Reveal>
         </div>
       </section>
     </>
@@ -163,7 +163,7 @@ export function AgentSection({ bare = false }: { bare?: boolean } = {}) {
         {!bare && (
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Your Knotfy AI assistant</span></p>
-          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Let your assistant work for you.</h2>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Get your evenings back.</h2>
           <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Your assistant logs sales from payment screenshots, writes your posts and captions, drafts replies to buyers, finds old customers worth messaging, and every Monday tells you where the money came from. You just sell.</p>
         </Reveal>
         )}
@@ -179,8 +179,8 @@ export function HowItWorks() {
       <section className="relative bg-[#f5f5f7] py-32">
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
           <Eyebrow>How it works</Eyebrow>
-          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">One link per place you post.</h2>
-          <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">/amaka/ig in your bio, /amaka/status on Status, a QR on your flyers. Every chat comes in labelled.</p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">See which place brings your buyers.</h2>
+          <p className="mx-auto mt-6 max-w-[600px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Put /amaka/ig in your bio, /amaka/status on your Status and a QR on your flyers, and every chat tells you where that buyer found you.</p>
         </Reveal>
         <Reveal className="mt-16 px-3 sm:px-6"><HeroStage /></Reveal>
         <div className="grid-cols-1 mx-auto mt-20 grid max-w-[1080px] gap-5 px-4 sm:px-8 md:grid-cols-3">
@@ -284,7 +284,7 @@ export function CTASection() {
           <Reveal className="relative">
             <div className="mx-auto mb-8 w-fit"><Mark size={64} /></div>
             <h2 className="mx-auto max-w-3xl text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[72px]">Your next post could be your best seller.</h2>
-            <p className="mt-5 text-[20px] text-muted">Get your link, your page, your assistant and your ads. Free for 7 days.</p>
+            <p className="mt-5 text-[20px] text-muted">Your page is 2 minutes away. Free for 7 days.</p>
             <div className="mt-10 flex justify-center"><Claim id="claim-cta" /></div>
           </Reveal>
         </div>

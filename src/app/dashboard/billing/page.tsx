@@ -6,6 +6,7 @@ import { featureOn } from "@/lib/features";
 import { fmtMoney } from "@/lib/money";
 import { mockBilling } from "@/lib/paystack";
 import { PlanCards } from "@/components/plan-cards";
+import { GoogleReviewOptIn } from "@/components/google-review-optin";
 import { cancelRenewal, updateCard } from "./actions";
 import { aiQuota } from "@/lib/ai";
 
@@ -40,6 +41,7 @@ function Meter({ label, used, limit, note }: { label: string; used: number; limi
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ paid?: string; error?: string; cancelled?: string; trial?: string }> }) {
   const user = await requireUser();
+  const lastPay = (await searchParams).paid ? await db.payment.findFirst({ where: { userId: user.id, paidAt: { gt: new Date(Date.now() - 864e5) } }, orderBy: { paidAt: "desc" }, select: { reference: true } }) : null;
   const sp = await searchParams;
   const acc = access(user);
   const seller = acc.state === "pro" || (acc.state === "grace" && acc.paid);
@@ -83,6 +85,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <b>You&apos;re trying {user.giftTier === "business" ? "Business" : "Pro"}, a gift from the Knotfy team,</b> until {user.giftEndsAt.toLocaleString("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}. Afterwards your account goes back to how it was, with nothing to cancel. Like it? Choose a plan below to keep it.
         </div>
       )}
+      {sp.paid && lastPay && <GoogleReviewOptIn orderId={lastPay.reference} email={user.email} country={(user.signupCountry ?? "NG").toUpperCase().slice(0, 2)} />}
       {sp.paid && <UrlSheet param="paid" state="success" title="Payment received" body={<>You&apos;re on <b className="font-semibold text-ink">{planName}</b>. Your links are live and everything is unlocked. A receipt is on its way to your email.</>} actions={[{ label: "Close" }, { label: "Go to dashboard", href: "/dashboard", primary: true }]} />}
       {sp.trial === "used" && <div role="alert" className="rounded-[18px] bg-[#fff8eb] px-5 py-4 text-[14px] text-[#7a4b00]"><b>That WhatsApp number already used its free trial.</b> Your link is saved. Choose a plan below to switch it on.</div>}
       {sp.cancelled && <div className="rounded-[18px] bg-white px-5 py-4 text-[14px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">{acc.state === "trial" ? <>Done. <b>You won&apos;t be charged.</b> Your free trial keeps running until {acc.endsAt && fmtDate(acc.endsAt)}, then your links pause until you choose a plan.</> : <>Auto-renew is off. You keep {planName} until {user.planExpiresAt && fmtDate(user.planExpiresAt)}. After that your links pause until you renew.</>}</div>}

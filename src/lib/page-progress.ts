@@ -7,16 +7,16 @@ import { db } from "./db";
  */
 export type ProgressKey = "message" | "logo" | "photos" | "products" | "bio" | "social" | "checksocial" | "linkinbio" | "promises" | "city";
 export const PROGRESS: Record<ProgressKey, { title: (biz: string) => string; why: string; cta: string }> = {
-  message: { title: () => "Fix the message buyers send you", why: "When a buyer taps \u201cChat on WhatsApp\u201d, your starting message is typed into their chat for them to send you. Right now it reads like you talking, so buyers get confused. Write it as the buyer would, like \u201cHi! I'm interested in your dresses.\u201d", cta: "Fix my message" },
-  logo: { title: (b) => `Add your logo to ${b}`, why: "Pages with a profile picture look like a real business. It's the first thing a buyer sees, before your name.", cta: "Add my logo" },
-  photos: { title: () => "Show more of what you sell", why: "Buyers decide in seconds. A page with at least 3 photos answers “what do you have?” before they even ask.", cta: "Add photos" },
-  products: { title: () => "Add prices to your products", why: "The first message most buyers send is “how much?”. When names and prices are on your page, the buyers who message you are ready to order.", cta: "Add names and prices" },
-  bio: { title: (b) => `Tell buyers what ${b} is about`, why: "Two lines on what you sell and where you are. It's what Google reads, and what makes a stranger trust you. We can write it for you in one tap.", cta: "Write my description" },
-  social: { title: () => "Connect your Instagram or TikTok", why: "Before paying, buyers check your Instagram for real posts and followers. Link it so they find it in one tap instead of searching for you.", cta: "Connect my socials" },
-  checksocial: { title: () => "Check your social links open", why: "One wrong letter sends buyers to \u201cprofile isn't available\u201d, and they leave. Tap \u201cCheck it opens\u201d next to each link to make sure it opens your real page.", cta: "Check my links" },
-  linkinbio: { title: (b) => `Put ${b}'s Knotfy link in your bio`, why: "Every post you make sends people to your bio. With your Knotfy link there, one tap shows them your products, prices and WhatsApp button, and Knotfy tells you which post brought each chat.", cta: "Show me how" },
-  promises: { title: () => "Add your delivery and payment details", why: "“Do you deliver to Abuja? How do I pay?” Answer it once on your page and skip that back-and-forth in every chat.", cta: "Add my details" },
-  city: { title: () => "Add your city", why: "Buyers trust sellers they can place, and it helps people near you find you on Google.", cta: "Add my city" },
+  message: { title: () => "Make every chat start the right way", why: "When a buyer taps \u201cChat on WhatsApp\u201d, your starting message is typed into their chat for them to send you. Right now it reads like you talking, so buyers get confused. Write it as the buyer would, like \u201cHi! I'm interested in your dresses.\u201d", cta: "Fix my message" },
+  logo: { title: (b) => `Make ${b} look like the real business it is`, why: "The first thing a buyer sees is your picture, before your name. A logo or clear photo tells them you're a real business. Add yours in a few seconds.", cta: "Add my logo" },
+  photos: { title: () => "Let buyers see what you sell before they ask", why: "Buyers decide in seconds. A page with at least 3 photos answers “what do you have?” before they even ask.", cta: "Add photos" },
+  products: { title: () => "Get chats from buyers who already know the price", why: "The first message most buyers send is “how much?”. When names and prices are on your page, the buyers who message you are ready to order.", cta: "Add names and prices" },
+  bio: { title: (b) => `Help strangers trust ${b} in two lines`, why: "Two lines on what you sell and where you are. It's what Google reads, and what makes a stranger trust you. We can write it for you in one tap.", cta: "Write my description" },
+  social: { title: () => "Let buyers check you out in one tap", why: "Before paying, buyers check your Instagram for real posts and followers. Link it so they find it in one tap instead of searching for you.", cta: "Connect my socials" },
+  checksocial: { title: () => "Make sure buyers can actually reach your socials", why: "One wrong letter sends buyers to \u201cprofile isn't available\u201d, and they leave. Tap \u201cCheck it opens\u201d next to each link to make sure it opens your real page.", cta: "Check my links" },
+  linkinbio: { title: (b) => `Turn every post into buyers for ${b}`, why: "Every post you make sends people to your bio. With your Knotfy link there, one tap shows them your products, prices and WhatsApp button, and Knotfy tells you which post brought each chat.", cta: "Show me how" },
+  promises: { title: () => "Stop answering \u201cdo you deliver?\u201d in every chat", why: "“Do you deliver to Abuja? How do I pay?” Answer it once on your page and skip that back-and-forth in every chat.", cta: "Add my details" },
+  city: { title: () => "Get found by buyers near you", why: "Buyers trust a seller they can place, and people near you can find you on Google. It takes one word.", cta: "Add my city" },
 };
 const ORDER: ProgressKey[] = ["message", "logo", "photos", "products", "bio", "social", "checksocial", "linkinbio", "promises", "city"];
 
