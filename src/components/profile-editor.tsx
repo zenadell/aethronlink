@@ -262,31 +262,32 @@ function Row({ label, children, id }: { label: string; children: React.ReactNode
 const field = "mt-0.5 block w-full resize-none bg-transparent text-[15px] leading-snug text-ink outline-none placeholder:text-faint";
 const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)] divide-y divide-black/[.05]";
 
-/** "Write it for me": paste a social link, a bio or a few words; the AI fills in the description to edit. */
-function BioWriter({ linkId, onWrite }: { linkId: string; onWrite: (bio: string) => void }) {
+/** "Write it for me": from their own page (one tap), by improving what they wrote, or from a link/their words. */
+function BioWriter({ linkId, onWrite, getCurrent }: { linkId: string; onWrite: (bio: string) => void; getCurrent: () => string }) {
   const [open, setOpen] = useState(false);
   const [src, setSrc] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<null | "page" | "improve" | "source">(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const go = async () => {
-    setBusy(true); setMsg(null);
-    const r = await writeBio({ linkId, source: src }).catch(() => ({ error: "Couldn't reach Knotfy. Try again." } as { bio?: string; error?: string }));
-    setBusy(false);
-    if (r.bio) { onWrite(r.bio); setOpen(false); setSrc(""); setMsg("Done. Check it, change anything you like, then Save changes."); }
+  const run = async (mode: "page" | "improve" | "source") => {
+    setBusy(mode); setMsg(null);
+    const r = await writeBio({ linkId, mode, source: src, current: getCurrent() }).catch(() => ({ error: "Couldn't reach Knotfy. Try again." } as { bio?: string; error?: string }));
+    setBusy(null);
+    if (r.bio) { onWrite(r.bio); setOpen(false); setSrc(""); setMsg("Done. Check it, change anything you like, then tap Save changes."); }
     else setMsg(r.error ?? "Something went wrong.");
   };
+  const chip = "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition disabled:opacity-50";
   return (
     <div className="px-4 py-3">
-      {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-[#f1fbf5] px-3 py-1.5 text-[13px] font-semibold text-[#0a7d48]">✨ Write it for me</button>
-      ) : (
-        <div className="space-y-2">
-          <p className="text-[13px] text-muted">Paste your Instagram or TikTok link, your current bio or a few captions, or just describe what you sell in a few words.</p>
-          <textarea value={src} onChange={(e) => setSrc(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder="e.g. instagram.com/amakabags, or: I make handmade leather bags and totes in Lekki" className="w-full resize-none rounded-[12px] bg-black/[.04] px-3 py-2.5 text-[14px] outline-none focus:bg-black/[.06]" />
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { setOpen(false); setMsg(null); }} className="h-9 rounded-full px-3 text-[13px] text-muted">Cancel</button>
-            <button type="button" disabled={busy || src.trim().length < 3} onClick={go} className="h-9 flex-1 rounded-full bg-ink text-[13.5px] font-semibold text-white disabled:opacity-50">{busy ? "Writing…" : "Write my description"}</button>
-          </div>
+      <p className="text-[11.5px] font-medium text-muted">Let AI write your description</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" disabled={!!busy} onClick={() => run("page")} className={`${chip} bg-[#0b3d26] text-white`}>{busy === "page" ? "Reading your page…" : "✨ Write it from my page"}</button>
+        <button type="button" disabled={!!busy} onClick={() => run("improve")} className={`${chip} bg-[#f1fbf5] text-[#0a7d48]`}>{busy === "improve" ? "Improving…" : "Improve what I wrote"}</button>
+        <button type="button" disabled={!!busy} onClick={() => setOpen((o) => !o)} className={`${chip} bg-black/[.04] text-ink`}>From a link or my words</button>
+      </div>
+      {open && (
+        <div className="mt-3 space-y-2">
+          <textarea value={src} onChange={(e) => setSrc(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder="Paste your Instagram or TikTok link, your bio or a few captions, or just describe what you sell" className="w-full resize-none rounded-[12px] bg-black/[.04] px-3 py-2.5 text-[14px] outline-none focus:bg-black/[.06]" />
+          <button type="button" disabled={!!busy || src.trim().length < 3} onClick={() => run("source")} className="h-9 w-full rounded-full bg-ink text-[13.5px] font-semibold text-white disabled:opacity-50">{busy === "source" ? "Writing…" : "Write my description"}</button>
         </div>
       )}
       {msg && <p className="mt-2 text-[12.5px] text-muted">{msg}</p>}
@@ -330,7 +331,7 @@ export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?
             {cat === "other" && <input name="categoryLabel" maxLength={40} defaultValue={link.categoryLabel ?? ""} placeholder="What kind of business? e.g. Software developer" className={`${field} mt-2 border-t border-black/[.05] pt-2`} />}
           </Row>
           <div id="guide-bio" className="scroll-mt-28" />
-          <BioWriter linkId={link.id} onWrite={(b) => { if (bioRef.current) { bioRef.current.value = b; if (formRef.current) track(formRef.current); } }} />
+          <BioWriter linkId={link.id} getCurrent={() => bioRef.current?.value ?? ""} onWrite={(b) => { if (bioRef.current) { bioRef.current.value = b; if (formRef.current) track(formRef.current); } }} />
           <Row label="Short bio"><textarea ref={bioRef} name="bio" rows={4} maxLength={280} defaultValue={link.bio} placeholder="Handmade leather bags. Every piece made to order in our Lagos studio." className={field} /></Row>
           <Row id="guide-city" label="City"><input name="city" defaultValue={link.city} placeholder="Lekki, Lagos" className={field} /></Row>
         </div>

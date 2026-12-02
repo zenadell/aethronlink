@@ -105,7 +105,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "LocalBusiness", "@id": `${pageUrl}#business`, name: link.title, alternateName: [`knotfy.com/${link.slug}`, link.slug], identifier: link.slug, description: link.bio || undefined, url: pageUrl,
+        "@type": "LocalBusiness", "@id": `${pageUrl}#business`, name: link.title, alternateName: [...new Set([link.title.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), `knotfy.com/${link.slug}`, link.slug].filter((n) => n && n !== link.title))], identifier: link.slug, description: link.bio || undefined, url: pageUrl,
         image: [logo ? `${app}/api/photo/${logo}` : `${app}/api/preview/${link.id}`, ...photos.slice(0, 5).map((id) => `${app}/api/photo/${id}`)],
         address: link.city ? { "@type": "PostalAddress", addressLocality: link.city, addressCountry: "NG" } : undefined,
         areaServed: link.deliveryAreas || city || undefined,

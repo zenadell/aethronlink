@@ -11,7 +11,7 @@ const TIPS: Record<string, string> = {
   logo: "Tap the round picture to add your logo or a clear photo of you. Tap the big banner to add a cover.",
   photos: "Tap “Add photo” to add your products. Then tap each photo to add its name and price.",
   products: "Tap a product photo to add its name and price.",
-  bio: "Tap “Write it for me”: paste your Instagram link or a few words and we'll write your description.",
+  bio: "Tap “Write it from my page” and we'll write your description from your products. Then tap Save changes.",
   city: "Type your city, like “Lekki, Lagos”, then tap Save changes at the bottom.",
   category: "Pick what you sell. If it's not listed, choose “Something else” and type it.",
   social: "Tap a platform and add your username, like your Instagram or TikTok.",
