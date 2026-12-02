@@ -16,6 +16,8 @@ import { cookies } from "next/headers";
 import { access, googleListed, price } from "@/lib/plans";
 import { UpgradeNudge, type NudgeData } from "@/components/upgrade-nudge";
 import { GoogleFaster } from "@/components/google-faster";
+import { GettingStarted, type Step } from "@/components/getting-started";
+import { readSocials } from "@/lib/socials";
 import { categoryName } from "@/lib/categories";
 import { getCoach } from "@/lib/coach";
 import type { ChannelOpt } from "@/components/log-sale";
@@ -120,6 +122,19 @@ export default async function Overview() {
   const nudge = await upgradeNudge(user).catch(() => null);
   // Pro/Business: a card to get their page on Google faster (hidden once the team has sent it).
   const gReq = googleListed(user) ? await db.indexRequest.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { status: true } }).catch(() => null) : null;
+  // The first weeks: a checklist of the next steps, ticked off from what they've actually done.
+  let startSteps: Step[] | null = null;
+  const first = await db.link.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { slug: true, createdAt: true, socials: true, instagram: true, tiktok: true, photos: { where: { kind: "photo" }, select: { name: true } } } });
+  if (first && Date.now() - first.createdAt.getTime() < 30 * 864e5) {
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
+    startSteps = [
+      { key: "page", title: "Create your page", hint: "", done: true },
+      { key: "photos", title: "Add photos of what you sell", hint: "Buyers trust what they can see.", done: first.photos.length > 0, href: "/dashboard/profile", cta: "Add photos" },
+      { key: "names", title: "Name and price your products", hint: "Tap a photo in Profile to add its name and price.", done: first.photos.some((p) => p.name), href: "/dashboard/profile", cta: "Add prices" },
+      { key: "socials", title: "Add your Instagram or TikTok", hint: "Your page shows every social you add.", done: readSocials(first.socials, { instagram: first.instagram ?? undefined, tiktok: first.tiktok ?? undefined }).length > 0, href: "/dashboard/profile", cta: "Add socials" },
+      { key: "share", title: "Put your link in your bio and Status", hint: `Copy knotfy.com/${first.slug} and paste it in your Instagram, TikTok and WhatsApp bio.`, done: allChats > 0, copy: `${appUrl.replace(/^https?:\/\//, "")}/${first.slug}`, cta: "Copy link" },
+    ];
+  }
   const { googleFastEligible } = await import("@/lib/google-fast");
   const gState = gReq ? (gReq.status === "done" ? "done" : "pending") : (await googleFastEligible(user).catch(() => false)) ? "none" : null;
 
@@ -165,6 +180,7 @@ export default async function Overview() {
         </div>
       </div>
 
+      {startSteps && <GettingStarted steps={startSteps} />}
       {gState && <GoogleFaster business={main.title} state={gState} popup={gState === "none" && !nudge} />}
 
       {/* Stats + chart */}

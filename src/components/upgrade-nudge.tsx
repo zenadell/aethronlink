@@ -1,4 +1,5 @@
 "use client";
+import { POPUP, usePopupTurn } from "@/lib/popup-queue";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -23,7 +24,8 @@ const SNOOZE_DAYS = 5;
 const key = (k: string) => `kn-upsell:${k}`;
 
 export function UpgradeNudge({ data }: { data: NudgeData }) {
-  const [open, setOpen] = useState(false);
+  const [want, setOpen] = useState(false);
+  const open = usePopupTurn("upgrade", want, POPUP.upgrade); // waits its turn behind other pop-ups
   useEffect(() => {
     try {
       const last = Number(localStorage.getItem(key(data.kind)) || 0);

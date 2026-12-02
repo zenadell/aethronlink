@@ -1,4 +1,5 @@
 "use client";
+import { POPUP, usePopupTurn } from "@/lib/popup-queue";
 import { useEffect, useState } from "react";
 import { markNoticeRead } from "@/app/dashboard/notices/actions";
 import { TIER_INFO, type Tier } from "@/lib/plans";
@@ -20,7 +21,8 @@ const seenIds = (): string[] => { try { return JSON.parse(sessionStorage.getItem
 const remember = (id: string) => { try { sessionStorage.setItem(SEEN, JSON.stringify([...seenIds(), id].slice(-50))); } catch {} };
 
 export function NoticeSheet({ notice }: { notice: { id: string; title: string; body: string; ctaLabel: string; ctaHref: string } | null }) {
-  const [open, setOpen] = useState(false);
+  const [want, setOpen] = useState(false);
+  const open = usePopupTurn(`notice:${notice?.id ?? ""}`, want, POPUP.notice); // waits its turn behind other pop-ups
   const [showIncluded, setShowIncluded] = useState(false);
   useEffect(() => {
     if (!notice || seenIds().includes(notice.id)) return;

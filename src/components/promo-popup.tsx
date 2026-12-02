@@ -1,4 +1,5 @@
 "use client";
+import { POPUP, usePopupTurn } from "@/lib/popup-queue";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -11,7 +12,8 @@ type P = { id: string; title: string; body: string; ctaLabel: string; hasImage: 
  */
 export function PromoPopup({ where }: { where: "site" | "dashboard" }) {
   const [p, setP] = useState<P | null>(null);
-  const [open, setOpen] = useState(false);
+  const [want, setOpen] = useState(false);
+  const open = usePopupTurn("promo", want, POPUP.promo); // waits its turn behind other pop-ups
   useEffect(() => {
     let alive = true, t: ReturnType<typeof setTimeout> | undefined;
     const force = new URLSearchParams(location.search).get("promo");

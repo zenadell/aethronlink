@@ -26,6 +26,7 @@ import { stopViewing } from "../admin/actions";
 import { Avatar } from "@/components/avatar";
 import { AssistantDock } from "@/components/assistant/dock";
 import { NoticeSheet } from "@/components/notice-sheet";
+import { WelcomeGuide } from "@/components/welcome-guide";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
@@ -155,6 +156,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <TabBar hide={hidden} fresh={newHrefs} />
       {(isAdmin || fs.assistant) && <AssistantDock />}
       {!viewing && <NoticeSheet notice={notice} />}
+      {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>
   );
 }

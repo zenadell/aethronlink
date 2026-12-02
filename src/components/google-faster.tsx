@@ -1,4 +1,5 @@
 "use client";
+import { POPUP, usePopupTurn } from "@/lib/popup-queue";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { askGoogleFaster } from "@/app/dashboard/google-actions";
@@ -8,7 +9,8 @@ export function GoogleFaster({ business, state, popup = false }: { business: str
   const [now, setNow] = useState(state);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  const [open, setOpen] = useState(false);
+  const [want, setOpen] = useState(false);
+  const open = usePopupTurn("google", want, POPUP.google); // waits its turn behind other pop-ups
   // The pop-up shows once per seller; after that, the card on the Overview stays for later.
   useEffect(() => {
     if (!popup) return;
