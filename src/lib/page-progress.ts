@@ -5,17 +5,19 @@ import { db } from "./db";
  * What a seller's page is still missing, most important first, with why it matters to them. Used by the
  * personal "next step" emails and the return pop-up; each step opens Profile with the guide on that field.
  */
-export type ProgressKey = "logo" | "photos" | "products" | "bio" | "social" | "promises" | "city";
+export type ProgressKey = "logo" | "photos" | "products" | "bio" | "social" | "checksocial" | "linkinbio" | "promises" | "city";
 export const PROGRESS: Record<ProgressKey, { title: (biz: string) => string; why: string; cta: string }> = {
   logo: { title: (b) => `Add your logo to ${b}`, why: "Pages with a profile picture look like a real business. It's the first thing a buyer sees, before your name.", cta: "Add my logo" },
   photos: { title: () => "Show more of what you sell", why: "Buyers decide in seconds. A page with at least 3 photos answers “what do you have?” before they even ask.", cta: "Add photos" },
   products: { title: () => "Add prices to your products", why: "The first message most buyers send is “how much?”. When names and prices are on your page, the buyers who message you are ready to order.", cta: "Add names and prices" },
   bio: { title: (b) => `Tell buyers what ${b} is about`, why: "Two lines on what you sell and where you are. It's what Google reads, and what makes a stranger trust you. We can write it for you in one tap.", cta: "Write my description" },
   social: { title: () => "Connect your Instagram or TikTok", why: "Before paying, buyers check your Instagram for real posts and followers. Link it so they find it in one tap instead of searching for you.", cta: "Connect my socials" },
+  checksocial: { title: () => "Check your social links open", why: "One wrong letter sends buyers to \u201cprofile isn't available\u201d, and they leave. Tap \u201cCheck it opens\u201d next to each link to make sure it opens your real page.", cta: "Check my links" },
+  linkinbio: { title: (b) => `Put ${b}'s Knotfy link in your bio`, why: "Every post you make sends people to your bio. With your Knotfy link there, one tap shows them your products, prices and WhatsApp button, and Knotfy tells you which post brought each chat.", cta: "Show me how" },
   promises: { title: () => "Add your delivery and payment details", why: "“Do you deliver to Abuja? How do I pay?” Answer it once on your page and skip that back-and-forth in every chat.", cta: "Add my details" },
   city: { title: () => "Add your city", why: "Buyers trust sellers they can place, and it helps people near you find you on Google.", cta: "Add my city" },
 };
-const ORDER: ProgressKey[] = ["logo", "photos", "products", "bio", "social", "promises", "city"];
+const ORDER: ProgressKey[] = ["logo", "photos", "products", "bio", "social", "checksocial", "linkinbio", "promises", "city"];
 
 export async function pageProgress(linkId: string) {
   const l = await db.link.findUnique({
@@ -25,12 +27,26 @@ export async function pageProgress(linkId: string) {
   if (!l) return null;
   const { readSocials } = await import("./socials");
   const photos = l.photos.filter((p) => p.kind === "photo");
+  const socials = readSocials(l.socials, { instagram: l.instagram ?? undefined, tiktok: l.tiktok ?? undefined });
+  const [okRow, missRow, bioRow, bioChats] = await Promise.all([
+    db.setting.findUnique({ where: { key: `socialok:${linkId}` } }),
+    db.setting.findUnique({ where: { key: `socialcheck:${linkId}` } }),
+    db.setting.findUnique({ where: { key: `biolink:${linkId}` } }),
+    db.handoff.count({ where: { linkId, isBot: false, channel: { key: { in: ["ig", "tt", "fb", "x"] } } } }),
+  ]);
+  const list = (v?: string) => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
+  const confirmed = list(okRow?.value), flagged = list(missRow?.value);
+  const { VERIFIABLE } = await import("./social-check");
   const done: Record<ProgressKey, boolean> = {
     logo: l.photos.some((p) => p.kind === "logo"),
     photos: photos.length >= 3,
     products: photos.filter((p) => p.name && p.price != null).length >= 2,
     bio: l.bio.trim().length >= 40,
-    social: readSocials(l.socials, { instagram: l.instagram ?? undefined, tiktok: l.tiktok ?? undefined }).length > 0,
+    social: socials.length > 0,
+    // Every link either checked by us (YouTube, Telegram, websites) or opened by the seller, and none not found.
+    checksocial: socials.length > 0 && flagged.length === 0 && socials.every((x) => VERIFIABLE.includes(x.p) || confirmed.includes(`${x.p}:${x.h}`)),
+    // They said they added it, or buyers are already arriving from a bio link.
+    linkinbio: !!bioRow || bioChats > 0,
     promises: [l.deliveryTime, l.deliveryAreas, l.paymentMethods, l.refundPolicy].some((v) => v.trim().length > 0),
     city: l.city.trim().length >= 2,
   };
@@ -39,7 +55,11 @@ export async function pageProgress(linkId: string) {
 }
 
 const app = () => (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
-export const guideHref = (k: ProgressKey, fromEmail = false) => `/dashboard/profile?guide=${k}${fromEmail ? `&from=email&nudge=${k}` : ""}`;
+export const guideHref = (k: ProgressKey, fromEmail = false) => {
+  const tail = fromEmail ? `from=email&nudge=${k}` : "";
+  if (k === "linkinbio") return `/dashboard/bio-link${tail ? `?${tail}` : ""}`;
+  return `/dashboard/profile?guide=${k === "checksocial" ? "social" : k}${tail ? `&${tail}` : ""}`;
+};
 
 /**
  * Sends one seller their next-step email: the most important missing thing, why it matters, and a button

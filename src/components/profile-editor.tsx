@@ -1,7 +1,8 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
+import { confirmSocial, deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
+import { handleProblem } from "@/lib/social-check";
 import { fmtMoney } from "@/lib/money";
 import { writeBio } from "@/app/dashboard/bio-actions";
 import { CATEGORIES } from "@/lib/categories";
@@ -182,7 +183,8 @@ export function PhotoStrip({ linkId, photos, items = [], currency = "NGN" }: { l
 }
 
 /* ── 3. Socials: rows like the public page; add by tapping a platform ── */
-export function SocialsEditor({ linkId, initial, limit, planName }: { linkId: string; initial: Social[]; limit: number; planName: string }) {
+export function SocialsEditor({ linkId, initial, limit, planName, confirmed = [], missing = [] }: { linkId: string; initial: Social[]; limit: number; planName: string; confirmed?: string[]; missing?: string[] }) {
+  const [ok, setOk] = useState<string[]>(confirmed);
   const [state, action, pending] = useActionState<FormState, FormData>(updateSocials, undefined);
   const [list, setList] = useState<Social[]>(initial);
   const [focus, setFocus] = useState<number | null>(null);
@@ -209,7 +211,21 @@ export function SocialsEditor({ linkId, initial, limit, planName }: { linkId: st
                   <span className="block text-[11.5px] font-medium text-muted">{PLATFORMS[x.p].name}{i >= limit && <span className="ml-1.5 rounded-full bg-warn-soft px-1.5 py-px text-[10.5px] text-warn">Hidden on your plan</span>}</span>
                   <input ref={(el) => { inputs.current[i] = el; }} value={x.h} onChange={(e) => setList((l) => l.map((y, j) => (j === i ? { ...y, h: e.target.value } : y)))}
                     placeholder={PLATFORMS[x.p].placeholder} className="block w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
+                  {(() => {
+                    const h = x.h.trim().replace(/^@/, "");
+                    const typo = handleProblem(x.p, h);
+                    if (typo) return <span className="mt-0.5 block text-[12px] leading-snug text-warn">{typo}</span>;
+                    if (missing.includes(`${x.p}:${h}`)) return <span className="mt-0.5 block text-[12px] leading-snug text-danger">We couldn&apos;t find this account on {PLATFORMS[x.p].name}. Check the spelling.</span>;
+                    return null;
+                  })()}
                 </label>
+                {x.h.trim() && !handleProblem(x.p, x.h.trim().replace(/^@/, "")) && (
+                  ok.includes(`${x.p}:${x.h.trim().replace(/^@/, "")}`)
+                    ? <span className="shrink-0 rounded-full bg-[#f1fbf5] px-2.5 py-1 text-[11.5px] font-semibold text-[#0a7d48]">✓ Opens</span>
+                    : <a href={PLATFORMS[x.p].url(x.h.trim().replace(/^@/, ""))} target="_blank" rel="noopener noreferrer"
+                        onClick={() => { const h = x.h.trim().replace(/^@/, ""); setOk((o) => [...o, `${x.p}:${h}`]); void confirmSocial(linkId, x.p, h).catch(() => null); }}
+                        className="shrink-0 rounded-full bg-black/[.05] px-2.5 py-1 text-[11.5px] font-semibold text-ink hover:bg-black/[.08]">Check it opens ↗</a>
+                )}
                 <button type="button" aria-label={`Remove ${PLATFORMS[x.p].name}`} onClick={() => setList((l) => l.filter((_, j) => j !== i))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-faint transition hover:bg-black/[.05] hover:text-ink">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
@@ -239,7 +255,7 @@ export function SocialsEditor({ linkId, initial, limit, planName }: { linkId: st
         )}
         {(dirty || pending || state?.ok) && (
           <div className="flex items-center justify-between gap-3 border-t border-black/[.05] bg-[#fafaf8] px-4 py-2.5">
-            <span className="text-[12.5px] text-muted">{dirty ? "Unsaved changes" : "Saved"}</span>
+            <span className={`text-[12.5px] ${!dirty && state?.warn ? "text-danger" : "text-muted"}`}>{dirty ? "Unsaved changes" : state?.warn ?? "Saved"}</span>
             <button disabled={pending || !dirty} className="h-8 rounded-full bg-ink px-4 text-[13px] font-medium text-white transition hover:bg-black disabled:opacity-40">{pending ? "Saving…" : "Save"}</button>
           </div>
         )}

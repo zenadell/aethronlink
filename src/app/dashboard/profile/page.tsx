@@ -31,6 +31,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   ]);
   const [mottoOn, designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
   const pv = await previewAssets(link.id);
+  const [okRow, missRow] = await Promise.all([db.setting.findUnique({ where: { key: `socialok:${link.id}` } }), db.setting.findUnique({ where: { key: `socialcheck:${link.id}` } })]);
+  const parseList = (v?: string) => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
+  const socialOk = parseList(okRow?.value), socialMissing = parseList(missRow?.value);
   const chans = await db.channel.findMany({ where: { linkId: pick.id, key: { not: "page" } }, select: { landing: true } });
   const logo = media.find((m) => m.kind === "logo")?.id ?? null;
   const photos = media.filter((m) => m.kind === "photo").map((m) => m.id);
@@ -62,7 +65,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <Suspense><GuideSpot /></Suspense>
         <div id="guide-logo" className="scroll-mt-28" /><ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
         <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
-        <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
+        <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />

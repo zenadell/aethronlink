@@ -15,7 +15,7 @@ const TIPS: Record<string, string> = {
   bio: "Tap “Write it from my page” and we'll write your description from your products. Then tap Save changes.",
   city: "Type your city, like “Lekki, Lagos”, then tap Save changes at the bottom.",
   category: "Pick what you sell. If it's not listed, choose “Something else” and type it.",
-  social: "Tap a platform and add your username, like your Instagram or TikTok.",
+  social: "Add your Instagram or TikTok username, tap Save, then tap \u201cCheck it opens\u201d to make sure it opens your real page.",
   promises: "Fill in how long delivery takes, where you deliver, how buyers pay and your refund rule. Then tap Save changes.",
 };
 const ALIAS: Record<string, string> = { products: "photos" };

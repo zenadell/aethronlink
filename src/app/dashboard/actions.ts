@@ -18,7 +18,7 @@ import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messag
 import { formatPhone } from "@/lib/phone";
 import { BRAND_HOST } from "@/lib/brand";
 
-export type FormState = { error?: string; ok?: string; upgrade?: boolean; fields?: Record<string, string> } | undefined;
+export type FormState = { error?: string; ok?: string; warn?: string; upgrade?: boolean; fields?: Record<string, string> } | undefined;
 
 async function ownLink(userId: string, linkId: string) {
   const link = await db.link.findFirst({ where: { id: linkId, userId } });
@@ -387,10 +387,18 @@ export async function updateSocials(_: FormState, fd: FormData): Promise<FormSta
   if (list.length > allowed && list.length > had) return { error: `Your plan shows up to ${allowed} social links. Upgrade to show more.` };
   const ig = list.find((x) => x.p === "instagram")?.h ?? "", tt = list.find((x) => x.p === "tiktok")?.h ?? "";
   await db.link.update({ where: { id: link.id }, data: { socials: JSON.stringify(list.slice(0, MAX_SOCIALS)), instagram: ig, tiktok: tt } });
+  // Check the accounts we can really check (YouTube, Telegram, websites). Only a clear "not found" counts.
+  const { checkSocial, VERIFIABLE } = await import("@/lib/social-check");
+  const checks = await Promise.all(list.filter((x) => VERIFIABLE.includes(x.p)).map(async (x) => ({ x, r: await checkSocial(x.p, x.h) })));
+  const missing = checks.filter((c) => c.r === "missing").map((c) => `${c.x.p}:${c.x.h}`);
+  const ckKey = `socialcheck:${link.id}`;
+  await db.setting.upsert({ where: { key: ckKey }, create: { key: ckKey, value: JSON.stringify(missing) }, update: { value: JSON.stringify(missing) } }).catch(() => null);
   revalidatePath("/dashboard/profile");
   revalidatePath(`/dashboard/links/${link.id}`);
   revalidatePath(`/p/${link.slug}`);
-  return { ok: list.length ? "Socials saved." : "Socials cleared." };
+  const { PLATFORMS: PL } = await import("@/lib/socials");
+  const warn = missing.length ? `We couldn't find ${missing.map((m) => { const [p, h] = m.split(":"); return `${PL[p as keyof typeof PL].show(h)} on ${PL[p as keyof typeof PL].name}`; }).join(" or ")}. Check the spelling, then save again.` : undefined;
+  return { ok: list.length ? "Socials saved." : "Socials cleared.", warn };
 }
 
 export async function setWeeklyReport(fd: FormData) {
@@ -519,4 +527,17 @@ export async function submitReview(_: FormState, fd: FormData): Promise<FormStat
 export async function snoozeReview() {
   (await cookies()).set("kn_review_snooze", "1", { maxAge: 14 * 864e2, path: "/", sameSite: "lax", httpOnly: true });
   revalidatePath("/dashboard");
+}
+
+/** The seller tapped "Check it opens" on a social link: remember it's confirmed (it opened their real page). */
+export async function confirmSocial(linkId: string, p: string, h: string) {
+  const user = await requireUser();
+  const link = await ownLink(user.id, linkId);
+  const key = `socialok:${link.id}`;
+  const cur = await db.setting.findUnique({ where: { key } }).catch(() => null);
+  let list: string[] = [];
+  try { list = cur ? JSON.parse(cur.value) : []; } catch {}
+  const item = `${p}:${h}`.slice(0, 120);
+  if (!list.includes(item)) list = [...list, item].slice(-20);
+  await db.setting.upsert({ where: { key }, create: { key, value: JSON.stringify(list) }, update: { value: JSON.stringify(list) } }).catch(() => null);
 }
