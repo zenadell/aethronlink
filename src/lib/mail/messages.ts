@@ -45,7 +45,7 @@ export function welcomeContent(name: string): EmailContent {
       { type: "list", items: [
         { title: "Your own link.", body: `<b>${esc(host()).replace(".", ".&#8203;")}/&#8203;yourname</b> opens your WhatsApp straight away, even from inside Instagram and TikTok.` },
         { title: "A link for every place you post.", body: "Every chat arrives with a small ref code, so you know if it came from your bio, your Status or an ad." },
-        { title: "Your Knotfy Agent.", body: "It logs sales from a payment screenshot, writes posts and replies in your voice, and finds old customers worth messaging." },
+        { title: "Your Knotfy AI assistant.", body: "It logs sales from a payment screenshot, writes posts and captions in your voice, and finds old customers worth messaging." },
         { title: "A Monday money report.", body: "Which channel made you money last week, and what to post more of." },
         { title: "Ban protection.", body: "If WhatsApp ever bans your number, one tap moves every link and printed QR code to your backup line." },
       ] },
@@ -75,18 +75,18 @@ const TIPS = [
     cta: { label: "Open my links", path: "/dashboard/links" },
   },
   {
-    kind: "tip_2", day: 3, subject: "Let your agent do the busywork",
+    kind: "tip_2", day: 3, subject: "Let your assistant do the busywork",
     preheader: "Log a sale from a screenshot in five seconds.",
     blocks: (name: string) => [
       { type: "p" as const, html: `Hi ${name},` },
-      { type: "p" as const, html: "Quick one today. Your Knotfy Agent is there to save you time, so here are three things to hand over:" },
+      { type: "p" as const, html: "Quick one today. Your Knotfy AI assistant is there to save you time, so here are three things to hand over:" },
       { type: "list" as const, items: [
         { title: "Logging sales.", body: "When a buyer pays, drop the bank alert or screenshot into <b>Log a sale</b>. It reads the amount, the buyer and the ref for you." },
         { title: "Writing posts.", body: "Tell it what you're selling and it writes the caption, with the right tracked link already inside." },
         { title: "Answering buyers.", body: "Paste a tricky message (“last price?”, “is it original?”) and get a friendly reply that closes." },
       ] },
     ],
-    cta: { label: "Open my agent", path: "/dashboard/studio" },
+    cta: { label: "Open my assistant", path: "/dashboard/studio" },
   },
   {
     kind: "tip_3", day: 5, subject: "If WhatsApp bans your number tomorrow",

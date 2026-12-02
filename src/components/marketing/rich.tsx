@@ -223,7 +223,7 @@ const FEATURES: { k: string; t: string; b: string; pts: string[]; v: React.React
   { k: "Opens the app", t: "Buyers land in WhatsApp, not a login page.", b: "Instagram and TikTok often open plain WhatsApp links inside their own browser, stranding buyers on a web page. Knotfy goes straight to the app.", pts: ["Smart handling for in-app browsers", "Fast pages that load on slow data", "Picture previews when you share your link"], v: <AppOpenDemo /> },
   { k: "Profile page", t: "A page that makes buyers trust you.", b: "Your logo, cover photo, product pictures and every social in one place, plus facts Knotfy can confirm, like how long you've kept the same number.", pts: ["Delivery, payment and refund terms up front", "Report button that protects real sellers", "Listed on Google with Pro"], v: <TrustDemo /> },
   { k: "Ban protection", t: "Banned? Lose nothing.", b: "Add a backup number once. If WhatsApp bans your main line, one tap points every link, bio and printed QR code at the backup.", pts: ["No reprinting, no re-posting", "Customer book keeps every buyer safe", "Switch back any time"], v: <BanSwitchDemo /> },
-  { k: "Customer book", t: "Know who buys, how often, and from where.", b: "Every buyer you log goes into your customer book with what they spent and where they found you, so you can bring the best ones back.", pts: ["Spot your top customers in one glance", "Your agent drafts the win-back message", "Export to CSV on Pro"], v: <CustomersMock /> },
+  { k: "Customer book", t: "Know who buys, how often, and from where.", b: "Every buyer you log goes into your customer book with what they spent and where they found you, so you can bring the best ones back.", pts: ["Spot your top customers in one glance", "Your assistant drafts the win-back message", "Export to CSV on Pro"], v: <CustomersMock /> },
   { k: "Monday report", t: "Your money, by channel, every week.", b: "Each Monday you get what sold, where it came from and what to post more of, straight to your email.", pts: ["Revenue and chats per platform", "Best day and time to post", "Clear next moves, not just charts"], v: <ReportDemo /> },
   { k: "QR codes", t: "Print once. It never goes stale.", b: "Put your QR code on flyers, packaging and receipts. Change your number any time and every printed code keeps working.", pts: ["A separate code per flyer or shop", "See which flyer brought the order", "High-resolution download"], v: <QrDemo /> },
   { k: "Ads with Boost", t: "We run your ads. You answer the chats.", b: "Pick a photo and a budget from ₦5,000. AI writes the ad, we launch it on Instagram and Facebook, and its button opens your WhatsApp through a tracked link.", pts: ["3, 7 or 14 days, in the cities you choose", "No ads account needed", "See the chats, sales and money each ad brought"], v: <AdMock /> },
@@ -258,7 +258,7 @@ const COMPARE: [string, Cell, Cell, Cell][] = [
   ["Log sales from a payment screenshot", true, false, false],
   ["Keeps working if your number is banned", true, false, "Edit by hand"],
   ["Profile page with photos and socials", true, false, true],
-  ["AI agent for posts, replies and follow-ups", true, false, false],
+  ["AI assistant for posts, captions and follow-ups", true, false, false],
   ["Weekly money report", true, false, false],
 ];
 
@@ -347,20 +347,20 @@ export function FaqList({ title = "Questions.", items }: { title?: string; items
   );
 }
 
-/* ───────────────────────── AI agent ───────────────────────── */
+/* ───────────────────────── AI assistant ───────────────────────── */
 
 const DAY: [string, string, string][] = [
   ["Monday, 8:00", "Your money report lands", "“Last week: ₦184,000 from 23 sales. TikTok led for the first time. Post two more videos this week.”"],
-  ["10:30", "A payment comes in", "You drop in the bank alert. The agent logs ₦25,000 from Chioma, credited to your Instagram bio."],
-  ["13:00", "Time to post", "You snap the new arrivals. The agent writes three captions, one in Pidgin, each with the right tracked link."],
-  ["16:45", "A tricky buyer", "“Last price?” The agent drafts a friendly reply that holds your price and still closes the sale."],
-  ["19:00", "Bring them back", "Five buyers haven't ordered in 60 days. The agent writes a message for each, ready to send."],
+  ["10:30", "A payment comes in", "You drop in the bank alert. Your assistant logs ₦25,000 from Chioma, credited to your Instagram bio."],
+  ["13:00", "Time to post", "You snap the new arrivals. Your assistant writes three captions, one in Pidgin, each with the right tracked link."],
+  ["16:45", "A tricky buyer", "“Last price?” Your assistant drafts a friendly reply that holds your price and still closes the sale."],
+  ["19:00", "Bring them back", "Five buyers haven't ordered in 60 days. Your assistant writes a message for each, ready to send."],
 ];
 
 export function AgentDay() {
   return (
     <section className="bg-[#f5f5f7] py-28 sm:py-36">
-      <SectionHead eyebrow="A day with your agent" title="It works while you sell." sub="Here's what a normal day looks like when the busywork is handled for you." />
+      <SectionHead eyebrow="A day with your assistant" title="It works while you sell." sub="Here's what a normal day looks like when the busywork is handled for you." />
       <div className="relative mx-auto mt-16 max-w-[820px] px-4 sm:px-8">
         <div className="absolute bottom-6 left-[37px] top-6 w-px bg-gradient-to-b from-brand/50 via-[#6a4dff]/40 to-transparent sm:left-[45px]" aria-hidden />
         <div className="space-y-4">
@@ -389,7 +389,7 @@ const EXAMPLES: { ask: string; reply: string; tag: string }[] = [
 export function AgentExamples() {
   return (
     <section className="mx-auto max-w-[1180px] px-4 py-28 sm:px-8 sm:py-36">
-      <SectionHead eyebrow="See it in action" title="Ask in plain words. Get work you can use." sub="In English or Pidgin. Your agent knows your products, your links and your numbers." />
+      <SectionHead eyebrow="See it in action" title="Ask in plain words. Get work you can use." sub="In English or Pidgin. Your assistant knows your products, your links and your numbers." />
       <div className="mt-16 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {EXAMPLES.map((e, i) => (
           <Reveal key={e.tag} delay={i * 80} className="flex flex-col rounded-[30px] bg-[#f5f5f7] p-6">
@@ -408,7 +408,7 @@ export function AgentExamples() {
 
 export function AgentControls() {
   const items: [string, string][] = [
-    ["You approve everything", "Nothing is saved, posted or sent until you say so. The agent drafts, you decide."],
+    ["You approve everything", "Nothing is saved, posted or sent until you say so. Your assistant drafts, you decide."],
     ["Private by default", "Only what you paste or upload is read. It's never used to train AI models, and screenshots aren't kept."],
     ["Knows your business", "It uses your products, prices, links and sales history, so answers fit how you actually sell."],
     ["Speaks like your buyers", "English, Pidgin or a mix. Friendly, short and ready for WhatsApp."],
@@ -471,7 +471,7 @@ const PLAN_ROWS: [string, Row[]][] = [
     ["Run Instagram and Facebook ads with Boost", () => true],
     ["Boost service fee", (t) => `${Math.round(LIMITS[t].boostFee * 100)}%`],
   ]],
-  ["AI agent", [
+  ["AI assistant", [
     ["AI actions a month", (t) => LIMITS[t].ai.toLocaleString()],
     ["Sales from screenshots, captions, replies", () => true],
   ]],
@@ -555,12 +555,12 @@ export const BILLING_FAQ: [string, string][] = [
 const ROADMAP: [string, string, string][] = [
   ["Live", "Professional WhatsApp links", "A branded link to your profile: your name, logo, photos, every social and a one-tap WhatsApp button."],
   ["Live", "Tracking and sales logging", "Every chat labelled with the post that brought it, and revenue by platform."],
-  ["Live", "AI agent", "Sales from screenshots, captions, replies, follow-ups and the Monday report."],
+  ["Live", "AI assistant", "Sales from screenshots, captions, posts, follow-ups and the Monday report."],
   ["Live", "Business pages and Explore", "A page buyers trust, and a place for new buyers to find you."],
   ["Live", "Ads with Boost", "Instagram and Facebook ads written by AI, run by us, tracked to the sale."],
   ["Next", "Verified seller badge", "A badge for sellers whose identity and business we've checked."],
   ["Next", "Payment links", "Send a Knotfy pay link in the chat, and the sale logs itself when the buyer pays."],
-  ["Later", "Agent replies on WhatsApp", "Your agent answering common questions for you, with your approval."],
+  ["Later", "Assistant replies on WhatsApp", "Your assistant answering common questions for you, with your approval."],
 ];
 
 export function Roadmap() {
@@ -631,7 +631,7 @@ export const PILLARS: { k: string; t: string; b: string; d: string; c: string; h
   { k: "Link", t: "Your WhatsApp link", b: "A short, branded link to your profile, your socials and your WhatsApp, with your logo and photo when shared.", d: "M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1", c: "#0a9f5c", href: "/product" },
   { k: "Page", t: "Your business page", b: "Logo, cover, product photos, every social and your delivery terms. A page that makes buyers trust you.", d: "M4 5h16v14H4zM4 9h16M8 13h5", c: "#0a84ff", href: "/product" },
   { k: "Tracking", t: "Know what sells", b: "Every chat is labelled with the post that brought it. Log sales in seconds and see revenue by platform.", d: "M4 19V5M4 19h16M8 15l4-4 3 3 5-6", c: "#e86f00", href: "/product" },
-  { k: "AI agent", t: "An agent that works for you", b: "Logs sales from screenshots, writes captions and replies, and finds old customers worth messaging.", d: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", c: "#6a4dff", href: "/agent" },
+  { k: "AI assistant", t: "An assistant that works for you", b: "Logs sales from screenshots, writes captions and posts, and finds old customers worth messaging.", d: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", c: "#6a4dff", href: "/agent" },
   { k: "Ads", t: "Ads we run for you", b: "Boost on Instagram and Facebook from ₦5,000. AI writes the ad, we launch it, and every chat it brings is tracked.", d: "M4 10v4l3 .5L9 20h2l-1-5.2L20 18V6L7 9.5 4 10z", c: "#e1306c", href: "/ads" },
   { k: "Protection", t: "Never lose a buyer", b: "If WhatsApp bans your number, one tap moves every link and QR code to your backup. Your customer book stays safe.", d: "M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z", c: "#067a46", href: "/product" },
 ];
@@ -639,7 +639,7 @@ export const PILLARS: { k: string; t: string; b: string; d: string; c: string; h
 export function PlatformSection({ eyebrow = "Everything in one link", title = "Not just a link. Your whole WhatsApp business." }: { eyebrow?: string; title?: string }) {
   return (
     <section className="bg-[#f5f5f7] py-28 sm:py-36">
-      <SectionHead eyebrow={eyebrow} title={title} sub="Knotfy starts with a professional WhatsApp link and grows into everything around it: a page, tracking, an AI agent, ads and protection." />
+      <SectionHead eyebrow={eyebrow} title={title} sub="Knotfy starts with a professional WhatsApp link and grows into everything around it: a page, tracking, an AI assistant, ads and protection." />
       <div className="mx-auto mt-16 grid max-w-[1180px] grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-8 lg:grid-cols-3">
         {PILLARS.map((p, i) => (
           <Reveal key={p.k} delay={(i % 3) * 70}>
@@ -682,7 +682,7 @@ export function AdMock() {
 export function AdsSection({ cta = true }: { cta?: boolean }) {
   const steps: [string, string][] = [
     ["Pick a photo and a budget", "From ₦5,000, for 3, 7 or 14 days, in the cities you choose."],
-    ["AI writes the ad", "Your agent writes the headline and caption from your photo. Edit anything."],
+    ["AI writes the ad", "Your assistant writes the headline and caption from your photo. Edit anything."],
     ["We launch it for you", "We run it on Instagram and Facebook. No ads account, no stress."],
     ["Every chat is tracked", "The ad's button opens your WhatsApp through a tracked link, so you see chats, sales and money made."],
   ];

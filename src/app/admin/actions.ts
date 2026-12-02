@@ -44,7 +44,8 @@ export async function grantPro(fd: FormData) {
   await db.user.update({ where: { id }, data: { giftTier: tier, giftEndsAt: until, giftNoticedAt: null } });
   const plan = tier === "business" ? "Business" : "Pro";
   const short = ms < DAY;
-  await db.userNotice.create({ data: { userId: id, title: `You can try ${plan} now 🎉`, body: `A gift from the Knotfy team: ${plan}, free, until ${longDate(until, short)}. Enjoy everything in ${plan}; afterwards your account goes back to how it was.`, ctaLabel: "See what's included", ctaHref: "/dashboard/billing" } });
+  await db.userNotice.deleteMany({ where: { userId: id, readAt: null, title: { startsWith: "You can try " } } }); // only the latest gift pops up
+  await db.userNotice.create({ data: { userId: id, title: `You can try ${plan} now 🎉`, body: `A gift from the Knotfy team: ${plan}, free, until ${longDate(until, short)}. Enjoy everything in ${plan}; afterwards your account goes back to how it was.`, ctaLabel: "See what's included", ctaHref: `/dashboard/billing?included=${tier}` } });
   const { sendPlanGranted } = await import("@/lib/mail/messages");
   const mail = await sendPlanGranted(u, { tier, length: giftWords(ms), until: longDate(until, short) }).catch(() => null);
   const emailed = !!mail && "sent" in mail && mail.sent;

@@ -175,8 +175,8 @@ async function editInner(p: { userId: string; generationId: string; instruction:
 
 const KNOTFY_BRAND = (): LearnedBrandProfile => ({
   websiteUrl: "https://knotfy.com", displayDomain: "knotfy.com", companyName: "Knotfy", industry: "Software for small businesses that sell on WhatsApp",
-  tagline: "Sell more on WhatsApp", summary: "Knotfy gives WhatsApp sellers a professional link, a business page buyers trust, sales tracking and an AI agent that makes posters and replies to buyers.",
-  keyOfferings: ["Professional WhatsApp link", "Business page buyers trust", "AI agent", "Sales tracking"], valueProposition: "Look professional, sell more, see what works.",
+  tagline: "Sell more on WhatsApp", summary: "Knotfy gives WhatsApp sellers a professional link, a business page buyers trust, sales tracking and an AI assistant that makes posters and replies to buyers.",
+  keyOfferings: ["Professional WhatsApp link", "Business page buyers trust", "AI assistant", "Sales tracking"], valueProposition: "Look professional, sell more, see what works.",
   contactInfo: "knotfy.com", toneOfVoice: "Confident, warm, premium", brandColors: ["#00c46a", "#06140c"], learnedAt: new Date().toISOString(),
 });
 

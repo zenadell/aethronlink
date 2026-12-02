@@ -19,7 +19,7 @@ export const monthlyValue = (tier: Tier, interval: Interval) => (interval === "m
 export const TIER_INFO: Record<Tier, { name: string; tagline: string; highlights: string[] }> = {
   starter: { name: "Starter", tagline: "One business, done properly.", highlights: ["1 link, up to 5 channels", "2 social links on your profile", "Picture previews on WhatsApp", "Ban switch + backup number", "Trust page", "Customer book", "30 AI actions a month", "10 poster credits a month (Signature designs)"] },
   pro: { name: "Pro", tagline: "For people who sell every day.", highlights: ["Up to 5 links, unlimited channels", "600 AI actions a month", "20 poster credits a month + AI redesign", "Page design: 11 themes, fonts, announcement bar", "Listed in Knotfy Explore + Google", "Monday money report", "Profile page with photos and up to 5 socials", "CSV export"] },
-  business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "Every social on your profile", "1,500 AI actions a month", "40 poster credits a month + AI redesign", "Remove Knotfy branding from your page", "Featured placement in Explore", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
+  business: { name: "Business", tagline: "For brands and busy teams.", highlights: ["Up to 25 links", "Every social on your profile", "1,500 AI actions a month", "40 poster credits a month + AI redesign", "Remove Knotfy branding from your page", "Featured placement in Explore", "Your products on Google + Google Shopping", "Lower Boost fee (10%)", "Everything in Pro", "Priority support"] },
 };
 
 /** Plan highlights, with poster credits marked "coming soon" while the poster maker is switched off in admin. */

@@ -191,7 +191,7 @@ export function AgentScene() {
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[230px] bg-gradient-to-t from-[#083823]/95 via-[#083823]/55 to-transparent" />
       <div className="absolute bottom-7 left-8 right-8">
         <p className="text-[13px] font-semibold uppercase tracking-[.12em] text-white/70">Your Knotfy Agent</p>
-        <p className="mt-1.5 max-w-md text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-white">Let your agent work for you.</p>
+        <p className="mt-1.5 max-w-md text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-white">Let your assistant work for you.</p>
         <p className="mt-2 max-w-md text-[14.5px] leading-relaxed text-white/80">It tags every chat, logs your sales, writes your posts and tells you which one made money.</p>
       </div>
     </div>

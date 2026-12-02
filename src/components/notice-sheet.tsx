@@ -1,14 +1,45 @@
 "use client";
 import { useEffect, useState } from "react";
 import { markNoticeRead } from "@/app/dashboard/notices/actions";
+import { TIER_INFO, type Tier } from "@/lib/plans";
 import { StatusSheet } from "./status-sheet";
+
+/** The plan a gift notice is about ("You can try Business now"), so the sheet can list what's included. */
+function giftTier(n: { title: string; ctaHref: string }): Tier | null {
+  const q = n.ctaHref.match(/included=(pro|business)/)?.[1];
+  if (q) return q as Tier;
+  const t = n.title.match(/^You can try (Pro|Business)\b/)?.[1];
+  return t ? (t.toLowerCase() as Tier) : null;
+}
 
 /** Shows one unread notice from the Knotfy team (e.g. a plan upgrade) as a celebration sheet, once. */
 export function NoticeSheet({ notice }: { notice: { id: string; title: string; body: string; ctaLabel: string; ctaHref: string } | null }) {
   const [open, setOpen] = useState(false);
+  const [showIncluded, setShowIncluded] = useState(false);
   useEffect(() => { if (notice) { const t = setTimeout(() => setOpen(true), 600); return () => clearTimeout(t); } }, [notice]);
   if (!notice) return null;
   const close = () => { setOpen(false); void markNoticeRead(notice.id); };
+  const tier = giftTier(notice);
+
+  if (tier) {
+    const info = TIER_INFO[tier];
+    const body = showIncluded ? (
+      <span className="block text-left">
+        <span className="mb-2 block text-center">Everything in {info.name}, free until your gift ends:</span>
+        <span className="block space-y-1.5">
+          {info.highlights.map((h) => (
+            <span key={h} className="flex items-start gap-2 text-[13.5px]"><span className="mt-[1px] text-[#00a456]">✓</span><span>{h}</span></span>
+          ))}
+        </span>
+      </span>
+    ) : notice.body;
+    return (
+      <StatusSheet open={open} state="success" onClose={close} title={notice.title} body={body}
+        actions={showIncluded
+          ? [{ label: "Start exploring", primary: true }]
+          : [{ label: "Close" }, { label: notice.ctaLabel || "See what's included", primary: true, onClick: () => setShowIncluded(true) }]} />
+    );
+  }
   return (
     <StatusSheet open={open} state="success" onClose={close} title={notice.title} body={notice.body}
       actions={notice.ctaHref ? [{ label: "Close" }, { label: notice.ctaLabel || "Open", href: notice.ctaHref, primary: true }] : [{ label: "Close", primary: true }]} />

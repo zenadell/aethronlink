@@ -10,7 +10,7 @@ export const metadata = {
 
 const WHY: [string, string][] = [
   ["Straight to your WhatsApp", "The ad's button opens a chat with you, not a profile buyers scroll past. That's where sales happen."],
-  ["Written by AI, checked by you", "Upload a product photo. Your agent writes the headline and caption in your voice. Change anything you like."],
+  ["Written by AI, checked by you", "Upload a product photo. Your assistant writes the headline and caption in your voice. Change anything you like."],
   ["No ads account, no stress", "No Meta Business setup, no card on a foreign site, no settings to learn. Pay in naira and we do the rest."],
   ["Proof of what it made", "Every chat from the ad is tagged. Log the sales and see exactly how much each Boost brought back."],
 ];

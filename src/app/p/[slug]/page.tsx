@@ -279,7 +279,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
             <section className="mt-8 overflow-hidden rounded-[28px] bg-[#06140c] p-6 text-center text-white">
               <div className="mx-auto w-fit"><Mark size={44} /></div>
               <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.03em]">Sell on WhatsApp too?</h2>
-              <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-relaxed text-white/70">Get a page like this, links that show which post brought each buyer, and an AI agent that does the busywork.</p>
+              <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-relaxed text-white/70">Get a page like this, links that show which post brought each buyer, and an AI assistant that does the busywork.</p>
               <Link href={join} className="mx-auto mt-5 flex h-12 max-w-[280px] items-center justify-center gap-2 rounded-full bg-[#00c46a] text-[15px] font-semibold text-[#06140c] transition hover:bg-[#00b862] active:scale-[.98]">
                 Create your page
               </Link>

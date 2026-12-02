@@ -3,8 +3,8 @@ import { AgentControls, AgentDay, AgentExamples, FaqList, HeroActions, HeroNotes
 import { Reveal } from "@/components/motion";
 
 export const metadata = {
-  title: "AI agent · Knotfy",
-  description: "Your Knotfy agent logs sales from payment screenshots, writes posts and replies in English or Pidgin, finds customers worth messaging and tells you where the money came from.",
+  title: "AI assistant · Knotfy",
+  description: "Your Knotfy agent logs sales from payment screenshots, writes posts and captions in English or Pidgin, finds customers worth messaging and tells you where the money came from.",
 };
 
 const JOBS = [
@@ -28,7 +28,7 @@ const AGENT_FAQ: [string, string][] = [
 export default function AgentPage() {
   return (
     <>
-      <PageHero eyebrow="AI agent" title={<>Let your agent <span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">work for you.</span></>} sub="It does the busywork around selling on WhatsApp: logging sales, writing posts, drafting replies and chasing old buyers. You spend your time selling.">
+      <PageHero eyebrow="AI assistant" title={<>Let your assistant <span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">work for you.</span></>} sub="It does the busywork around selling on WhatsApp: logging sales, writing posts, drafting replies and chasing old buyers. You spend your time selling.">
         <HeroActions />
         <HeroNotes items={["Included in every plan", "English or Pidgin", "You approve everything"]} />
       </PageHero>
@@ -36,7 +36,7 @@ export default function AgentPage() {
       <section className="mx-auto max-w-[1180px] px-4 py-28 sm:px-8">
         <Reveal className="mx-auto max-w-3xl text-center">
           <p className="text-[19px] font-semibold tracking-[-0.02em] text-brand sm:text-[21px]">Six jobs, done for you</p>
-          <h2 className="mt-3 text-[40px] font-semibold leading-[1.03] tracking-[-0.05em] sm:text-[60px]">What your agent does</h2>
+          <h2 className="mt-3 text-[40px] font-semibold leading-[1.03] tracking-[-0.05em] sm:text-[60px]">What your assistant does</h2>
         </Reveal>
         <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {JOBS.map(([t, b], i) => (

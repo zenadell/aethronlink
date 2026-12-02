@@ -8,7 +8,7 @@ export const revalidate = 600;
 
 export const metadata = {
   title: "About · Knotfy",
-  description: "Knotfy gives every WhatsApp business a professional link, a page buyers trust, sales tracking, an AI agent and ads run for them. Built by Jomiez in Enugu, Nigeria.",
+  description: "Knotfy gives every WhatsApp business a professional link, a page buyers trust, sales tracking, an AI assistant and ads run for them. Built by Jomiez in Enugu, Nigeria.",
 };
 
 const BELIEFS = [
@@ -21,7 +21,7 @@ const BELIEFS = [
 export default function AboutPage() {
   return (
     <>
-      <PageHero eyebrow="About Knotfy" title="We help WhatsApp businesses look professional, sell more and grow." sub="Knotfy gives every seller one professional link for their whole business, and everything around it: a profile buyers trust, sales tracking, an AI agent and ads we run for you.">
+      <PageHero eyebrow="About Knotfy" title="We help WhatsApp businesses look professional, sell more and grow." sub="Knotfy gives every seller one professional link for their whole business, and everything around it: a profile buyers trust, sales tracking, an AI assistant and ads we run for you.">
         <HeroActions secondary={{ href: "/product", label: "See the product" }} />
       </PageHero>
 
@@ -30,7 +30,7 @@ export default function AboutPage() {
           <p>Every day, millions of people run real businesses on WhatsApp. They post on Status, Instagram, TikTok and Facebook, and buyers love what they see. But when a buyer wants to order, there&apos;s often no easy way to reach the seller. No link at all, a phone number to copy and save, or a long wa.me link full of numbers that looks like spam, so nobody taps it.</p>
           <p className="text-[24px] font-semibold leading-snug tracking-[-0.025em] text-ink">That&apos;s where Knotfy started: a professional WhatsApp link for every business.</p>
           <p>One short link with your business name that opens your profile: your logo, photos, prices, delivery terms and all your socials, with WhatsApp one tap away. Put it anywhere you post. It makes a small seller look as serious as a big brand, and it turns people who were just scrolling into people who message you.</p>
-          <p>Then sellers asked for more, so Knotfy grew into everything around the link. A business page buyers trust. Tracking that shows which post brought each chat and each sale. An AI agent that logs payments, writes posts and chases old customers. Ads on Instagram and Facebook that we run for you. And protection, so a WhatsApp ban never costs you your customers.</p>
+          <p>Then sellers asked for more, so Knotfy grew into everything around the link. A business page buyers trust. Tracking that shows which post brought each chat and each sale. An AI assistant that logs payments, writes posts and chases old customers. Ads on Instagram and Facebook that we run for you. And protection, so a WhatsApp ban never costs you your customers.</p>
           <p className="text-[24px] font-semibold leading-snug tracking-[-0.025em] text-ink">Today Knotfy is the operating system for a WhatsApp business. <span className="text-money">And we&apos;re just getting started.</span></p>
         </Reveal>
       </section>

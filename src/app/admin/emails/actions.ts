@@ -47,7 +47,7 @@ export async function draftDirectEmail(fd: FormData) {
   const as = fd.get("as") === "founder" ? founder() : team();
   const ctx = to ? (await recipientContext(to)).text : "Recipient: unknown.";
   const out = await askJSON(Draft,
-    `You write one-to-one emails for Knotfy, a Nigerian platform for businesses that sell on WhatsApp (branded WhatsApp links, trust pages, sales tracking, AI agent, posters, Explore directory, Boost ads). ` +
+    `You write one-to-one emails for Knotfy, a Nigerian platform for businesses that sell on WhatsApp (branded WhatsApp links, trust pages, sales tracking, AI assistant, posters, Explore directory, Boost ads). ` +
     `Write as ${as.name} (${as.title}): warm, clear, respectful and specific, like a helpful person at a good company. Short sentences. No hype, no emojis unless the brief asks. ` +
     `Never invent facts, prices, refunds, dates or promises that the brief or context doesn't give. If the brief is unclear, write the most helpful safe reply.`,
     `${ctx}\n${theirs ? `Their message we are replying to:\n"""${theirs}"""\n` : ""}What to say (from the founder): ${brief || "Reply helpfully to their message."}`,

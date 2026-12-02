@@ -7,7 +7,7 @@ import { LinkPending } from "@/components/nav-pending";
 
 export const NAV = [
   ["/product", "Product"],
-  ["/agent", "AI agent"],
+  ["/agent", "AI assistant"],
   ["/ads", "Ads"],
   ["/pricing", "Pricing"],
   ["/blog", "Blog"],

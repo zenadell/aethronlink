@@ -37,7 +37,7 @@ const plansFor = (postersLive: boolean) => TIERS.map((t) => ({
 }));
 
 export const FAQ: [string, string][] = [
-  ["What is Knotfy?", "Knotfy is a platform for businesses in Nigeria that sell on WhatsApp. Sellers get a branded link (knotfy.com/yourname) that opens their profile, with their products, delivery terms, every social account and a one-tap WhatsApp button, a page buyers trust, and tracking that shows which Instagram, TikTok or Status post brought each chat and sale. It also includes an AI agent that writes posts, replies and posters, a customer book, a weekly money report, and Instagram and Facebook ads run for the seller. Buyers can find trusted sellers by category and city on Knotfy Explore. Plans start at ₦3,000 a month, with a 7-day free trial."],
+  ["What is Knotfy?", "Knotfy is a platform for businesses in Nigeria that sell on WhatsApp. Sellers get a branded link (knotfy.com/yourname) that opens their profile, with their products, delivery terms, every social account and a one-tap WhatsApp button, a page buyers trust, and tracking that shows which Instagram, TikTok or Status post brought each chat and sale. It also includes an AI assistant that writes posts, replies and posters, a customer book, a weekly money report, and Instagram and Facebook ads run for the seller. Buyers can find trusted sellers by category and city on Knotfy Explore. Plans start at ₦3,000 a month, with a 7-day free trial."],
   ["Who is Knotfy for?", "Small businesses and solo sellers who take orders on WhatsApp: fashion and bags, beauty and skincare, hair, food and cakes, gadgets, home and furniture, shortlets, events, services and more."],
   ["Is this an official WhatsApp product?", "No. Knotfy is independent and not affiliated with WhatsApp or Meta. We use WhatsApp's standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps. No API approval needed."],
   ["How do you know a chat became a sale?", "We don't guess. Each chat carries a ref code, and when a buyer pays you log it, usually by pasting their first message. Clicks are counted automatically. Revenue is only what you've confirmed."],
@@ -81,7 +81,7 @@ export function Hero() {
             </MagnifyLens>
           </div>
           <p className="rise rise-3 mx-auto mt-5 max-w-[700px] text-[19px] leading-[1.42] tracking-[-0.012em] text-muted sm:text-[23px]">
-            Knotfy is the WhatsApp selling platform for Nigerian businesses: a professional WhatsApp link, a page buyers trust, tracking that shows what sells, an AI agent that does the busywork and ads we run for you.
+            Knotfy is the WhatsApp selling platform for Nigerian businesses: a professional WhatsApp link, a page buyers trust, tracking that shows what sells, an AI assistant that does the busywork and ads we run for you.
           </p>
           <div className="rise rise-4 mt-10 flex justify-center"><Claim id="claim-hero" /></div>
           <p className="rise rise-5 mt-5 text-[14px] text-muted">7-day free trial · Cancel any time · Works with regular WhatsApp</p>
@@ -162,9 +162,9 @@ export function AgentSection({ bare = false }: { bare?: boolean } = {}) {
       <section className={`relative overflow-hidden bg-gradient-to-b from-white via-[#f7f5ff] to-[#f5f5f7] ${bare ? "pb-32 pt-4" : "py-32"}`}>
         {!bare && (
         <Reveal className="mx-auto max-w-5xl px-5 text-center">
-          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Your Knotfy Agent</span></p>
-          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Let your agent work for you.</h2>
-          <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Your agent logs sales from payment screenshots, writes your posts and captions, drafts replies to buyers, finds old customers worth messaging, and every Monday tells you where the money came from. You just sell.</p>
+          <p className="inline-flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em] sm:text-[21px]"><span className="bg-gradient-to-r from-[#0a9f5c] via-[#6a4dff] to-[#0a84ff] bg-clip-text text-transparent">Your Knotfy AI assistant</span></p>
+          <h2 className="mt-3 text-[42px] font-semibold leading-[1.02] tracking-[-0.05em] sm:text-[68px] lg:text-[76px]">Let your assistant work for you.</h2>
+          <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] tracking-[-0.012em] text-muted sm:text-[21px]">Your assistant logs sales from payment screenshots, writes your posts and captions, drafts replies to buyers, finds old customers worth messaging, and every Monday tells you where the money came from. You just sell.</p>
         </Reveal>
         )}
         <Reveal className={`mx-auto max-w-[1180px] px-4 sm:px-8 ${bare ? "" : "mt-16"}`}><AiShowcase /></Reveal>
@@ -284,7 +284,7 @@ export function CTASection() {
           <Reveal className="relative">
             <div className="mx-auto mb-8 w-fit"><Mark size={64} /></div>
             <h2 className="mx-auto max-w-3xl text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[72px]">Your next post could be your best seller.</h2>
-            <p className="mt-5 text-[20px] text-muted">Get your link, your page, your agent and your ads. Free for 7 days.</p>
+            <p className="mt-5 text-[20px] text-muted">Get your link, your page, your assistant and your ads. Free for 7 days.</p>
             <div className="mt-10 flex justify-center"><Claim id="claim-cta" /></div>
           </Reveal>
         </div>
@@ -311,7 +311,7 @@ export function PageHero({ eyebrow, title, sub, children }: { eyebrow: string; t
 export function Explore() {
   const cards = [
     { href: "/product", k: "Product", t: "Links that show you where sales come from", b: "One link per place you post, a profile page buyers trust, ban protection and a weekly money report." },
-    { href: "/agent", k: "AI agent", t: "An assistant that does the busywork", b: "Logs sales from payment screenshots, writes posts and replies, and finds customers worth messaging." },
+    { href: "/agent", k: "AI assistant", t: "An assistant that does the busywork", b: "Logs sales from payment screenshots, writes posts and captions, and finds customers worth messaging." },
     { href: "/pricing", k: "Pricing", t: "Pays for itself with one extra sale", b: "Start free for 7 days. Plans from ₦3,000 a month. Cancel any time." },
   ];
   return (
@@ -334,7 +334,7 @@ export function Explore() {
 
 export function SiteFooter() {
   const cols: [string, [string, string][]][] = [
-    ["Product", [["/product", "Product"], ["/agent", "AI agent"], ["/ads", "Ads"], ["/pricing", "Pricing"], ["/explore", "Explore sellers"]]],
+    ["Product", [["/product", "Product"], ["/agent", "AI assistant"], ["/ads", "Ads"], ["/pricing", "Pricing"], ["/explore", "Explore sellers"]]],
     ["Company", [["/about", "About"], ["/blog", "Blog"], ["/contact", "Contact"]]],
     ["Legal", [["/privacy", "Privacy"], ["/terms", "Terms"]]],
   ];
@@ -343,7 +343,7 @@ export function SiteFooter() {
       <div className="grid grid-cols-2 gap-10 border-t border-black/[.07] pt-10 sm:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
           <Logo />
-          <p className="mt-3 max-w-[240px] text-[13.5px] leading-relaxed text-muted">The WhatsApp link, page, AI agent and ads for people who sell online.</p>
+          <p className="mt-3 max-w-[240px] text-[13.5px] leading-relaxed text-muted">The WhatsApp link, page, AI assistant and ads for people who sell online.</p>
         </div>
         {cols.map(([h, links]) => (
           <div key={h}>
