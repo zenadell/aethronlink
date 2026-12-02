@@ -237,43 +237,42 @@ export default async function ProfilePage({ params, searchParams }: P) {
       <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"} ${wide ? "lg:max-w-[1180px] lg:px-8 lg:pt-6" : ""}`}>
         {d.announcement && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.cta || "Chat on WhatsApp"} chatHref={chatHref} preview={!!draft} />}
         {wide && (
-          /* Laptop: an editorial hero. The cover is the stage (name over it); beside it, the story, the proof and one clear way to order. */
-          <section className="hidden grid-cols-12 gap-4 lg:grid">
-            <div className="relative col-span-7 h-[480px] overflow-hidden rounded-[34px] bg-[var(--pg-soft)] shadow-[0_0_0_1px_var(--pg-line),0_30px_70px_-40px_rgba(0,0,0,.5)]">
-              {cover ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt={`${link.title} cover`} className="h-full w-full object-cover" />
-                : <div className="grid h-full w-full place-items-center text-[160px] font-semibold tracking-[-0.05em] text-[var(--pg-ink)] opacity-[.06]" style={headStyle}>{link.title.slice(0, 2)}</div>}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 flex items-end gap-5 p-8">
-                <span className="shrink-0 rounded-full shadow-[0_12px_30px_-10px_rgba(0,0,0,.6)]"><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={92} ring /></span>
-                <div className="min-w-0 pb-1 text-white">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/70">{[category, link.city].filter(Boolean).join(" · ")}</p>
-                  <p aria-hidden className="mt-1.5 text-[46px] font-semibold leading-[1.02] tracking-[-0.03em]" style={headStyle}>{link.title}</p>
-                  {motto && <p className="mt-1.5 text-[17px] italic text-white/85">{motto}</p>}
-                </div>
+          /* Laptop: a calm, premium header. Wide cover, the profile picture overlapping it, the name large,
+             details quiet, one clear way to order. */
+          <section className="hidden overflow-hidden rounded-[32px] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line),0_40px_80px_-50px_rgba(17,24,20,.45)] lg:block">
+            {d.cover === "photo" && (
+              <div className="relative h-[320px] overflow-hidden bg-[var(--pg-soft)]">
+                {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt={`${link.title} cover`} className="h-full w-full object-cover" />}
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/20 to-transparent" />
               </div>
-            </div>
-            <div className="col-span-5 flex flex-col gap-4">
-              <div className={`flex-1 p-7 ${card}`}>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--pg-muted)]">About</p>
-                {link.bio ? <p className="mt-3 line-clamp-[9] whitespace-pre-line text-[16px] leading-relaxed text-[var(--pg-ink-2)]">{link.bio}</p>
-                  : <p className="mt-3 text-[16px] leading-relaxed text-[var(--pg-muted)]">{link.title}{category ? `, ${category.toLowerCase()}` : ""}{link.city ? ` in ${link.city}` : ""}. Order directly on WhatsApp.</p>}
+            )}
+            <div className="flex items-start gap-9 px-12 pb-11">
+              <div className={`relative z-10 shrink-0 rounded-full bg-[var(--pg-card)] p-1.5 shadow-[0_20px_44px_-20px_rgba(0,0,0,.55)] ${d.cover === "photo" ? "-mt-[78px]" : "mt-10"}`}>
+                <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={136} ring />
+              </div>
+              <div className="min-w-0 flex-1 pt-8">
+                {(category || link.city) && <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join("  ·  ")}</p>}
+                <p className="mt-2 text-[44px] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--pg-ink)]" style={headStyle}>{link.title}</p>
+                {motto && <p className="mt-2 text-[17px] italic text-[var(--pg-ink-2)]">{motto}</p>}
+                {link.bio && <p className="mt-4 max-w-[640px] whitespace-pre-line text-[16.5px] leading-[1.65] text-[var(--pg-ink-2)]">{link.bio}</p>}
                 {d.stats && stats.length > 0 && (
-                  <div className="mt-6 flex gap-8 border-t border-[var(--pg-line)] pt-5">
-                    {stats.map((x) => (
-                      <div key={x.l}><p className="text-[22px] font-semibold tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p><p className="text-[12px] text-[var(--pg-muted)]">{x.l}</p></div>
+                  <div className="mt-7 flex">
+                    {stats.map((x, i) => (
+                      <div key={x.l} className={i ? "ml-10 border-l border-[var(--pg-line)] pl-10" : ""}>
+                        <p className="text-[24px] font-semibold tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p>
+                        <p className="mt-0.5 text-[12.5px] text-[var(--pg-muted)]">{x.l}</p>
+                      </div>
                     ))}
                   </div>
                 )}
               </div>
-              <a href={chatHref} className="group flex items-center justify-between gap-4 rounded-[28px] px-7 py-6 transition hover:brightness-105 active:scale-[.99]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
-                <span className="min-w-0">
-                  <span className="block text-[12.5px] font-medium opacity-75">Order directly from {link.title}</span>
-                  <span className="mt-0.5 block text-[22px] font-semibold tracking-[-0.02em]">{d.cta || "Chat on WhatsApp"}</span>
-                </span>
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-black/10 transition group-hover:translate-x-1">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </span>
-              </a>
+              <div className="shrink-0 pt-10 text-center">
+                <a href={chatHref} className="flex h-[56px] items-center gap-2.5 rounded-[var(--pg-radius)] px-8 text-[16px] font-semibold transition hover:brightness-105 active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
+                  {d.cta || "Chat on WhatsApp"}
+                </a>
+                <p className="mt-2.5 text-[12px] text-[var(--pg-muted)]">Opens a chat on WhatsApp</p>
+              </div>
             </div>
           </section>
         )}
@@ -324,40 +323,48 @@ export default async function ProfilePage({ params, searchParams }: P) {
         <div className={wide ? "lg:hidden" : ""}>{d.order.filter((k) => !d.hidden.includes(k)).map((k) => blocks[k])}</div>
         {wide && (() => {
           const show = (k: Section) => !d.hidden.includes(k);
-          const info = d.order.filter((k) => show(k) && k !== "gallery");
+          const side = d.order.filter((k) => show(k) && (k === "confirm" || k === "socials" || k === "safety"));
           return (
-            <div className="hidden lg:block">
-              {show("gallery") && photos.length > 0 && (
-                <section className="mt-14">
-                  <div className="flex items-end justify-between px-1">
-                    <div><p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--pg-muted)]">The collection</p><h2 className="mt-1 text-[30px] font-semibold tracking-[-0.025em] text-[var(--pg-ink)]" style={headStyle}>From {link.title}</h2></div>
-                    <span className="text-[13px] text-[var(--pg-muted)]">{photos.length} {photos.length === 1 ? "item" : "items"}</span>
-                  </div>
-                  <div className="mt-6 grid grid-cols-3 gap-6 xl:grid-cols-4">
-                    {photos.map((id) => {
-                      const it = itemOf(id);
-                      const tile = (
-                        <>
-                          <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] bg-black/[.04] shadow-[0_0_0_1px_var(--pg-line)]">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={`/api/photo/${id}`} alt={it?.name ? `${it.name} from ${link.title}` : `From ${link.title}`} loading="lazy" className="h-full w-full object-cover transition duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]" />
-                            {it?.price != null && <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#111] backdrop-blur">{fmtMoney(it.price, link.user.currency)}</span>}
-                          </div>
-                          {it?.name && <p className="mt-3 truncate px-1 text-[15px] font-medium text-[var(--pg-ink)]">{it.name}</p>}
-                        </>
-                      );
-                      return productPages && it?.name
-                        ? <Link key={id} href={`/p/${link.slug}/item/${id}`} className="group block">{tile}</Link>
-                        : <div key={id} className="group">{tile}</div>;
-                    })}
-                  </div>
-                </section>
-              )}
-              {info.length > 0 && (
-                <div className="mt-14 columns-3 gap-5 [&>div]:mb-5 [&>div]:break-inside-avoid">
-                  {info.map((k) => <div key={`w-${k}`} className="[&>section]:mt-0">{blocks[k]}</div>)}
-                </div>
-              )}
+            <div className="mt-12 hidden items-start gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="min-w-0">
+                {show("gallery") && photos.length > 0 && (
+                  <section>
+                    <div className="flex items-end justify-between border-b border-[var(--pg-line)] pb-4">
+                      <div>
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--pg-muted)]">Products</p>
+                        <h2 className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em] text-[var(--pg-ink)]" style={headStyle}>From {link.title}</h2>
+                      </div>
+                      <span className="pb-1 text-[13px] text-[var(--pg-muted)]">{photos.length} {photos.length === 1 ? "item" : "items"}</span>
+                    </div>
+                    <div className="mt-6 grid grid-cols-3 gap-x-6 gap-y-8">
+                      {photos.map((id) => {
+                        const it = itemOf(id);
+                        const tile = (
+                          <>
+                            <div className="aspect-[4/5] overflow-hidden rounded-[22px] bg-black/[.04] shadow-[0_0_0_1px_var(--pg-line)]">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={`/api/photo/${id}`} alt={it?.name ? `${it.name} from ${link.title}` : `From ${link.title}`} loading="lazy" className="h-full w-full object-cover transition duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
+                            </div>
+                            {(it?.name || it?.price != null) && (
+                              <div className="mt-3 px-0.5">
+                                {it?.name && <p className="truncate text-[15px] font-medium text-[var(--pg-ink)]">{it.name}</p>}
+                                {it?.price != null && <p className="mt-0.5 text-[14px] text-[var(--pg-muted)]">{fmtMoney(it.price, link.user.currency)}</p>}
+                              </div>
+                            )}
+                          </>
+                        );
+                        return productPages && it?.name
+                          ? <Link key={id} href={`/p/${link.slug}/item/${id}`} className="group block">{tile}</Link>
+                          : <div key={id} className="group">{tile}</div>;
+                      })}
+                    </div>
+                  </section>
+                )}
+                {show("promises") && policies.length > 0 && <div className="mt-12 [&>section]:mt-0">{blocks.promises}</div>}
+              </div>
+              <aside className="sticky top-24 space-y-4 [&>div>section]:mt-0">
+                {side.map((k) => <div key={`s-${k}`}>{blocks[k]}</div>)}
+              </aside>
             </div>
           );
         })()}

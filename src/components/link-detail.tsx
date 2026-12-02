@@ -5,6 +5,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { addChannel, updateLink, updateTrust, type FormState } from "@/app/dashboard/actions";
 import { Button, Input, Label, inputCls } from "./ui";
 import { CountrySelect } from "./country-select";
+import { MessageField } from "./message-field";
 
 export function AddChannelForm({ linkId, presets }: { linkId: string; presets: { key: string; name: string }[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addChannel, undefined);
@@ -45,7 +46,7 @@ export function SettingsForm({ link }: { link: { id: string; title: string; prim
         <div><Label htmlFor="s-p">Main number</Label><Input id="s-p" name="primaryPhone" inputMode="tel" defaultValue={link.primaryPhone} required /></div>
         <div><Label htmlFor="s-b" hint="optional">Backup number</Label><Input id="s-b" name="backupPhone" inputMode="tel" defaultValue={link.backupPhone ?? ""} /></div>
       </div>
-      <div><Label htmlFor="s-m">Starting message</Label><textarea id="s-m" name="message" rows={3} maxLength={500} defaultValue={link.message} className={`${inputCls} h-auto resize-none py-2.5`} /></div>
+      <div id="guide-message" className="scroll-mt-28"><Label htmlFor="s-m">Starting message</Label><MessageField id="s-m" defaultValue={link.message} business={link.title} /></div>
       <label className="flex items-start gap-3 rounded-xl border border-line bg-black/[.02] p-3 text-sm">
         <input type="checkbox" name="stampRef" defaultChecked={link.stampRef} className="mt-0.5 h-4 w-4 accent-[var(--brand)]" />
         <span><b className="font-medium">Add ref codes to messages</b><br /><span className="text-muted">This is how sales get credited to the right channel. Turning it off means you choose the channel by hand when you log a sale.</span></span>

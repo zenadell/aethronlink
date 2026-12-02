@@ -1,3 +1,5 @@
+import { GuideSpot } from "@/components/guide-spot";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -64,6 +66,7 @@ export default async function LinkPage({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-6">
+      <Suspense><GuideSpot /></Suspense>
       {created && <UrlSheet param="created" keepParam state="success" title="Your link is live!" body={<>Buyers can now reach you at <b className="break-all font-semibold text-ink">{base.replace(/^https?:\/\//, "")}/{link.slug}</b></>} actions={[{ label: "Close" }, { label: "View live", href: `/${link.slug}`, external: true, primary: true }]} />}
       {created && (
         <div className="rise relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#e6f6ee] to-white p-6 shadow-[0_0_0_1px_rgba(10,159,92,.12)] sm:p-7">

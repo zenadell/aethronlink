@@ -48,7 +48,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     featureOn("referrals"),
   ]);
   // An unfinished page: the next step as a return pop-up (unless they came from that step's email lately).
-  let progress: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number } | null = null;
+  let progress: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number; detail?: string } | null = null;
   if (links.length > 0 && !viewing) {
     const { pageProgress, PROGRESS, guideHref } = await import("@/lib/page-progress");
     const pr = await pageProgress(links[0].id).catch(() => null);
@@ -56,7 +56,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       const clicked = await db.setting.findUnique({ where: { key: `nudgeclick:${uid}:${pr.next}` } }).catch(() => null);
       if (!clicked || Date.now() - new Date(clicked.value).getTime() > 3 * 864e5) {
         const m = PROGRESS[pr.next];
-        progress = { step: pr.next, title: m.title(pr.business), why: m.why, cta: m.cta, href: guideHref(pr.next), done: pr.done, total: pr.total };
+        progress = { step: pr.next, title: m.title(pr.business), why: m.why, cta: m.cta, href: guideHref(pr.next), done: pr.done, total: pr.total, detail: pr.next === "message" && pr.message ? `Right now buyers send you: \u201c${pr.message.slice(0, 140)}\u201d` : undefined };
       }
     }
   }

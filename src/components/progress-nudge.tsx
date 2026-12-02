@@ -10,9 +10,9 @@ import { POPUP, usePopupTurn } from "@/lib/popup-queue";
  * with a button that takes them to the exact field (and the guide). Skipped if they already came here
  * from that step's email, or tapped "Later" in the last 2 days.
  */
-export function ProgressNudge({ step, title, why, cta, href, done, total }: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number }) {
+export function ProgressNudge({ step, title, why, cta, href, done, total, detail }: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number; detail?: string }) {
   const path = usePathname();
-  const busy = /^\/dashboard\/(profile|links\/new|start-trial|billing|checkout)/.test(path);
+  const busy = /^\/dashboard\/(profile|links\/|start-trial|billing|checkout|bio-link)/.test(path);
   const [want, setWant] = useState(false);
   const open = usePopupTurn("progress", want && !busy, POPUP.progress);
   const skipKey = `kn-progress-skip:${step}`;
@@ -31,6 +31,7 @@ export function ProgressNudge({ step, title, why, cta, href, done, total }: { st
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/[.07]"><div className="h-full rounded-full bg-[#0a9f5c]" style={{ width: `${(done / total) * 100}%` }} /></div>
           <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[#111]">{title}</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-black/60">{why}</p>
+          {detail && <p className="mt-3 rounded-[12px] bg-[#fff7e6] px-3 py-2.5 text-[13.5px] leading-snug text-[#7a4f00]">{detail}</p>}
         </div>
         <div className="flex gap-2.5 border-t border-black/[.06] px-5 py-4">
           <button type="button" onClick={later} className="h-11 rounded-full px-4 text-[14px] font-medium text-black/55">Later</button>

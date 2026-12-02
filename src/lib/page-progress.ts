@@ -5,8 +5,9 @@ import { db } from "./db";
  * What a seller's page is still missing, most important first, with why it matters to them. Used by the
  * personal "next step" emails and the return pop-up; each step opens Profile with the guide on that field.
  */
-export type ProgressKey = "logo" | "photos" | "products" | "bio" | "social" | "checksocial" | "linkinbio" | "promises" | "city";
+export type ProgressKey = "message" | "logo" | "photos" | "products" | "bio" | "social" | "checksocial" | "linkinbio" | "promises" | "city";
 export const PROGRESS: Record<ProgressKey, { title: (biz: string) => string; why: string; cta: string }> = {
+  message: { title: () => "Fix the message buyers send you", why: "When a buyer taps \u201cChat on WhatsApp\u201d, your starting message is typed into their chat for them to send you. Right now it reads like you talking, so buyers get confused. Write it as the buyer would, like \u201cHi! I'm interested in your dresses.\u201d", cta: "Fix my message" },
   logo: { title: (b) => `Add your logo to ${b}`, why: "Pages with a profile picture look like a real business. It's the first thing a buyer sees, before your name.", cta: "Add my logo" },
   photos: { title: () => "Show more of what you sell", why: "Buyers decide in seconds. A page with at least 3 photos answers “what do you have?” before they even ask.", cta: "Add photos" },
   products: { title: () => "Add prices to your products", why: "The first message most buyers send is “how much?”. When names and prices are on your page, the buyers who message you are ready to order.", cta: "Add names and prices" },
@@ -17,12 +18,12 @@ export const PROGRESS: Record<ProgressKey, { title: (biz: string) => string; why
   promises: { title: () => "Add your delivery and payment details", why: "“Do you deliver to Abuja? How do I pay?” Answer it once on your page and skip that back-and-forth in every chat.", cta: "Add my details" },
   city: { title: () => "Add your city", why: "Buyers trust sellers they can place, and it helps people near you find you on Google.", cta: "Add my city" },
 };
-const ORDER: ProgressKey[] = ["logo", "photos", "products", "bio", "social", "checksocial", "linkinbio", "promises", "city"];
+const ORDER: ProgressKey[] = ["message", "logo", "photos", "products", "bio", "social", "checksocial", "linkinbio", "promises", "city"];
 
 export async function pageProgress(linkId: string) {
   const l = await db.link.findUnique({
     where: { id: linkId },
-    select: { title: true, bio: true, city: true, socials: true, instagram: true, tiktok: true, deliveryTime: true, deliveryAreas: true, paymentMethods: true, refundPolicy: true, photos: { select: { kind: true, name: true, price: true } } },
+    select: { title: true, message: true, bio: true, city: true, socials: true, instagram: true, tiktok: true, deliveryTime: true, deliveryAreas: true, paymentMethods: true, refundPolicy: true, photos: { select: { kind: true, name: true, price: true } } },
   });
   if (!l) return null;
   const { readSocials } = await import("./socials");
@@ -37,7 +38,9 @@ export async function pageProgress(linkId: string) {
   const list = (v?: string) => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
   const confirmed = list(okRow?.value), flagged = list(missRow?.value);
   const { VERIFIABLE } = await import("./social-check");
+  const { sellerVoice } = await import("./message-check");
   const done: Record<ProgressKey, boolean> = {
+    message: !sellerVoice(l.message),
     logo: l.photos.some((p) => p.kind === "logo"),
     photos: photos.length >= 3,
     products: photos.filter((p) => p.name && p.price != null).length >= 2,
@@ -51,13 +54,14 @@ export async function pageProgress(linkId: string) {
     city: l.city.trim().length >= 2,
   };
   const missing = ORDER.filter((k) => !done[k]);
-  return { business: l.title, missing, next: missing[0] ?? null, done: ORDER.length - missing.length, total: ORDER.length };
+  return { business: l.title, message: l.message, missing, next: missing[0] ?? null, done: ORDER.length - missing.length, total: ORDER.length };
 }
 
 const app = () => (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
 export const guideHref = (k: ProgressKey, fromEmail = false) => {
   const tail = fromEmail ? `from=email&nudge=${k}` : "";
   if (k === "linkinbio") return `/dashboard/bio-link${tail ? `?${tail}` : ""}`;
+  if (k === "message") return `/dashboard/fix/message${tail ? `?${tail}` : ""}`;
   return `/dashboard/profile?guide=${k === "checksocial" ? "social" : k}${tail ? `&${tail}` : ""}`;
 };
 
@@ -93,6 +97,7 @@ export async function sendNextStep(userId: string, force = false): Promise<{ sen
       blocks: [
         { type: "p", html: `Hi ${esc(first)}, your page is ${prog.done} of ${prog.total} steps done. Here's the one that will make the biggest difference next.` },
         { type: "p", html: esc(s.why) },
+        ...(step === "message" && prog.message ? [{ type: "note" as const, html: `Right now buyers send you: <b>\u201c${esc(prog.message.slice(0, 160))}\u201d</b>` }] : []),
         { type: "p", html: "Tap the button and we'll take you straight to the right spot and show you what to do. It takes about a minute." },
       ],
       cta: { label: s.cta, url: `${app()}${guideHref(step, true)}` },
