@@ -6,7 +6,7 @@ import { db } from "./db";
  * and its actions refuse; admins can still use it, to test before switching it on.
  */
 export const FEATURES = {
-  assistant: { name: "AI assistant & Studio", desc: "The AI that writes posts, captions and replies, and the Studio tab.", default: true, routes: ["/dashboard/studio"] },
+  assistant: { name: "AI assistant & Studio", desc: "The AI that writes posts, captions and Status, and the Studio tab.", default: true, routes: ["/dashboard/studio"] },
   posters: { name: "Poster maker", desc: "Signature posters and AI redesigns for sellers.", default: true, routes: [] },
   pageDesign: { name: "Page design", desc: "Themes, fonts, buttons, announcement and sections on the seller's page.", default: true, routes: [] },
   promote: { name: "Promote", desc: "Explore listing requests, Boost ads and Top of Explore in the seller dashboard.", default: true, routes: ["/dashboard/promote"] },
@@ -51,3 +51,17 @@ export async function gate(f: Feature) {
   const { notFound } = await import("next/navigation");
   if (!(await featureFor(f, await requireUser()))) notFound();
 }
+
+/** What sellers see when a feature launches ("Tell sellers"): plain words, and a page where it actually works. */
+export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: string; href: string }> = {
+  assistant: { title: "New: your AI agent", body: "Tell it what you're selling and it writes your posts, captions and Status in your voice. You approve everything.", cta: "Try it", href: "/dashboard/studio" },
+  posters: { title: "New: posters for your products", body: "Pick a design and get a ready-to-post poster with your products, prices and link.", cta: "Make a poster", href: "/dashboard/studio" },
+  pageDesign: { title: "New: design your page", body: "Choose a theme, fonts and an announcement bar so your page looks like your brand.", cta: "Design my page", href: "/dashboard/profile" },
+  promote: { title: "New: get found and Boost", body: "Get listed on Knotfy Explore and Google so new buyers find you, and run a Boost when you want a rush of chats.", cta: "See how", href: "/dashboard/promote" },
+  explore: { title: "New: Knotfy Explore", body: "Buyers can now browse trusted sellers by category and city. See where your business shows up.", cta: "Open Explore", href: "/explore" },
+  customers: { title: "New: your customer book", body: "Everyone you log a sale for is saved here, with what they bought and how often, so you can bring them back.", cta: "Open it", href: "/dashboard/customers" },
+  report: { title: "New: your weekly report", body: "See which posts and channels brought chats and money this week.", cta: "See my report", href: "/dashboard/report" },
+  referrals: { title: "New: refer and earn", body: "Invite other sellers with your link and earn when they subscribe.", cta: "Get my link", href: "/dashboard/referrals" },
+  promos: { title: "New offers from Knotfy", body: "Keep an eye out for limited offers from the Knotfy team.", cta: "Got it", href: "" },
+  shop: { title: "New: Shop button", body: "Add a \u201cVisit my store\u201d button to your page that opens your online store.", cta: "Add mine", href: "/dashboard/profile" },
+};
