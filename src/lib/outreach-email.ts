@@ -24,7 +24,8 @@ function block(p: string, app: string, last: boolean) {
 
 /** A personal, well-set email: logo, a readable column, real buttons, a signature and a quiet footer. */
 export function personal(parts: string[], cards: string, app: string, footnote: string) {
-  const paras = parts.join("\n\n{cards}\n\n").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+  // Text from the form arrives with "\r\n" line breaks: normalise them, or paragraphs, the button and the signature aren't found.
+  const paras = parts.join("\n\n{cards}\n\n").replace(/\r\n?/g, "\n").split(/\n[ \t]*\n+/).map((x) => x.trim()).filter(Boolean);
   const body = paras.map((p, i) => p === "{cards}" ? cards : block(p, app, i === paras.length - 1)).join("");
   return `<div style="background:#f6f6f4;padding:24px 12px">
   <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;border:1px solid #ececea">
