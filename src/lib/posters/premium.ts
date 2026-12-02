@@ -4,6 +4,7 @@ import { db } from "../db";
 import { runStrictSurgicalRevision, runSystemControlledPosterPipeline } from "./engine/poster-engine";
 import { flush, forget, imageUrl, prime, setOwner, templateUrl } from "./engine/storage";
 import { errInfo, log } from "../syslog";
+import { z } from "zod";
 import type { LearnedBrandProfile, PosterGenerationRecord, PosterTemplate, TemplateBlueprint } from "./engine/types";
 
 /**
@@ -189,12 +190,38 @@ export async function knotfyShowcase(p: { userId: string; templateId: string; no
   return r;
 }
 
+/**
+ * Does this design have a real device screen (phone, tablet, laptop, monitor) showing an app or website?
+ * Asked once per design and remembered. When the answer is no, the Knotfy screenshot is never sent to the
+ * painter at all, so it can't end up on a clock, a box or any other object.
+ */
+async function hasDeviceScreen(templateId: string): Promise<boolean> {
+  const key = `poster:screen:${templateId}`;
+  const saved = await db.setting.findUnique({ where: { key } }).catch(() => null);
+  if (saved) return saved.value === "yes";
+  const t = await db.posterTemplate.findUnique({ where: { id: templateId }, select: { sourceImage: true } });
+  if (!t?.sourceImage) return false;
+  const small = await sharp(Buffer.from(t.sourceImage)).resize(768, 768, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
+  const { askJSON } = await import("../ai");
+  const r = await askJSON(
+    z.object({ deviceScreen: z.boolean(), what: z.string() }),
+    "You inspect poster designs. Answer strictly.",
+    { text: "Does this poster show a real electronic device (smartphone, tablet, laptop or computer monitor) whose SCREEN displays an app, website or user interface? Clocks, watches, round badges, boxes, cards, signs, frames, icons, 3D shapes and decorative panels are NOT device screens. If unsure, answer false. Reply with deviceScreen and, in 'what', name the device or say 'none'.", images: [`data:image/jpeg;base64,${small.toString("base64")}`] },
+    { effort: "low", maxTokens: 200, name: "poster_screen_check" },
+  ).catch(() => null);
+  const yes = !!r?.deviceScreen;
+  if (r) await db.setting.upsert({ where: { key }, create: { key, value: yes ? "yes" : "no" }, update: { value: yes ? "yes" : "no" } }).catch(() => {});
+  log("showcase", "info", `screen check: ${yes ? "device screen found" : "no device screen"}`, { templateId, what: r?.what ?? "check failed" });
+  return yes;
+}
+
 async function showcaseInner(p: { userId: string; templateId: string; note: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
   const template = await loadTemplate(p.templateId).catch(() => null);
   if (!template) return { ok: false as const, error: "That design can't be remade (no original image)." };
   const { readFile } = await import("node:fs/promises");
   const path = await import("node:path");
-  const app = await readFile(path.join(process.cwd(), "public/upsell/knotfy-home.jpg"));
+  const screen = await hasDeviceScreen(p.templateId);
+  const app = screen ? await readFile(path.join(process.cwd(), "public/upsell/knotfy-home.jpg")) : null;
   const logo = await knotfyMarkPng(512);
   setOwner(p.userId);
   try {
@@ -202,13 +229,17 @@ async function showcaseInner(p: { userId: string; templateId: string; note: stri
       template,
       request: {
         prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the one Knotfy link: a professional page with the seller's products, every social and a WhatsApp order button."}
-Only if the design clearly shows a real device screen (a phone, tablet, laptop or monitor) that displays an app or website, you MAY show the attached screenshot of the Knotfy home page (knotfy.com) on that screen, exactly as it looks. Never show a seller's shop or profile page (no bags, no shop names, no sample products) on any screen. If a screen is blank, decorative, or shows something that does not need changing, leave it as it is. NEVER put the screenshot on anything that is not a device screen: clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs, cards and every other object keep their original look exactly. Keep every person, object and its position exactly as in the original design.
+${screen
+  ? "The design has a real device screen. Show the attached screenshot of the Knotfy home page (knotfy.com) ONLY inside that device's screen, exactly as it looks. NEVER put it on anything else: clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs and cards keep their original look exactly."
+  : "There is NO device screen in this design. Do not add any screenshot, app, website, profile page or phone UI anywhere. Clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs and cards keep their original look exactly."}
+Never show a seller's shop or profile page (no bags, no shop names, no sample products). Keep every person, object and its position exactly as in the original design.
 ${brandRule("knotfy", true)}
 Colours: Knotfy green (#00c46a), white and near-black only. No gold, yellow, orange or brown accents, buttons or panels anywhere in the poster.
 Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
         brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 0,
-        referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy home page screenshot, knotfy.com (optional: only for a real phone/laptop screen; never on other objects)",
+        ...(app ? { referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy home page screenshot, knotfy.com: show it ONLY inside the real phone/tablet/laptop/monitor screen" } : {}),
+        painterRule: "Only a real phone, tablet, laptop or monitor screen may show an app or website. Every clock, watch, box, icon, badge, 3D shape, card and sign keeps exactly its original look and content.",
         brandLogoBase64: logo.toString("base64"), brandLogoMimeType: "image/png",
       },
     });

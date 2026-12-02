@@ -896,7 +896,7 @@ export async function runSystemControlledPosterPipeline(params: {
   const referencePromptAddendum = request.referenceAssetBase64
     ? `\n\n=== REAL USER REFERENCE ASSET ATTACHED (IMAGE 2) ===\nThe second attached image is the user's REAL ${
         request.referenceAssetLabel || "product / screen / brand visual"
-      }. Seamlessly incorporate this exact real asset into the poster's hero visual / screen / product area while preserving the template's layout, text slots, lighting, and perspective.`
+      }. Use it ONLY exactly as that label says (nowhere else, and never on any other object), while preserving the template's layout, text slots, lighting, and perspective.`
     : "";
 
   const attemptHistory: GenerationAttempt[] = [];
