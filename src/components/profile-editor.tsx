@@ -336,6 +336,7 @@ export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?
           <Row id="guide-city" label="City"><input name="city" defaultValue={link.city} placeholder="Lekki, Lagos" className={field} /></Row>
         </div>
       </section>
+      <div id="guide-promises" className="scroll-mt-28" />
       <section>
         <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">Your promises to buyers</h2>
         <div className={group}>

@@ -13,9 +13,11 @@ export async function GET(req: NextRequest) {
   const { noticeEndedGifts } = await import("@/lib/gifts");
   const giftsEnded = await noticeEndedGifts().catch(() => 0);
   const giftsWarned = await (await import("@/lib/gifts")).warnEndingGifts().catch(() => 0);
+  // Unfinished pages: one personal "next step" email each, at most every 2 days.
+  const progressSent = await (await import("@/lib/page-progress")).sendProgressNudges().catch(() => 0);
   // Keep Admin → Logs to the last 14 days, and finished background jobs to the last 3.
   const { db } = await import("@/lib/db");
   const logsCleared = await db.sysLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 14 * 864e5) } } }).then((r) => r.count).catch(() => 0);
   await db.aiJob.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 3 * 864e5) } } }).catch(() => null);
-  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned });
+  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned, progressSent });
 }

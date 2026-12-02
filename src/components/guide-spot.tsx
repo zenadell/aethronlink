@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { recordNudgeClick } from "@/app/dashboard/progress-actions";
 
 /**
  * "Guide me": a link like /dashboard/profile?guide=motto scrolls to that field, highlights it, puts the
@@ -15,12 +16,21 @@ const TIPS: Record<string, string> = {
   city: "Type your city, like “Lekki, Lagos”, then tap Save changes at the bottom.",
   category: "Pick what you sell. If it's not listed, choose “Something else” and type it.",
   social: "Tap a platform and add your username, like your Instagram or TikTok.",
+  promises: "Fill in how long delivery takes, where you deliver, how buyers pay and your refund rule. Then tap Save changes.",
 };
 const ALIAS: Record<string, string> = { products: "photos" };
 
 export function GuideSpot() {
-  const key = useSearchParams().get("guide") ?? "";
+  const params = useSearchParams();
+  const key = params.get("guide") ?? "";
   const [tip, setTip] = useState<string | null>(null);
+  // Came from a next-step email: don't also show that step as a pop-up.
+  useEffect(() => {
+    const n = params.get("nudge");
+    if (params.get("from") !== "email" || !n) return;
+    try { localStorage.setItem(`kn-progress-skip:${n}`, String(Date.now())); } catch {}
+    void recordNudgeClick(n).catch(() => null);
+  }, [params]);
   useEffect(() => {
     if (!key || !TIPS[key]) return;
     const t = setTimeout(() => {

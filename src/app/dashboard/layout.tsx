@@ -27,6 +27,7 @@ import { Avatar } from "@/components/avatar";
 import { AssistantDock } from "@/components/assistant/dock";
 import { NoticeSheet } from "@/components/notice-sheet";
 import { WelcomeGuide } from "@/components/welcome-guide";
+import { ProgressNudge } from "@/components/progress-nudge";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
@@ -45,6 +46,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...((await db.link.count({ where: { userId: uid } })) ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
     featureOn("referrals"),
   ]);
+  // An unfinished page: the next step as a return pop-up (unless they came from that step's email lately).
+  let progress: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number } | null = null;
+  if (links.length > 0 && !viewing) {
+    const { pageProgress, PROGRESS, guideHref } = await import("@/lib/page-progress");
+    const pr = await pageProgress(links[0].id).catch(() => null);
+    if (pr?.next) {
+      const clicked = await db.setting.findUnique({ where: { key: `nudgeclick:${uid}:${pr.next}` } }).catch(() => null);
+      if (!clicked || Date.now() - new Date(clicked.value).getTime() > 3 * 864e5) {
+        const m = PROGRESS[pr.next];
+        progress = { step: pr.next, title: m.title(pr.business), why: m.why, cta: m.cta, href: guideHref(pr.next), done: pr.done, total: pr.total };
+      }
+    }
+  }
   const { featureStates, FEATURES } = await import("@/lib/features");
   const fs = await featureStates();
   const isAdmin = user.role === "admin";
@@ -156,6 +170,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <TabBar hide={hidden} fresh={newHrefs} />
       {(isAdmin || fs.assistant) && <AssistantDock />}
       {!viewing && <NoticeSheet notice={notice} />}
+      {!viewing && progress && <ProgressNudge {...progress} />}
       {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>
   );

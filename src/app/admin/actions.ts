@@ -350,3 +350,13 @@ export async function deleteUserForever(fd: FormData) {
   revalidatePath("/admin/users");
   redirect("/admin/users?deleted=1");
 }
+
+/** Testing: send this seller their next-step email now (skips the 2-day spacing). */
+export async function sendNextTipNow(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id"));
+  const { sendNextStep } = await import("@/lib/page-progress");
+  const r = await sendNextStep(id, true);
+  await audit(admin.id, "progress.tip_now", id, r.sent ? `sent: ${r.step}` : `not sent: ${r.reason}`);
+  back(id);
+}

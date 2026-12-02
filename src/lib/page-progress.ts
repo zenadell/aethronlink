@@ -1,0 +1,100 @@
+import "server-only";
+import { db } from "./db";
+
+/**
+ * What a seller's page is still missing, most important first, with why it matters to them. Used by the
+ * personal "next step" emails and the return pop-up; each step opens Profile with the guide on that field.
+ */
+export type ProgressKey = "logo" | "photos" | "products" | "bio" | "social" | "promises" | "city";
+export const PROGRESS: Record<ProgressKey, { title: (biz: string) => string; why: string; cta: string }> = {
+  logo: { title: (b) => `Add your logo to ${b}`, why: "Pages with a profile picture look like a real business. It's the first thing a buyer sees, before your name.", cta: "Add my logo" },
+  photos: { title: () => "Show more of what you sell", why: "Buyers decide in seconds. A page with at least 3 photos answers “what do you have?” before they even ask.", cta: "Add photos" },
+  products: { title: () => "Add prices to your products", why: "The first message most buyers send is “how much?”. When names and prices are on your page, the buyers who message you are ready to order.", cta: "Add names and prices" },
+  bio: { title: (b) => `Tell buyers what ${b} is about`, why: "Two lines on what you sell and where you are. It's what Google reads, and what makes a stranger trust you. We can write it for you in one tap.", cta: "Write my description" },
+  social: { title: () => "Connect your Instagram or TikTok", why: "Before paying, buyers check your Instagram for real posts and followers. Link it so they find it in one tap instead of searching for you.", cta: "Connect my socials" },
+  promises: { title: () => "Add your delivery and payment details", why: "“Do you deliver to Abuja? How do I pay?” Answer it once on your page and skip that back-and-forth in every chat.", cta: "Add my details" },
+  city: { title: () => "Add your city", why: "Buyers trust sellers they can place, and it helps people near you find you on Google.", cta: "Add my city" },
+};
+const ORDER: ProgressKey[] = ["logo", "photos", "products", "bio", "social", "promises", "city"];
+
+export async function pageProgress(linkId: string) {
+  const l = await db.link.findUnique({
+    where: { id: linkId },
+    select: { title: true, bio: true, city: true, socials: true, instagram: true, tiktok: true, deliveryTime: true, deliveryAreas: true, paymentMethods: true, refundPolicy: true, photos: { select: { kind: true, name: true, price: true } } },
+  });
+  if (!l) return null;
+  const { readSocials } = await import("./socials");
+  const photos = l.photos.filter((p) => p.kind === "photo");
+  const done: Record<ProgressKey, boolean> = {
+    logo: l.photos.some((p) => p.kind === "logo"),
+    photos: photos.length >= 3,
+    products: photos.filter((p) => p.name && p.price != null).length >= 2,
+    bio: l.bio.trim().length >= 40,
+    social: readSocials(l.socials, { instagram: l.instagram ?? undefined, tiktok: l.tiktok ?? undefined }).length > 0,
+    promises: [l.deliveryTime, l.deliveryAreas, l.paymentMethods, l.refundPolicy].some((v) => v.trim().length > 0),
+    city: l.city.trim().length >= 2,
+  };
+  const missing = ORDER.filter((k) => !done[k]);
+  return { business: l.title, missing, next: missing[0] ?? null, done: ORDER.length - missing.length, total: ORDER.length };
+}
+
+const app = () => (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
+export const guideHref = (k: ProgressKey, fromEmail = false) => `/dashboard/profile?guide=${k}${fromEmail ? `&from=email&nudge=${k}` : ""}`;
+
+/**
+ * Sends one seller their next-step email: the most important missing thing, why it matters, and a button
+ * that opens Profile with the guide on that exact field. Each step is emailed at most twice (a week apart),
+ * and a seller gets at most one of these every 2 days. `force` (admin testing) skips the spacing.
+ */
+export async function sendNextStep(userId: string, force = false): Promise<{ sent: boolean; step?: ProgressKey; reason?: string }> {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true, emailTips: true, suspendedAt: true, links: { select: { id: true }, orderBy: { createdAt: "asc" }, take: 1 } } });
+  if (!u || u.suspendedAt || !u.links[0]) return { sent: false, reason: "no page" };
+  if (!u.emailTips && !force) return { sent: false, reason: "tips emails off" };
+  const prog = await pageProgress(u.links[0].id);
+  if (!prog?.next) return { sent: false, reason: "page complete" };
+  const logs = await db.emailLog.findMany({ where: { userId, kind: { startsWith: "progress_" } }, orderBy: { sentAt: "desc" } });
+  if (!force && logs[0] && Date.now() - logs[0].sentAt.getTime() < 2 * 864e5) return { sent: false, reason: "emailed recently" };
+  // The first missing step that hasn't had its 2 emails yet (a week apart).
+  const step = prog.missing.find((k) => {
+    const mine = logs.filter((l) => l.kind === `progress_${k}`);
+    return mine.length === 0 || (mine.length === 1 && Date.now() - mine[0].sentAt.getTime() > 7 * 864e5) || force;
+  });
+  if (!step) return { sent: false, reason: "all steps already emailed" };
+  const s = PROGRESS[step];
+  const first = u.name.split(" ")[0] || "there";
+  const { sendEmail } = await import("./email");
+  const { renderEmail, esc } = await import("./mail/template");
+  const r = await sendEmail({
+    to: u.email,
+    subject: s.title(prog.business),
+    html: renderEmail({
+      preheader: s.why,
+      heading: s.title(prog.business),
+      blocks: [
+        { type: "p", html: `Hi ${esc(first)}, your page is ${prog.done} of ${prog.total} steps done. Here's the one that will make the biggest difference next.` },
+        { type: "p", html: esc(s.why) },
+        { type: "p", html: "Tap the button and we'll take you straight to the right spot and show you what to do. It takes about a minute." },
+      ],
+      cta: { label: s.cta, url: `${app()}${guideHref(step, true)}` },
+      footnote: "You're getting this because you have a page on Knotfy. Tips emails can be turned off in Settings.",
+    }),
+  }).catch(() => null);
+  if (!r || !("ok" in r) || !r.ok) return { sent: false, reason: "email failed" };
+  const n = logs.filter((l) => l.kind === `progress_${step}`).length + 1;
+  await db.emailLog.create({ data: { userId, kind: `progress_${step}`, key: `${n}-${Date.now()}` } }).catch(() => null);
+  return { sent: true, step };
+}
+
+/** Daily job: next-step emails for sellers whose pages are unfinished (page made at least a day ago). */
+export async function sendProgressNudges(limit = 60) {
+  const users = await db.user.findMany({
+    where: { suspendedAt: null, emailTips: true, links: { some: { createdAt: { lt: new Date(Date.now() - 864e5) } } } },
+    select: { id: true }, orderBy: { createdAt: "desc" }, take: 400,
+  });
+  let sent = 0;
+  for (const u of users) {
+    if (sent >= limit) break;
+    if ((await sendNextStep(u.id).catch(() => ({ sent: false }))).sent) sent++;
+  }
+  return sent;
+}

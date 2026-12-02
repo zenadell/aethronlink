@@ -5,7 +5,7 @@ import { access } from "@/lib/plans";
 import { formatPhone } from "@/lib/phone";
 import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
-import { adjustGiftQuietly, deleteUserForever, endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
+import { adjustGiftQuietly, deleteUserForever, sendNextTipNow, endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
 import { Avatar } from "@/components/avatar";
 import { SubmitButton } from "@/components/admin/submit-button";
 
@@ -30,6 +30,9 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
     },
   });
   if (!u) notFound();
+  const { pageProgress, PROGRESS } = await import("@/lib/page-progress");
+  const prog = u.links[0] ? await pageProgress(u.links[0].id).catch(() => null) : null;
+  const tipLogs = await db.emailLog.findMany({ where: { userId: u.id, kind: { startsWith: "progress_" } }, orderBy: { sentAt: "desc" }, take: 5 });
   const a = access(u);
   const [gmv, history, sameNumber] = await Promise.all([
     db.sale.aggregate({ where: { link: { userId: id } }, _sum: { amount: true } }),
@@ -157,6 +160,19 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           </ul>
         </section>
       </div>
+
+      {prog && (
+        <section className="glass-card rounded-[24px] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-semibold">Page progress · {prog.done} of {prog.total}</h2>
+              <p className="mt-0.5 text-[13px] text-muted">{prog.next ? <>Next step: <b className="text-ink">{PROGRESS[prog.next].title(prog.business)}</b>. Still missing: {prog.missing.join(", ")}.</> : "Complete. No more tips will be sent."}</p>
+              {tipLogs.length > 0 && <p className="mt-1 text-[12px] text-muted">Tips sent: {tipLogs.map((l) => `${l.kind.replace("progress_", "")} (${l.sentAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`).join(" · ")}</p>}
+            </div>
+            {prog.next && <form action={sendNextTipNow}><input type="hidden" name="id" value={u.id} /><SubmitButton className={`${btn} bg-ink text-white`} pendingText="Sending…">Send next tip now</SubmitButton></form>}
+          </div>
+        </section>
+      )}
 
       {u.role !== "admin" && (
         <details className="rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(220,38,38,.25)]">
