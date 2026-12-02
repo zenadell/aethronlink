@@ -61,12 +61,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     }
   }
   // Knotfy's channel and socials: once, for everyone with a page who hasn't tapped Join yet.
-  let community: { whatsapp: string; instagram?: string; tiktok?: string; facebook?: string; x?: string } | null = null;
+  let community: { join: string; isGroup: boolean; socials: { p: import("@/lib/socials").SocialKey; url: string }[] } | null = null;
   if (links.length > 0 && !viewing) {
     const cm = await import("@/lib/community");
     if (!(await cm.hasJoined(uid))) {
-      const c = await cm.communityLinks().catch(() => ({} as Record<string, string>));
-      if (c.whatsapp) community = { whatsapp: "/api/community/join", instagram: c.instagram, tiktok: c.tiktok, facebook: c.facebook, x: c.x };
+      const c = await cm.communityLinks().catch(() => null);
+      if (c?.whatsapp) community = { join: "/api/community/join", isGroup: c.isGroup, socials: c.socials };
     }
   }
   const { featureStates, FEATURES } = await import("@/lib/features");

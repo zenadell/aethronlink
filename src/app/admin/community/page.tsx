@@ -1,29 +1,20 @@
 import { requireAdmin } from "@/lib/admin/guard";
-import { COMMUNITY, communityLinks } from "@/lib/community";
-import { SubmitButton } from "@/components/admin/submit-button";
-import { saveCommunity } from "./actions";
+import { communityLinks } from "@/lib/community";
+import { CommunityForm } from "./form";
 
 export const dynamic = "force-dynamic";
 
-/** Knotfy's WhatsApp channel and socials: shown to sellers in a one-time pop-up and a one-time email. */
+/** Knotfy's WhatsApp channel/group and socials: shown to sellers in a one-time pop-up and a one-time email. */
 export default async function AdminCommunity() {
   await requireAdmin();
-  const links = await communityLinks();
-  const input = "mt-1 h-10 w-full rounded-[12px] bg-black/[.04] px-3 text-[14px] outline-none focus:bg-black/[.06]";
+  const c = await communityLinks();
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className="text-[28px] font-semibold">Community</h1>
-        <p className="text-[13.5px] text-muted">Knotfy&apos;s own WhatsApp channel and socials. Sellers see them once in a &ldquo;Join the Knotfy community&rdquo; pop-up (a few days after their page is live) and get one email inviting them to the channel. Leave a box empty to hide it.</p>
+        <p className="text-[13.5px] text-muted">Knotfy&apos;s own WhatsApp channel (or group) and socials. Every seller sees them once in a &ldquo;Join the Knotfy channel&rdquo; pop-up and gets one invite email; anyone who taps Join isn&apos;t asked again.</p>
       </div>
-      <form action={saveCommunity} className="space-y-3 rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(17,24,20,.07)]">
-        {COMMUNITY.map((c) => (
-          <label key={c.key} className="block text-[12.5px] text-muted">{c.name}{c.key === "whatsapp" && <b className="text-ink"> (needed for the pop-up and email)</b>}
-            <input name={c.key} defaultValue={links[c.key] ?? ""} placeholder={c.placeholder} className={input} />
-          </label>
-        ))}
-        <SubmitButton className="h-11 w-full rounded-full bg-ink text-[14px] font-semibold text-white" pendingText="Saving…">Save</SubmitButton>
-      </form>
+      <CommunityForm whatsapp={c.whatsapp ?? ""} socials={c.socials} />
     </div>
   );
 }
