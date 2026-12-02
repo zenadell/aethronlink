@@ -5,7 +5,7 @@ import { access } from "@/lib/plans";
 import { formatPhone } from "@/lib/phone";
 import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
-import { adjustGiftQuietly, endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
+import { adjustGiftQuietly, deleteUserForever, endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
 import { Avatar } from "@/components/avatar";
 import { SubmitButton } from "@/components/admin/submit-button";
 
@@ -157,6 +157,21 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           </ul>
         </section>
       </div>
+
+      {u.role !== "admin" && (
+        <details className="rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(220,38,38,.25)]">
+          <summary className="cursor-pointer text-[14.5px] font-semibold text-danger">Danger zone: delete this account permanently</summary>
+          <form action={deleteUserForever} className="mt-3 space-y-3">
+            <input type="hidden" name="id" value={u.id} />
+            <p className="text-[13px] leading-relaxed text-muted">Removes the account and everything in it: pages, photos, chats, sales, customers, posters, payments history in Knotfy (Paystack keeps its own), notices and referrals. Their page link and WhatsApp number become free again. <b className="text-ink">This can&apos;t be undone.</b></p>
+            <label className="block text-[12.5px] text-muted">Type <b className="select-all text-ink">{u.email}</b> to confirm
+              <input name="confirm" autoComplete="off" required placeholder={u.email} className="mt-1 h-10 w-full rounded-[12px] bg-black/[.04] px-3 text-[14px] outline-none focus:bg-black/[.06]" />
+            </label>
+            <label className="flex items-center gap-2 text-[13px] text-ink"><input type="checkbox" name="waitlist" value="1" className="accent-[var(--danger,#dc2626)]" />Also remove this email from the waiting list</label>
+            <SubmitButton className="h-10 w-full rounded-full bg-danger text-[14px] font-semibold text-white" pendingText="Deleting…">Delete account forever</SubmitButton>
+          </form>
+        </details>
+      )}
     </div>
   );
 }

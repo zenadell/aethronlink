@@ -314,3 +314,39 @@ export async function adjustGiftQuietly(fd: FormData) {
   await audit(admin.id, "gift_adjust_quiet", id, `${tier} until ${until.toISOString()} · no email`);
   back(id);
 }
+
+/**
+ * Deletes an account and everything in it, for good (test accounts). Safety: never an admin or yourself,
+ * and only when the account's email is typed exactly. Payments are removed from Knotfy (Paystack keeps
+ * its own record). Their WhatsApp number becomes free to use again.
+ */
+export async function deleteUserForever(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id"));
+  const u = await db.user.findUnique({ where: { id }, select: { id: true, email: true, role: true, name: true } });
+  if (!u || u.role === "admin" || u.id === admin.id) return;
+  if (String(fd.get("confirm") ?? "").trim().toLowerCase() !== u.email.toLowerCase()) return;
+  const wl = fd.get("waitlist") === "1";
+  await db.$transaction([
+    db.trialClaim.deleteMany({ where: { userId: id } }),
+    db.posterPatch.deleteMany({ where: { userId: id } }),
+    db.emailFailure.deleteMany({ where: { userId: id } }),
+    db.explorePromo.deleteMany({ where: { userId: id } }),
+    db.adminEmail.updateMany({ where: { userId: id }, data: { userId: null } }),
+    db.assistantMessage.deleteMany({ where: { userId: id } }),
+    db.posterAiImage.deleteMany({ where: { userId: id } }),
+    db.posterAiGeneration.deleteMany({ where: { userId: id } }),
+    db.aiJob.deleteMany({ where: { userId: id } }),
+    db.userNotice.deleteMany({ where: { userId: id } }),
+    db.studioDraft.deleteMany({ where: { userId: id } }),
+    db.referralReward.deleteMany({ where: { OR: [{ referrerId: id }, { referredId: id }] } }),
+    db.referralPayout.deleteMany({ where: { userId: id } }),
+    db.indexRequest.deleteMany({ where: { userId: id } }),
+    db.user.updateMany({ where: { referredById: id }, data: { referredById: null } }),
+    ...(wl ? [db.waitlist.deleteMany({ where: { email: u.email.toLowerCase() } })] : []),
+    db.user.delete({ where: { id } }), // pages, chats, sales, customers, payments, posters… go with it
+  ]);
+  await audit(admin.id, "user.delete_forever", id, `${u.name} <${u.email}>${wl ? " + waiting list" : ""}`);
+  revalidatePath("/admin/users");
+  redirect("/admin/users?deleted=1");
+}

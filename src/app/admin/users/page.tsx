@@ -9,8 +9,8 @@ const STATES = [["", "All"], ["trial", "Trial"], ["pro", "Pro"], ["grace", "Grac
 const SOURCES = ["", "instagram", "tiktok", "whatsapp", "facebook", "google", "knotfy", "direct", "other"];
 const ago = (d: Date | null) => { if (!d) return "–"; const s = (Date.now() - d.getTime()) / 864e5; return s < 1 ? "today" : s < 2 ? "yesterday" : s < 30 ? `${Math.floor(s)}d ago` : d.toLocaleDateString("en", { day: "numeric", month: "short", year: "2-digit" }); };
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; state?: string; source?: string }> }) {
-  const { q = "", state = "", source = "" } = await searchParams;
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; state?: string; source?: string; deleted?: string }> }) {
+  const { q = "", state = "", source = "", deleted } = await searchParams;
   const where = {
     ...(q ? { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { businessName: { contains: q } }, { links: { some: { slug: { contains: q.toLowerCase() } } } }] } : {}),
     ...(source ? { signupSource: source } : {}),
@@ -22,6 +22,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
+        {deleted && <p className="mb-3 rounded-[14px] bg-brand-soft px-4 py-2.5 text-[13.5px] text-brand-ink">Account deleted permanently.</p>}
         <h1 className="text-[34px] font-semibold leading-none tracking-[-0.04em]">Users</h1>
         <form className="flex items-center gap-2 rounded-full bg-white p-1 pl-4 shadow-[0_0_0_1px_rgba(0,0,0,.07)]">
           {state && <input type="hidden" name="state" value={state} />}{source && <input type="hidden" name="source" value={source} />}
