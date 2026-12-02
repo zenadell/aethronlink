@@ -9,7 +9,7 @@ import { googleListed } from "@/lib/plans";
 async function livePages() {
   const links = await db.link.findMany({
     where: { status: "active", listing: { not: "rejected" }, user: { suspendedAt: null } },
-    select: { slug: true, updatedAt: true, user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true, createdAt: true } } },
+    select: { slug: true, updatedAt: true, photos: { where: { kind: { in: ["photo", "logo"] } }, select: { id: true }, orderBy: { position: "asc" }, take: 10 }, user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true, createdAt: true } } },
     take: 45000,
   });
   return links.filter((l) => googleListed(l.user as never));
@@ -31,8 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...places.pairs.map((p) => ({ url: `${base}/explore/${p.category}/${p.city}`, changeFrequency: "daily" as const, priority: 0.7 })),
     // lastModified tells Google which seller pages changed, so it re-reads those first (Google retired sitemap
     // "pings"; Search Console reads this file regularly and Bing also gets an instant IndexNow ping).
-    ...listings.map((l) => ({ url: `${base}/p/${l.slug}`, lastModified: new Date(parseInt(l.v, 36)), changeFrequency: "weekly" as const, priority: 0.8 })),
-    ...pages.filter((l) => !listed.has(l.slug)).map((l) => ({ url: `${base}/p/${l.slug}`, lastModified: l.updatedAt, changeFrequency: "weekly" as const, priority: 0.7 })),
+    // Current photos only, so Google swaps out pictures a seller removed or replaced.
+    ...pages.map((l) => ({ url: `${base}/p/${l.slug}`, lastModified: l.updatedAt, changeFrequency: "weekly" as const, priority: listed.has(l.slug) ? 0.8 : 0.7, images: l.photos.map((ph) => `${base}/api/photo/${ph.id}`) })),
     { url: `${base}/llms.txt`, changeFrequency: "daily" as const, priority: 0.3 },
   ];
 }

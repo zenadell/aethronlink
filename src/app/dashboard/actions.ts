@@ -274,6 +274,12 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
 const JPEG = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PHOTOS = 6;
 
+/** Photos changed: mark the page as updated (the sitemap date tells Google to re-read it) and ping Bing now. */
+async function photosChanged(linkId: string, slug: string, user: Parameters<typeof googleListed>[0]) {
+  await db.link.update({ where: { id: linkId }, data: { updatedAt: new Date() } }).catch(() => {});
+  if (googleListed(user)) pingIndexNow([`/p/${slug}`]);
+}
+
 export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const link = await ownLink(user.id, String(fd.get("linkId")));
@@ -291,6 +297,7 @@ export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState
   const first = kind === "photo" && fd.get("first") === "1";
   const edge = await db.linkPhoto.findFirst({ where: { linkId: link.id, kind }, orderBy: { position: first ? "asc" : "desc" }, select: { position: true } });
   await db.linkPhoto.create({ data: { linkId: link.id, kind, data: new Uint8Array(bytes), position: first ? (edge?.position ?? 1) - 1 : (edge?.position ?? -1) + 1 } });
+  await photosChanged(link.id, link.slug, user);
   revalidatePath(`/dashboard/links/${link.id}`);
   revalidatePath("/dashboard/profile");
   revalidatePath(`/p/${link.slug}`);
@@ -302,6 +309,7 @@ export async function deletePhoto(fd: FormData) {
   const photo = await db.linkPhoto.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } }, select: { id: true, link: { select: { id: true, slug: true } } } });
   if (!photo) return;
   await db.linkPhoto.delete({ where: { id: photo.id } });
+  await photosChanged(photo.link.id, photo.link.slug, user);
   revalidatePath("/dashboard/profile");
   revalidatePath(`/dashboard/links/${photo.link.id}`);
   revalidatePath(`/p/${photo.link.slug}`);
