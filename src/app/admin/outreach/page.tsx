@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** Personal-style emails to a whole group in one go: pick who, check the words, send. */
 export default async function AdminOutreach({ searchParams }: { searchParams: Promise<{ a?: string }> }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const q = (await searchParams).a;
   const a: Audience = q && q in AUDIENCES ? (q as Audience) : "wl_noacct";
   const people = await recipients(a);
@@ -24,7 +24,7 @@ export default async function AdminOutreach({ searchParams }: { searchParams: Pr
           <Link key={k} href={`/admin/outreach?a=${k}`} className={`rounded-full px-3.5 py-2 text-[13px] font-medium ${k === a ? "bg-ink text-white" : "bg-white text-ink shadow-[0_0_0_1px_rgba(17,24,20,.08)]"}`}>{AUDIENCES[k]}</Link>
         ))}
       </div>
-      <OutreachForm key={a} audience={a} people={people} subject={DEFAULTS[a].subject} body={DEFAULTS[a].body} showcase={showcase} />
+      <OutreachForm key={a} audience={a} people={people} subject={DEFAULTS[a].subject} body={DEFAULTS[a].body} showcase={showcase} adminEmail={admin.email} />
     </div>
   );
 }

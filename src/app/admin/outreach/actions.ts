@@ -18,8 +18,14 @@ export async function sendOutreach(_: { ok?: string; error?: string } | undefine
   const body = String(fd.get("body") ?? "").trim().slice(0, 4000);
   if (!subject || !body) return { error: "Write a subject and a message." };
   const picked = new Set(fd.getAll("to").map((v) => String(v).toLowerCase()));
-  const list = (await recipients(a)).filter((r) => picked.has(r.email.toLowerCase())).slice(0, 90); // free Resend: 100 a day
-  if (!list.length) return { error: "Tick at least one person." };
+  const everyone = await recipients(a);
+  const ticked = everyone.filter((r) => picked.has(r.email.toLowerCase()));
+  // "Send me a test": one email to your address, filled in exactly as the first ticked person would get it.
+  const test = fd.get("mode") === "test";
+  const testTo = String(fd.get("testEmail") ?? "").trim().toLowerCase();
+  if (test && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testTo)) return { error: "Type the email address to send the test to." };
+  const list = test ? [] : ticked.slice(0, 90); // free Resend: 100 a day
+  if (!test && !list.length) return { error: "Tick at least one person." };
   const app = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
   // Example pages: real sellers' preview cards (the same picture WhatsApp shows), each linking to the page.
   const slugs = String(fd.get("showcase") ?? "").split(/[\s,]+/).map((x) => x.toLowerCase().replace(/^.*\//, "").replace(/[^a-z0-9-]/g, "")).filter(Boolean).slice(0, 4);
@@ -32,6 +38,11 @@ export async function sendOutreach(_: { ok?: string; error?: string } | undefine
     return plain(a) + cards + (rest.length ? plain(rest.join("")) : "");
   };
   const { sendEmail } = await import("@/lib/email");
+  if (test) {
+    const sample = ticked[0] ?? everyone[0] ?? { email: testTo, first: "there", handle: "yourname", last: null };
+    const res = await sendEmail({ to: testTo, subject: `[Test] ${fill(subject, sample, app)}`, html: withCards(fill(body, sample, app)), fromName: "Tim at Knotfy", replyTo: "hello@knotfy.com" }).catch(() => null);
+    return res && "ok" in res && res.ok ? { ok: `Test sent to ${testTo}, filled in as it would be for ${sample.email}. Check your inbox (and Promotions/Spam).` } : { error: "The test didn't go through (see Admin → Logs)." };
+  }
   let sent = 0, failed = 0;
   for (const r of list) {
     const res = await sendEmail({ to: r.email, subject: fill(subject, r, app), html: withCards(fill(body, r, app)), fromName: "Tim at Knotfy", replyTo: "hello@knotfy.com" }).catch(() => null);
