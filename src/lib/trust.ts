@@ -20,14 +20,14 @@ export function duration(from: Date) {
 }
 
 export async function getTrustPage(slug: string) {
-  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true } } } });
+  const link = await db.link.findUnique({ where: { slug: slug.toLowerCase() }, include: { user: { select: { createdAt: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true, currency: true } } } });
   if (!link || link.status !== "active" || !access(link.user).linksLive) return null;
   const since90 = new Date(Date.now() - 90 * 864e5), since30 = new Date(Date.now() - 30 * 864e5);
   const [sales90, chats30, img, photos] = await Promise.all([
     db.sale.count({ where: { linkId: link.id, createdAt: { gte: since90 } } }),
     db.handoff.count({ where: { linkId: link.id, isBot: false, occurredAt: { gte: since30 } } }),
     db.link.count({ where: { id: link.id, previewImage: { not: null } } }),
-    db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } }),
+    db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
   ]);
-  return { link, sales90, chats30, hasImage: img > 0, logo: photos.find((p) => p.kind === "logo")?.id ?? null, photos: photos.filter((p) => p.kind === "photo").map((p) => p.id) };
+  return { link, sales90, chats30, hasImage: img > 0, logo: photos.find((p) => p.kind === "logo")?.id ?? null, photos: photos.filter((p) => p.kind === "photo").map((p) => p.id), items: photos.filter((p) => p.kind === "photo").map(({ id, name, price }) => ({ id, name, price })) };
 }

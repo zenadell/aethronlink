@@ -137,6 +137,8 @@ model LinkPhoto {
   kind      String   // logo | photo | chat (sent in the Assistant; used for posters, not shown on the profile)
   data      Bytes
   position  Int      @default(0)
+  name      String   @default("") // product name (optional); Business pages get a Google page per named product
+  price     Int?     // minor units of the seller's currency (kobo, cents)
   createdAt DateTime @default(now())
 
   @@index([linkId, kind])

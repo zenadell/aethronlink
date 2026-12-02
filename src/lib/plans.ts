@@ -83,6 +83,11 @@ export function googleListed(u: BillingUser) {
   return a.linksLive && a.state !== "trial" && (a.tier === "pro" || a.tier === "business");
 }
 
+/** Business extra: each named product gets its own Google page and goes in the Google Shopping feed. */
+export function googleProducts(u: BillingUser) {
+  return googleListed(u) && access(u).tier === "business";
+}
+
 export function limitsFor(u: BillingUser): Limits {
   return LIMITS[access(u).tier ?? "none"];
 }

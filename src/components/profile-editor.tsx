@@ -1,7 +1,8 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { deletePhoto, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
+import { deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
+import { fmtMoney } from "@/lib/money";
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
 import { draftUrl, setDraft, useDraft } from "@/lib/preview-draft";
@@ -105,7 +106,42 @@ export function ProfileHeader({ linkId, title, subtitle, logo, cover, previewHre
 }
 
 /* ── 2. Photos: a tidy strip, add tile the same size ── */
-export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[] }) {
+type Item = { id: string; name: string; price: number | null };
+
+/** Name and price for one product photo. */
+function ItemDetails({ item, currency, onDone }: { item: Item; currency: string; onDone: () => void }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(updatePhotoDetails, undefined);
+  useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
+  return (
+    <form action={action} className="mt-3 rounded-[16px] bg-white p-3.5 shadow-[0_0_0_1px_rgba(0,0,0,.06),0_8px_24px_-12px_rgba(0,0,0,.18)]">
+      <input type="hidden" name="id" value={item.id} />
+      <div className="flex gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/api/photo/${item.id}`} alt="" className="h-[74px] w-[58px] shrink-0 rounded-[10px] object-cover" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <input name="name" defaultValue={item.name} maxLength={80} placeholder="Product name, e.g. Leather tote bag" className="h-10 w-full min-w-0 rounded-[10px] bg-black/[.04] px-3 text-[14px] outline-none placeholder:text-faint focus:bg-black/[.06]" />
+          <div className="flex items-center rounded-[10px] bg-black/[.04] focus-within:bg-black/[.06]">
+            <span className="pl-3 text-[13px] text-muted">{currency}</span>
+            <input name="price" inputMode="decimal" defaultValue={item.price != null ? String(item.price / 100) : ""} placeholder="Price (optional)" className="h-10 w-0 min-w-0 flex-1 bg-transparent px-2 text-[14px] outline-none placeholder:text-faint" />
+          </div>
+        </div>
+      </div>
+      {state?.error && <p className="mt-2 text-[12.5px] text-red-600">{state.error}</p>}
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <p className="text-[11.5px] leading-snug text-faint">Named products can show on Google on the Business plan.</p>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={onDone} className="h-9 rounded-full px-3 text-[13px] text-muted hover:text-ink">Cancel</button>
+          <button disabled={pending} className="h-9 rounded-full bg-ink px-4 text-[13px] font-medium text-white disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+export function PhotoStrip({ linkId, photos, items = [], currency = "NGN" }: { linkId: string; photos: string[]; items?: Item[]; currency?: string }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const info = (id: string) => items.find((x) => x.id === id);
+  const open = editing ? info(editing) : undefined;
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between px-1">
@@ -116,9 +152,16 @@ export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[
       <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
         {photos.map((id, i) => (
           <div key={id} className="relative aspect-[92/116] overflow-hidden sm:h-[116px] sm:w-[92px] rounded-[14px] bg-black/[.04] shadow-[0_0_0_1px_rgba(0,0,0,.05)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/photo/${id}`} alt="" className="h-full w-full object-cover" />
-            {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">Cover</span>}
+            <button type="button" onClick={() => setEditing(editing === id ? null : id)} aria-label="Add name and price" className="block h-full w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/photo/${id}`} alt={info(id)?.name ?? ""} className="h-full w-full object-cover" />
+            </button>
+            {i === 0 && !info(id)?.name && <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">Cover</span>}
+            {info(id)?.name ? (
+              <span className="pointer-events-none absolute inset-x-1 bottom-1 truncate rounded-[8px] bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">{info(id)!.price != null ? fmtMoney(info(id)!.price!, currency) : info(id)!.name}</span>
+            ) : (
+              <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-white/85 px-1.5 py-0.5 text-[9.5px] font-medium text-ink">+ Name</span>
+            )}
             <form action={deletePhoto} className="absolute right-1.5 top-1.5"><input type="hidden" name="id" value={id} /><button aria-label="Remove photo" className="grid h-6 w-6 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition hover:bg-black/70"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button></form>
           </div>
         ))}
@@ -130,6 +173,8 @@ export function PhotoStrip({ linkId, photos }: { linkId: string; photos: string[
           )} />
         )}
       </div>
+      {open && <ItemDetails key={open.id} item={open} currency={currency} onDone={() => setEditing(null)} />}
+      {!open && photos.length > 0 && <p className="mt-2 px-1 text-[12px] text-faint">Tap a photo to add its name and price.</p>}
     </section>
   );
 }

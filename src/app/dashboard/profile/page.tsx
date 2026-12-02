@@ -25,7 +25,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const pick = links.find((l) => l.id === want) ?? links[0];
   const [link, media] = await Promise.all([
     db.link.findUniqueOrThrow({ where: { id: pick.id } }),
-    db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true }, orderBy: { position: "asc" } }),
+    db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
   ]);
   const [designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
   const pv = await previewAssets(link.id);
@@ -58,7 +58,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
 
         <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
-        <PhotoStrip linkId={link.id} photos={photos} />
+        <PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
         <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} />

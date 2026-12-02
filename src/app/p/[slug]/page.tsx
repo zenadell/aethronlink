@@ -9,7 +9,8 @@ import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
 import { Avatar } from "@/components/avatar";
-import { googleListed, limitsFor } from "@/lib/plans";
+import { googleListed, googleProducts, limitsFor } from "@/lib/plans";
+import { fmtMoney } from "@/lib/money";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
@@ -66,7 +67,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const via = (sp.via ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
   const t = await getTrustPage(slug);
   if (!t) notFound();
-  const { sales90, chats30, logo, photos } = t;
+  const { sales90, chats30, logo, photos, items } = t;
+  const productPages = googleProducts(t.link.user);
+  const itemOf = (id: string) => items.find((x) => x.id === id);
   // Unsaved edits from the seller's own dashboard preview. Only the signed-in owner ever sees a draft.
   const draft = sp.draft ? await readDraft(sp.draft, t.link.userId) : null;
   const link = draft?.fields ? { ...t.link, ...draft.fields } : t.link;
@@ -150,12 +153,26 @@ export default async function ProfilePage({ params, searchParams }: P) {
       <section key="gallery" className="mt-5">
         <h2 className="px-1 text-[13px] font-medium text-[var(--pg-muted)]">From {link.title}</h2>
         <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {photos.map((id) => (
-            <div key={id} className="aspect-[4/5] w-[62%] shrink-0 snap-start overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04] sm:w-[46%]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/photo/${id}`} alt="" loading="lazy" className="h-full w-full object-cover" />
-            </div>
-          ))}
+          {photos.map((id) => {
+            const it = itemOf(id);
+            const tile = (
+              <>
+                <div className="aspect-[4/5] overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/photo/${id}`} alt={it?.name ? `${it.name} from ${link.title}` : `From ${link.title}`} loading="lazy" className="h-full w-full object-cover" />
+                </div>
+                {it?.name && (
+                  <div className="px-1 pt-2">
+                    <p className="truncate text-[13.5px] font-medium text-[var(--pg-ink)]">{it.name}</p>
+                    {it.price != null && <p className="text-[13px] text-[var(--pg-muted)]">{fmtMoney(it.price, link.user.currency)}</p>}
+                  </div>
+                )}
+              </>
+            );
+            return productPages && it?.name
+              ? <Link key={id} href={`/p/${link.slug}/item/${id}`} className="block w-[62%] shrink-0 snap-start sm:w-[46%]">{tile}</Link>
+              : <div key={id} className="w-[62%] shrink-0 snap-start sm:w-[46%]">{tile}</div>;
+          })}
         </div>
       </section>
     ),

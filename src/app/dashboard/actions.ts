@@ -12,7 +12,7 @@ import { normalizePhone, phoneOwner, PHONE_TAKEN } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
-import { access, googleListed, limitsFor } from "@/lib/plans";
+import { access, googleListed, googleProducts, limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
 import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
 import { formatPhone } from "@/lib/phone";
@@ -313,6 +313,24 @@ export async function deletePhoto(fd: FormData) {
   revalidatePath("/dashboard/profile");
   revalidatePath(`/dashboard/links/${photo.link.id}`);
   revalidatePath(`/p/${photo.link.slug}`);
+}
+
+/** A product photo's name and price (both optional). */
+export async function updatePhotoDetails(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const photo = await db.linkPhoto.findFirst({ where: { id: String(fd.get("id")), kind: "photo", link: { userId: user.id } }, select: { id: true, link: { select: { id: true, slug: true } } } });
+  if (!photo) return { error: "That photo is gone. Refresh and try again." };
+  const name = String(fd.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const rawPrice = String(fd.get("price") ?? "").replace(/[^0-9.]/g, "");
+  const n = rawPrice ? Number(rawPrice) : NaN;
+  if (rawPrice && (!Number.isFinite(n) || n <= 0 || n > 1e9)) return { error: "Enter the price as a number, like 25000." };
+  await db.linkPhoto.update({ where: { id: photo.id }, data: { name, price: rawPrice ? Math.round(n * 100) : null } });
+  await photosChanged(photo.link.id, photo.link.slug, user);
+  if (name && googleProducts(user)) pingIndexNow([`/p/${photo.link.slug}/item/${photo.id}`]);
+  revalidatePath("/dashboard/profile");
+  revalidatePath(`/p/${photo.link.slug}`);
+  revalidatePath(`/p/${photo.link.slug}/item/${photo.id}`);
+  return { ok: "Saved" };
 }
 
 export async function updateSocials(_: FormState, fd: FormData): Promise<FormState> {
