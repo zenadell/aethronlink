@@ -31,25 +31,27 @@ export async function recipients(a: Audience): Promise<Recipient[]> {
   return out.map((r) => ({ ...r, last: seen.find((s) => s.key === `outreach:${r.email.toLowerCase()}`)?.value ?? null }));
 }
 
+// Written with the seller as the hero: every line is about what changes for THEM (buyers trusting them,
+// fewer questions, more orders), not about Knotfy's features.
 export const DEFAULTS: Record<Audience, { subject: string; body: string }> = {
   wl_noacct: {
-    subject: "{name} is still waiting for you",
-    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. You joined our waiting list, so I wanted to reach out myself.\n\n{name_line}It takes about 2 minutes: sign up with this email, add your WhatsApp number and a few photos, and your business gets its own professional page with your products, socials and a WhatsApp order button. Here's what other sellers have made:\n\n{showcase}\n\nStart here: {signup}\n\nIf anything is confusing, just reply to this email and I'll help you set it up.\n\nTim\nFounder, Knotfy",
+    subject: "Let buyers trust you before you say a word",
+    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy.\n\nPicture your next post. Someone sees it, taps one link, and instantly sees your products, your prices, your Instagram and how long you've been selling. No \u201csend me your catalogue\u201d. No \u201care you real?\u201d. They tap Order on WhatsApp, and the chat that reaches you is from a buyer who's ready to pay.\n\nThat's your Knotfy page. {name_line}It takes about 2 minutes from your phone, and we even name your products for you.\n\nHere's what sellers like you have already made:\n\n{showcase}\n\nStart here: {signup}\n\nAny questions, just reply. I read every email.\n\nTim\nFounder, Knotfy",
   },
   wl_nopage: {
-    subject: "{first}, one step left on Knotfy",
-    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. Thanks for signing up! Your page isn't live yet, so buyers can't see it.\n\n{name_line}Add your WhatsApp number and a few photos and it's done, in about 2 minutes: {dashboard}\n\nStuck anywhere? Reply to this email and I'll help.\n\nTim\nFounder, Knotfy",
+    subject: "Your buyers can't find you yet",
+    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. You signed up, but your page isn't live yet, so the people who see your posts still can't see your products, your prices or that you're real.\n\n{name_line}Two minutes from now, they could. Add your WhatsApp number and a few photos, and every post you make starts sending you buyers who already trust you.\n\nHere's what sellers like you have made:\n\n{showcase}\n\nFinish here: {dashboard}\n\nStuck anywhere? Reply and I'll help you set it up.\n\nTim\nFounder, Knotfy",
   },
   nopage: {
-    subject: "{first}, your Knotfy page isn't live yet",
-    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. You created an account, but your page isn't live yet, so buyers can't find it.\n\nAdd your business name, WhatsApp number and a few photos, and it's done in about 2 minutes: {dashboard}\n\nStuck anywhere? Reply to this email and I'll help.\n\nTim\nFounder, Knotfy",
+    subject: "Your buyers can't find you yet",
+    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. You created an account, but your page isn't live yet, so buyers who see your posts still have to ask for your prices and wonder if you're real.\n\nTwo minutes from now, they won't. Add your business name, WhatsApp number and a few photos, and every post starts sending you buyers who are ready to order.\n\nHere's what sellers like you have made:\n\n{showcase}\n\nFinish here: {dashboard}\n\nStuck anywhere? Reply and I'll help you set it up.\n\nTim\nFounder, Knotfy",
   },
 };
 
 export function fill(t: string, r: Recipient, app: string) {
   return t
     .replaceAll("{first}", r.first)
-    .replaceAll("{name_line}", r.handle ? `Your name knotfy.com/${r.handle} is still saved for you. ` : "")
+    .replaceAll("{name_line}", r.handle ? `Your name knotfy.com/${r.handle} is still saved for you, so yours can go live today. ` : "")
     .replaceAll("{name}", r.handle ? `knotfy.com/${r.handle}` : "your Knotfy page")
     .replaceAll("{signup}", `${app}/signup${r.handle ? `?claim=${r.handle}` : ""}`)
     .replaceAll("{dashboard}", `${app}/dashboard/links/new`);
