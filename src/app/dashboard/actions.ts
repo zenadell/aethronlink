@@ -85,6 +85,7 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     include: { channels: true },
   });
   await sendLinkCreated(user, link).catch(() => {});
+  pingIndexNow([`/p/${link.slug}`]); // every seller page goes to search engines, not only Explore listings
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
   if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
   if (acc.state === "new") redirect(`/dashboard/start-trial?link=${link.id}`);
@@ -265,6 +266,7 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/p/${link.slug}`);
   if (link.listing === "approved") pingIndexNow(listingPaths({ slug: link.slug, category: link.category, city: clip(fd.get("city"), 60) }));
+  else if (link.listing !== "rejected") pingIndexNow([`/p/${link.slug}`]);
   return { ok: "Saved" };
 }
 

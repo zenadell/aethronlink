@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com"),
   title: "Knotfy: trusted business profiles that turn social posts into WhatsApp sales",
   applicationName: "Knotfy",
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined },
   description:
     "Knotfy is not a store or marketplace. It is the growth platform for WhatsApp sellers: one premium business profile link for products, socials, WhatsApp, delivery and refund details, plus sales tracking, AI support, buyer trust tools and Instagram/Facebook promotion—so more people find, trust and buy from your business.",
   keywords: ["WhatsApp business profile", "trusted seller profile", "WhatsApp business link", "wa.me link alternative", "WhatsApp seller page Nigeria", "WhatsApp sales tracking", "AI agent for sellers", "Instagram seller tools", "Facebook ads for WhatsApp sellers", "small business profile Nigeria", "sell on WhatsApp"],
