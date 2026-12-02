@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { markIndexed } from "./actions";
+import { markIndexed, toggleFastPaid } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function AdminGoogle() {
   await requireAdmin();
+  const paidOn = (await db.setting.findUnique({ where: { key: "google:fast:paid" } }))?.value === "on";
   const [pending, done] = await Promise.all([
     db.indexRequest.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" } }),
     db.indexRequest.findMany({ where: { status: "done" }, orderBy: { doneAt: "desc" }, take: 20 }),
@@ -27,6 +28,13 @@ export default async function AdminGoogle() {
         <h1 className="text-[28px] font-semibold">Google</h1>
         <p className="text-[13.5px] text-muted">Sellers who tapped &ldquo;Put me on Google&rdquo;. For each one: press <b>Open in Search Console</b>, then <b>Request indexing</b> on Google&apos;s page, then <b>Done</b> here. The seller gets a message to search their name tomorrow. Google allows about 10 requests a day; {today} done in the last 24 hours.</p>
       </div>
+      <form action={toggleFastPaid} className={`${card} flex items-center justify-between gap-4`}>
+        <div className="min-w-0">
+          <p className="text-[14.5px] font-medium">Who sees &ldquo;Put me on Google&rdquo;</p>
+          <p className="mt-0.5 text-[13px] text-muted">Always: sellers you give Pro or Business, and campaign offers. {paidOn ? "Also: paying Pro and Business sellers." : "Paying sellers: off (they're found automatically within 1–2 weeks)."} Never trials or Starter. It hides itself while 10 requests are waiting.</p>
+        </div>
+        <SubmitButton className={`h-9 shrink-0 rounded-full px-3 text-[12.5px] font-semibold ${paidOn ? "bg-brand text-white" : "bg-black/[.06] text-ink"}`}>{paidOn ? "Paying: on" : "Paying: off"}</SubmitButton>
+      </form>
       <section className={card}>
         <p className="text-[15px] font-semibold">Waiting ({pending.length})</p>
         <ul className="mt-2 divide-y divide-black/[.05]">

@@ -120,7 +120,8 @@ export default async function Overview() {
   const nudge = await upgradeNudge(user).catch(() => null);
   // Pro/Business: a card to get their page on Google faster (hidden once the team has sent it).
   const gReq = googleListed(user) ? await db.indexRequest.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { status: true } }).catch(() => null) : null;
-  const gState = !googleListed(user) ? null : !gReq ? "none" : gReq.status === "done" ? "done" : "pending";
+  const { googleFastEligible } = await import("@/lib/google-fast");
+  const gState = gReq ? (gReq.status === "done" ? "done" : "pending") : (await googleFastEligible(user).catch(() => false)) ? "none" : null;
 
   const main = links[0];
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
@@ -164,7 +165,7 @@ export default async function Overview() {
         </div>
       </div>
 
-      {gState && <GoogleFaster business={main.title} state={gState} />}
+      {gState && <GoogleFaster business={main.title} state={gState} popup={gState === "none" && !nudge} />}
 
       {/* Stats + chart */}
       <Card className="rise rise-2 overflow-hidden">

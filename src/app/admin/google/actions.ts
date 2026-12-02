@@ -38,3 +38,14 @@ export async function markIndexed(fd: FormData) {
   await audit(admin.id, "google.indexed", r.userId, r.url);
   revalidatePath("/admin/google");
 }
+
+/** Also offer "Put me on Google" to paying Pro/Business sellers (off: only given plans and campaign offers). */
+export async function toggleFastPaid() {
+  const admin = await requireAdmin();
+  const key = "google:fast:paid";
+  const cur = await db.setting.findUnique({ where: { key } });
+  const on = cur?.value !== "on";
+  await db.setting.upsert({ where: { key }, create: { key, value: on ? "on" : "off" }, update: { value: on ? "on" : "off" } });
+  await audit(admin.id, "google.fast_paid", null, on ? "on" : "off");
+  revalidatePath("/admin/google");
+}
