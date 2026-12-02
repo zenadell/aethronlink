@@ -19,6 +19,7 @@ import { featureOn } from "@/lib/features";
 import { WideChatPill } from "@/components/wide-chat-pill";
 import { shopName } from "@/lib/shops";
 import { db } from "@/lib/db";
+import { OwnerBar } from "@/components/owner-bar";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string; wide?: string }> };
 
@@ -75,6 +76,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const draft = sp.draft ? await readDraft(sp.draft, t.link.userId) : null;
   const link = draft?.fields ? { ...t.link, ...draft.fields } : t.link;
   // v2 Shop button: live for everyone once switched on in admin; before that only an admin sees it (to test).
+  // The seller looking at their own page (same signed-in browser): show the way back to the dashboard.
+  // Not inside the dashboard's own preview (?draft=), where it would be in the way.
+  const owner = !sp.draft && (await getUserId()) === t.link.userId;
   const showShop = !!t.link.shopUrl && ((await featureOn("shop")) || (await viewerIsAdmin()));
   const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
   const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok }).slice(0, limitsFor(link.user).socials); // Starter 2, Pro 5, Business all
@@ -219,9 +223,10 @@ export default async function ProfilePage({ params, searchParams }: P) {
   return (
     <div className={`min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)} ${wide ? "lg:pb-16" : ""}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {owner && <OwnerBar />}
       {/* Knotfy bar: who made this page, and a way in for buyers who sell too (Business can remove it) */}
       {!d.hideBranding && (
-        <div className="sticky top-0 z-30 px-3 pt-3">
+        <div id="kn-brand-bar" className="sticky top-0 z-30 px-3 pt-3">
           <div className={`mx-auto flex h-12 max-w-[480px] items-center justify-between rounded-full bg-white/80 pl-3.5 pr-1.5 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_10px_30px_-18px_rgba(17,24,20,.35)] backdrop-blur-xl ${wide ? "lg:max-w-[1180px]" : ""}`}>
             <Link href={`/?src=profile&from=${link.slug}`} aria-label="Knotfy home" className="flex items-center gap-2">
               <Logo size={22} />

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OwnerBar } from "@/components/owner-bar";
+import { getUserId } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { getTrustPage } from "@/lib/trust";
 import { googleProducts } from "@/lib/plans";
@@ -48,6 +50,7 @@ export default async function ItemPage({ params }: P) {
   const link = t.link;
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const url = `${app}/p/${link.slug}/item/${item.id}`;
+  const owner = (await getUserId()) === link.userId;
   const price = item.price != null ? fmtMoney(item.price, link.user.currency) : null;
   const category = link.category && link.category !== "other" ? categoryName(link.category) : "";
   const others = t.items.filter((x) => x.name && x.id !== item.id).slice(0, 4);
@@ -78,6 +81,7 @@ export default async function ItemPage({ params }: P) {
 
   return (
     <main className="min-h-dvh bg-[#f6f6f4] text-[#111]">
+      {owner && <OwnerBar compact />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="mx-auto w-full max-w-[520px] px-4 pb-28 pt-5">
         <Link href={`/p/${link.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
