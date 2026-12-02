@@ -115,7 +115,8 @@ export async function createGuided(fd: FormData): Promise<{ error?: string; fiel
   }
   const city = String(fd.get("city") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const bio = String(fd.get("bio") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
-  await db.link.update({ where: { id: r.linkId }, data: { ...(city ? { city } : {}), ...(bio ? { bio } : {}) } }).catch(() => null);
+  const categoryLabel = String(fd.get("category") ?? "") === "other" ? String(fd.get("categoryLabel") ?? "").replace(/\s+/g, " ").trim().slice(0, 40) : "";
+  await db.link.update({ where: { id: r.linkId }, data: { ...(city ? { city } : {}), ...(bio ? { bio } : {}), ...(categoryLabel ? { categoryLabel } : {}) } }).catch(() => null);
   return { next: r.next, linkId: r.linkId };
 }
 
@@ -281,6 +282,11 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
       refundPolicy: clip(fd.get("refundPolicy"), 400),
       instagram: handle(fd.get("instagram")),
       tiktok: handle(fd.get("tiktok")),
+      ...(fd.has("motto") ? { motto: clip(fd.get("motto"), 60) } : {}),
+      ...(fd.has("category") ? (() => {
+        const c = String(fd.get("category") ?? "");
+        return CATEGORIES.some((x) => x.key === c) ? { category: c, categoryLabel: c === "other" ? clip(fd.get("categoryLabel"), 40) : "" } : {};
+      })() : {}),
     },
   });
   if (enabled) {

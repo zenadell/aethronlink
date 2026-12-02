@@ -94,6 +94,8 @@ model Link {
   status         String     @default("active") // active | paused
   phoneSince     DateTime   @default(now()) // last time the main number changed (trust signal)
   landing        String     @default("direct") // direct link: "direct" = straight to WhatsApp, "page" = trust page first
+  motto          String     @default("") // short line under the business name ("Beauty, lifestyle and more")
+  categoryLabel  String     @default("") // their own words when no category fits ("Software developer")
 
   // Get Found: public directory listing (Pro). pending → approved | rejected by an admin.
   category       String     @default("")

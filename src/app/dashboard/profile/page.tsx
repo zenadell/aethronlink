@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { readSocials } from "@/lib/socials";
 import { categoryName } from "@/lib/categories";
+import { GuideSpot } from "@/components/guide-spot";
+import { Suspense } from "react";
 import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
 import { PageDesigner } from "@/components/page-designer";
@@ -27,14 +29,14 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     db.link.findUniqueOrThrow({ where: { id: pick.id } }),
     db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
   ]);
-  const [designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
+  const [mottoOn, designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
   const pv = await previewAssets(link.id);
   const chans = await db.channel.findMany({ where: { linkId: pick.id, key: { not: "page" } }, select: { landing: true } });
   const logo = media.find((m) => m.kind === "logo")?.id ?? null;
   const photos = media.filter((m) => m.kind === "photo").map((m) => m.id);
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const host = app.replace(/^https?:\/\//, "");
-  const subtitle = [link.category && link.category !== "other" ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ") || "Add your city below";
+  const subtitle = [link.category && link.category !== "other" ? categoryName(link.category) : link.categoryLabel, link.city].filter(Boolean).join(" · ") || "Add your city below";
   const version = `${link.updatedAt.getTime()}-${media.map((m) => m.id).join("")}`;
 
   return (
@@ -57,11 +59,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           )}
         </div>
 
-        <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
-        <PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
-        <SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
+        <Suspense><GuideSpot /></Suspense>
+        <div id="guide-logo" className="scroll-mt-28" /><ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
+        <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
+        <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
-        <DetailsForm key={`d-${link.id}`} link={link} />
+        <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
         {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />}
       </div>

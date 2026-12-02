@@ -129,15 +129,15 @@ export default async function Overview() {
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
     startSteps = [
       { key: "page", title: "Create your page", hint: "", done: true },
-      { key: "photos", title: "Add photos of what you sell", hint: "Buyers trust what they can see.", done: first.photos.length > 0, href: "/dashboard/profile", cta: "Add photos" },
-      { key: "names", title: "Name and price your products", hint: "Tap a photo in Profile to add its name and price.", done: first.photos.some((p) => p.name), href: "/dashboard/profile", cta: "Add prices" },
-      { key: "socials", title: "Add your Instagram or TikTok", hint: "Your page shows every social you add.", done: readSocials(first.socials, { instagram: first.instagram ?? undefined, tiktok: first.tiktok ?? undefined }).length > 0, href: "/dashboard/profile", cta: "Add socials" },
+      { key: "photos", title: "Add photos of what you sell", hint: "Buyers trust what they can see.", done: first.photos.length > 0, href: "/dashboard/profile?guide=photos", cta: "Add photos" },
+      { key: "names", title: "Name and price your products", hint: "Tap a photo in Profile to add its name and price.", done: first.photos.some((p) => p.name), href: "/dashboard/profile?guide=products", cta: "Add prices" },
+      { key: "socials", title: "Add your Instagram or TikTok", hint: "Your page shows every social you add.", done: readSocials(first.socials, { instagram: first.instagram ?? undefined, tiktok: first.tiktok ?? undefined }).length > 0, href: "/dashboard/profile?guide=social", cta: "Add socials" },
       { key: "share", title: "Put your link in your bio and Status", hint: `Copy knotfy.com/${first.slug} and paste it in your Instagram, TikTok and WhatsApp bio.`, done: allChats > 0, copy: `${appUrl.replace(/^https?:\/\//, "")}/${first.slug}`, cta: "Copy link" },
     ];
   }
   const { googleFastEligible } = await import("@/lib/google-fast");
   const gState = gReq ? (gReq.status === "done" ? "done" : "pending") : (await googleFastEligible(user).catch(() => false)) ? "none" : null;
-  const gMissing = gState === "none" ? (await (await import("@/lib/google-fast")).profileReadiness(links[0].id).catch(() => [])).filter((r) => !r.done).map((r) => r.label) : [];
+  const gMissing = gState === "none" ? (await (await import("@/lib/google-fast")).profileReadiness(links[0].id).catch(() => [])).filter((r) => !r.done) : [];
 
   const main = links[0];
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
@@ -182,7 +182,7 @@ export default async function Overview() {
       </div>
 
       {startSteps && <GettingStarted steps={startSteps} />}
-      {gState && <GoogleFaster business={main.title} state={gState} missing={gMissing} popup={gState === "none" && !nudge} />}
+      {gState && <GoogleFaster business={main.title} state={gState} missing={gMissing.map((r) => r.label)} guideKey={gMissing[0]?.key} popup={gState === "none" && !nudge} />}
 
       {/* Stats + chart */}
       <Card className="rise rise-2 overflow-hidden">

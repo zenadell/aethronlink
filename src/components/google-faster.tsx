@@ -6,7 +6,7 @@ import Link from "next/link";
 import { askGoogleFaster } from "@/app/dashboard/google-actions";
 
 /** Overview card for Pro/Business sellers: ask the Knotfy team to send their page to Google now. */
-export function GoogleFaster({ business, state, popup = false, missing = [] }: { business: string; state: "none" | "pending" | "done"; popup?: boolean; missing?: string[] }) {
+export function GoogleFaster({ business, state, popup = false, missing = [], guideKey }: { business: string; state: "none" | "pending" | "done"; popup?: boolean; missing?: string[]; guideKey?: string }) {
   const blocked = state === "none" && missing.length > 0;
   const [now, setNow] = useState(state);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function GoogleFaster({ business, state, popup = false, missing = [] }: {
             <>
               <button type="button" onClick={shut} className="h-11 rounded-full px-4 text-[14px] font-medium text-black/55">Later</button>
               {blocked ? (
-                <Link href="/dashboard/profile" onClick={shut} className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#111] text-[14.5px] font-semibold text-white">Finish my page</Link>
+                <Link href={`/dashboard/profile${guideKey ? `?guide=${guideKey}` : ""}`} onClick={shut} className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#111] text-[14.5px] font-semibold text-white">Finish my page</Link>
               ) : (
                 <button type="button" disabled={busy} onClick={ask} className="h-11 flex-1 rounded-full bg-[#111] text-[14.5px] font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Show me on Google"}</button>
               )}
@@ -72,7 +72,7 @@ export function GoogleFaster({ business, state, popup = false, missing = [] }: {
         {error && <p className="mt-1 text-[13px] text-red-600">{error}</p>}
       </div>
       {now === "none" && blocked && (
-        <Link href="/dashboard/profile" className="flex h-11 shrink-0 items-center rounded-full bg-[#111] px-5 text-[14px] font-semibold text-white">Finish my page</Link>
+        <Link href={`/dashboard/profile${guideKey ? `?guide=${guideKey}` : ""}`} className="flex h-11 shrink-0 items-center rounded-full bg-[#111] px-5 text-[14px] font-semibold text-white">Finish my page</Link>
       )}
       {now === "none" && !blocked && (
         <button type="button" disabled={busy} onClick={ask}

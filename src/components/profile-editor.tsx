@@ -4,6 +4,7 @@ import Link from "next/link";
 import { deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
 import { fmtMoney } from "@/lib/money";
 import { writeBio } from "@/app/dashboard/bio-actions";
+import { CATEGORIES } from "@/lib/categories";
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
 import { draftUrl, setDraft, useDraft } from "@/lib/preview-draft";
@@ -248,11 +249,11 @@ export function SocialsEditor({ linkId, initial, limit, planName }: { linkId: st
 }
 
 /* ── 4. About + promises: a grouped list, label above each value ── */
-type Details = { id: string; slug?: string; bio: string; city: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string };
+type Details = { id: string; slug?: string; bio: string; city: string; motto?: string; category?: string; categoryLabel?: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string };
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ label, children, id }: { label: string; children: React.ReactNode; id?: string }) {
   return (
-    <label className="block px-4 py-3 focus-within:bg-[#fafaf8]">
+    <label id={id} className="block scroll-mt-28 px-4 py-3 focus-within:bg-[#fafaf8]">
       <span className="block text-[11.5px] font-medium text-muted">{label}</span>
       {children}
     </label>
@@ -293,7 +294,8 @@ function BioWriter({ linkId, onWrite }: { linkId: string; onWrite: (bio: string)
   );
 }
 
-export function DetailsForm({ link }: { link: Details }) {
+export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?: boolean }) {
+  const [cat, setCat] = useState(link.category ?? "");
   const formRef = useRef<HTMLFormElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
@@ -304,7 +306,7 @@ export function DetailsForm({ link }: { link: Details }) {
   const track = (f: HTMLFormElement) => {
     setDirty(true);
     const out: Record<string, string> = {};
-    for (const k of ["bio", "city", "deliveryTime", "deliveryAreas", "paymentMethods", "refundPolicy"]) { const v = new FormData(f).get(k); if (typeof v === "string") out[k] = v; }
+    for (const k of ["bio", "city", "motto", "deliveryTime", "deliveryAreas", "paymentMethods", "refundPolicy"]) { const v = new FormData(f).get(k); if (typeof v === "string") out[k] = v; }
     setDraft("fields", out);
   };
   return (
@@ -319,9 +321,18 @@ export function DetailsForm({ link }: { link: Details }) {
       <section>
         <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">About</h2>
         <div className={group}>
+          {mottoOn && <Row id="guide-motto" label="Motto (a short line under your name)"><input name="motto" maxLength={60} defaultValue={link.motto ?? ""} placeholder="e.g. Beauty, lifestyle and more" className={field} /></Row>}
+          <Row id="guide-category" label="What you sell">
+            <select name="category" value={cat} onChange={(e) => setCat(e.target.value)} className={`${field} -ml-0.5 appearance-none`}>
+              <option value="">Choose…</option>
+              {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.key === "other" ? "Something else" : c.name}</option>)}
+            </select>
+            {cat === "other" && <input name="categoryLabel" maxLength={40} defaultValue={link.categoryLabel ?? ""} placeholder="What kind of business? e.g. Software developer" className={`${field} mt-2 border-t border-black/[.05] pt-2`} />}
+          </Row>
+          <div id="guide-bio" className="scroll-mt-28" />
           <BioWriter linkId={link.id} onWrite={(b) => { if (bioRef.current) { bioRef.current.value = b; if (formRef.current) track(formRef.current); } }} />
           <Row label="Short bio"><textarea ref={bioRef} name="bio" rows={4} maxLength={280} defaultValue={link.bio} placeholder="Handmade leather bags. Every piece made to order in our Lagos studio." className={field} /></Row>
-          <Row label="City"><input name="city" defaultValue={link.city} placeholder="Lekki, Lagos" className={field} /></Row>
+          <Row id="guide-city" label="City"><input name="city" defaultValue={link.city} placeholder="Lekki, Lagos" className={field} /></Row>
         </div>
       </section>
       <section>

@@ -5,28 +5,38 @@ import Link from "next/link";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import { createGuided, uploadPhoto } from "@/app/dashboard/actions";
 import { suggestFromPhotos } from "@/app/dashboard/setup-actions";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, categoryName } from "@/lib/categories";
 import { fmtMoney } from "@/lib/money";
 import { CountrySelect } from "./country-select";
+import { CategoryIcon } from "./category-icon";
 
 /**
- * First-page setup, one question at a time: name → WhatsApp → photos → (AI suggests names, a description
- * and the category; the seller checks them and adds prices) → done. About two minutes, no jargon.
+ * First-page setup, one question at a time, in the order a seller thinks about it:
+ * name → WhatsApp → about the business → profile picture and cover → products (the AI names them from
+ * the photos and writes the description, using what it now knows about the business). About 2 minutes.
  */
 type Shot = { key: string; full: string; thumb: string; name: string; price: string };
-const STEPS = ["name", "phone", "photos", "details"] as const;
+const STEPS = ["name", "phone", "about", "images", "products"] as const;
 type Step = (typeof STEPS)[number] | "saving";
 
 const toSlug = (v: string) => v.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "").slice(0, 30);
 
-async function resize(file: File, max: number, quality: number) {
+async function resize(file: File, max: number, quality: number, square = false) {
   const url = URL.createObjectURL(file);
   try {
     const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
     const c = document.createElement("canvas");
-    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-    c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
+    const ctx = c.getContext("2d")!;
+    if (square) {
+      const s = Math.min(im.naturalWidth, im.naturalHeight);
+      c.width = c.height = max;
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, max, max);
+      ctx.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, max, max);
+    } else {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      ctx.drawImage(im, 0, 0, c.width, c.height);
+    }
     let q = quality, out = c.toDataURL("image/jpeg", q);
     while (out.length > 800_000 && q > 0.5) { q -= 0.08; out = c.toDataURL("image/jpeg", q); }
     return out;
@@ -43,19 +53,24 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
   const [slugOk, setSlugOk] = useState<null | { ok: boolean; reason: string | null }>(null);
   const [country, setCountry] = useState(defaultCountry);
   const [phone, setPhone] = useState("");
+  const [category, setCategory] = useState("");
+  const [customType, setCustomType] = useState("");
+  const [city, setCity] = useState("");
+  const [about, setAbout] = useState("");
+  const [logo, setLogo] = useState<string | null>(null);
+  const [cover, setCover] = useState<string | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [reading, setReading] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const [category, setCategory] = useState("");
-  const [city, setCity] = useState("");
   const [bio, setBio] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState("");
   const asked = useRef("");
   const file = useRef<HTMLInputElement>(null);
+  const logoIn = useRef<HTMLInputElement>(null);
+  const coverIn = useRef<HTMLInputElement>(null);
   const sym = fmtMoney(0, currency).replace(/[\d.,\s]/g, "");
 
-  // Link name follows the business name until they change it themselves.
   useEffect(() => { if (!slugTouched) setSlug(toSlug(title)); }, [title, slugTouched]);
   useEffect(() => {
     setSlugOk(null);
@@ -66,31 +81,30 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
   const phoneOk = useMemo(() => { const p = parsePhoneNumberFromString(phone, country as CountryCode); return p?.isValid() ? p.formatInternational() : null; }, [phone, country]);
   const idx = step === "saving" ? STEPS.length : STEPS.indexOf(step);
+  const kind = category === "other" ? customType.trim() : category ? categoryName(category) : "";
 
   async function addFiles(list: FileList | null) {
     if (!list?.length) return;
     setReading(true);
-    const room = 6 - shots.length;
-    const picked = Array.from(list).filter((f) => f.type.startsWith("image/")).slice(0, room);
+    const picked = Array.from(list).filter((f) => f.type.startsWith("image/")).slice(0, 6 - shots.length);
     const made: Shot[] = [];
     for (const f of picked) {
-      try { made.push({ key: `${f.name}-${f.size}-${Math.random()}`, full: await resize(f, 1080, 0.84), thumb: await resize(f, 512, 0.7), name: "", price: "" }); } catch { /* unreadable image: skip */ }
+      try { made.push({ key: `${f.name}-${f.size}-${Math.random()}`, full: await resize(f, 1080, 0.84), thumb: await resize(f, 512, 0.7), name: "", price: "" }); } catch { /* unreadable image */ }
     }
     setShots((s) => [...s, ...made]);
     setReading(false);
   }
 
-  // Entering the last step: ask the AI once per set of photos.
+  // On the products step, ask the AI once per set of photos: product names + the description.
   useEffect(() => {
-    if (step !== "details" || !shots.length) return;
-    const sig = shots.map((s) => s.key).join("|");
+    if (step !== "products" || (!shots.length && !about.trim())) return;
+    const sig = `${shots.map((s) => s.key).join("|")}#${about}`;
     if (asked.current === sig) return;
     asked.current = sig;
     setThinking(true);
-    suggestFromPhotos({ business: title, city, images: shots.map((s) => s.thumb) })
+    suggestFromPhotos({ business: title, city, images: shots.map((s) => s.thumb), about, category: kind })
       .then((r) => {
         if (!r) return;
-        if (r.category && !category) setCategory(r.category);
         if (r.bio && !bio) setBio(r.bio);
         setShots((list) => list.map((s, i) => (s.name ? s : { ...s, name: r.names[i] ?? "" })));
       })
@@ -104,18 +118,24 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
     setProgress("Creating your page…");
     const fd = new FormData();
     fd.set("title", title.trim()); fd.set("slug", slug); fd.set("country", country); fd.set("primaryPhone", phone);
-    fd.set("message", ""); fd.set("category", category); fd.set("city", city); fd.set("bio", bio);
+    fd.set("message", ""); fd.set("category", category); fd.set("categoryLabel", customType); fd.set("city", city); fd.set("bio", bio);
     const r = await createGuided(fd).catch(() => ({ error: "We couldn't reach Knotfy. Check your connection and try again." } as Awaited<ReturnType<typeof createGuided>>));
     if (!r.linkId) {
       setError(r.error ?? "Something went wrong.");
-      setStep(r.field === "phone" ? "phone" : r.field === "name" ? "name" : "details");
+      setStep(r.field === "phone" ? "phone" : r.field === "name" ? "name" : "products");
       return;
     }
-    for (let i = 0; i < shots.length; i++) {
-      setProgress(`Adding your photos (${i + 1} of ${shots.length})…`);
+    const send = async (image: string, k: "logo" | "photo", extra: Record<string, string> = {}) => {
       const p = new FormData();
-      p.set("linkId", r.linkId); p.set("kind", "photo"); p.set("image", shots[i].full); p.set("name", shots[i].name); p.set("price", shots[i].price);
-      await uploadPhoto(undefined, p).catch(() => null); // a photo that fails can be added later in Profile
+      p.set("linkId", r.linkId!); p.set("kind", k); p.set("image", image);
+      for (const [a, b] of Object.entries(extra)) p.set(a, b);
+      await uploadPhoto(undefined, p).catch(() => null); // anything that fails can be added later in Profile
+    };
+    if (logo) { setProgress("Adding your profile picture…"); await send(logo, "logo"); }
+    if (cover) { setProgress("Adding your cover…"); await send(cover, "photo", { first: "1" }); }
+    for (let i = 0; i < shots.length; i++) {
+      setProgress(`Adding your products (${i + 1} of ${shots.length})…`);
+      await send(shots[i].full, "photo", { name: shots[i].name, price: shots[i].price });
     }
     setProgress("Done! Opening your page…");
     router.push(r.next ?? "/dashboard");
@@ -123,16 +143,19 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
   const canNext = step === "name" ? title.trim().length >= 2 && slug.length >= 3 && slugOk?.ok === true
     : step === "phone" ? !!phoneOk
-    : step === "photos" ? !reading
+    : step === "about" ? !!category && (category !== "other" || customType.trim().length >= 2)
+    : step === "products" ? !reading && !thinking
     : true;
-  const next = () => { setError(null); if (step === "details") void finish(); else setStep(STEPS[idx + 1]); };
+  const next = () => { setError(null); if (step === "products") void finish(); else setStep(STEPS[idx + 1]); };
   const back = () => { setError(null); if (idx > 0) setStep(STEPS[idx - 1]); };
 
   const field = "h-14 w-full rounded-[16px] bg-white px-4 text-[17px] outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c] placeholder:text-black/30";
+  const h1 = "text-[28px] font-semibold leading-tight tracking-[-0.02em]";
+  const label = "mt-6 text-[13px] font-medium text-black/50";
+  const nextLabel = step === "products" ? (thinking ? "Looking at your photos…" : "Create my page") : step === "images" && !logo && !cover ? "Skip for now" : "Continue";
 
   return (
-    <div className="mx-auto w-full max-w-[520px] pb-28">
-      {/* Progress */}
+    <div className="mx-auto w-full max-w-[560px] pb-32">
       <div className="flex items-center gap-3">
         {idx > 0 && step !== "saving" ? (
           <button type="button" onClick={back} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.07)]">←</button>
@@ -145,7 +168,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
       {step === "name" && (
         <section className="mt-6">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">{firstName ? `Hi ${firstName}! ` : ""}What&apos;s your business called?</h1>
+          <h1 className={h1}>{firstName ? `Hi ${firstName}! ` : ""}What&apos;s your business called?</h1>
           <p className="mt-2 text-[15px] text-black/55">The name buyers know you by.</p>
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="e.g. Amaka Bags" className={`${field} mt-5`} />
           <div className="mt-3 rounded-[14px] bg-black/[.035] px-4 py-3 text-[14px]">
@@ -162,7 +185,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
       {step === "phone" && (
         <section className="mt-6">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">Your WhatsApp number</h1>
+          <h1 className={h1}>Your WhatsApp number</h1>
           <p className="mt-2 text-[15px] text-black/55">Buyers tap &ldquo;Order on WhatsApp&rdquo; on your page and chat with you here.</p>
           <div className="mt-5 space-y-3">
             <CountrySelect value={country} onChange={setCountry} />
@@ -172,63 +195,93 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
         </section>
       )}
 
-      {step === "photos" && (
+      {step === "about" && (
         <section className="mt-6">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">Add photos of what you sell</h1>
-          <p className="mt-2 text-[15px] text-black/55">Up to 6. We&apos;ll suggest a name for each one, so you only add prices.</p>
-          <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
-          <div className="mt-5 grid grid-cols-3 gap-2.5">
-            {shots.map((s) => (
-              <div key={s.key} className="relative aspect-square overflow-hidden rounded-[16px] bg-black/5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.thumb} alt="" className="h-full w-full object-cover" />
-                <button type="button" aria-label="Remove photo" onClick={() => setShots((l) => l.filter((x) => x.key !== s.key))} className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-[13px] text-white">✕</button>
-              </div>
-            ))}
-            {shots.length < 6 && (
-              <button type="button" onClick={() => file.current?.click()} disabled={reading} className="grid aspect-square place-items-center rounded-[16px] bg-white text-[13px] font-medium text-black/60 shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.12)]">
-                {reading ? "Adding…" : <span className="text-center"><span className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full bg-[#0a9f5c] text-[20px] leading-none text-white">+</span>Add photos</span>}
-              </button>
-            )}
+          <h1 className={h1}>About your business</h1>
+          <p className="mt-2 text-[15px] text-black/55">So we can describe you well and show you in the right place.</p>
+          <p className={label}>What do you sell?</p>
+          <div role="radiogroup" aria-label="What you sell" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {CATEGORIES.map((c) => {
+              const on = category === c.key;
+              const name = c.key === "other" ? "Something else" : c.name;
+              return (
+                <button type="button" role="radio" aria-checked={on} key={c.key} onClick={() => setCategory(c.key)}
+                  className={`relative flex min-h-[92px] flex-col items-start justify-between rounded-[18px] p-3 text-left transition active:scale-[.98] ${on ? "bg-[#0b3d26] text-white shadow-[0_14px_30px_-14px_rgba(5,60,38,.8)]" : "bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.07)]"}`}>
+                  <CategoryIcon category={c.key} on={on} size={40} />
+                  <span className="text-[13.5px] font-semibold leading-tight">{name}</span>
+                  {on && <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-[#00c46a] text-[11px] font-bold text-[#06140c]">✓</span>}
+                </button>
+              );
+            })}
           </div>
-          {!shots.length && <p className="mt-4 text-[13px] text-black/45">No photos yet? You can skip this and add them later.</p>}
+          {category === "other" && (
+            <input autoFocus value={customType} onChange={(e) => setCustomType(e.target.value)} maxLength={40} placeholder="What kind of business? e.g. Software developer" className={`${field} mt-3 h-12 text-[15.5px]`} />
+          )}
+          <p className={label}>Where are you based?</p>
+          <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="e.g. Lekki, Lagos" className={`${field} mt-2 h-12 text-[15.5px]`} />
+          <p className={label}>In a few words, what do you sell? <span className="font-normal text-black/35">(optional)</span></p>
+          <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={2} maxLength={300} placeholder="e.g. Handmade leather bags and totes, made to order" className="mt-2 w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15.5px] leading-relaxed outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c]" />
+          <p className="mt-1.5 text-[12.5px] text-black/40">We&apos;ll use this to write your page&apos;s description for you.</p>
         </section>
       )}
 
-      {step === "details" && (
+      {step === "images" && (
         <section className="mt-6">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">{shots.length ? "Check your products" : "Last step: about your business"}</h1>
-          <p className="mt-2 text-[15px] text-black/55">{shots.length ? (thinking ? "Looking at your photos…" : "We filled these in from your photos. Change anything, and add prices.") : "Pick what you sell and where you are."}</p>
+          <h1 className={h1}>Your profile picture and cover</h1>
+          <p className="mt-2 text-[15px] text-black/55">Your logo or a clear photo of you, and a cover photo that shows your business at its best. Pages with both get more trust.</p>
+          <input ref={logoIn} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setLogo(await resize(f, 400, 0.88, true)); }} />
+          <input ref={coverIn} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setCover(await resize(f, 1080, 0.84)); }} />
+          <div className="mt-5 overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.07)]">
+            <button type="button" onClick={() => coverIn.current?.click()} className="relative grid h-[150px] w-full place-items-center bg-[#f1f1ee] text-[13.5px] font-medium text-black/55">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <span>+ Add a cover photo</span>}
+              {cover && <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2.5 py-1 text-[12px] text-white">Change</span>}
+            </button>
+            <div className="flex items-center gap-3 px-4 pb-4">
+              <button type="button" onClick={() => logoIn.current?.click()} className="relative z-10 -mt-9 grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[11.5px] font-medium text-black/50 shadow-[0_0_0_4px_#fff,0_0_0_5px_rgba(0,0,0,.08)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : <span className="text-center leading-tight">+ Profile<br />picture</span>}
+              </button>
+              <div className="min-w-0 pt-2">
+                <p className="truncate text-[16px] font-semibold">{title || "Your business"}</p>
+                <p className="truncate text-[13px] text-black/50">{[kind, city].filter(Boolean).join(" · ")}</p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-[13px] text-black/45">Don&apos;t have them right now? Skip, and add them later in Profile.</p>
+        </section>
+      )}
 
-          {shots.length > 0 && (
-            <div className="mt-5 space-y-2.5">
-              {shots.map((s, i) => (
-                <div key={s.key} className="flex gap-3 rounded-[18px] bg-white p-2.5 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.thumb} alt="" className="h-[76px] w-[76px] shrink-0 rounded-[12px] object-cover" />
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <input value={s.name} onChange={(e) => setShots((l) => l.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} maxLength={60}
-                      placeholder={thinking ? "Thinking…" : "Product name"} className={`h-9 w-full min-w-0 rounded-[10px] bg-black/[.04] px-2.5 text-[14.5px] outline-none ${thinking && !s.name ? "animate-pulse" : ""}`} />
-                    <div className="flex items-center rounded-[10px] bg-black/[.04]">
-                      <span className="pl-2.5 text-[14px] text-black/45">{sym}</span>
-                      <input inputMode="decimal" value={s.price} onChange={(e) => setShots((l) => l.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} placeholder="Price (optional)" className="h-9 w-0 min-w-0 flex-1 bg-transparent px-2 text-[14.5px] outline-none" />
-                    </div>
+      {step === "products" && (
+        <section className="mt-6">
+          <h1 className={h1}>Add your products</h1>
+          <p className="mt-2 text-[15px] text-black/55">{thinking ? "Looking at your photos…" : "Up to 6 photos. We name each one for you; you add the prices."}</p>
+          <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; asked.current = ""; }} />
+          <div className="mt-5 space-y-2.5">
+            {shots.map((s, i) => (
+              <div key={s.key} className="flex gap-3 rounded-[18px] bg-white p-2.5 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.thumb} alt="" className="h-[76px] w-[76px] shrink-0 rounded-[12px] object-cover" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <input value={s.name} onChange={(e) => setShots((l) => l.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} maxLength={60}
+                    placeholder={thinking ? "Thinking…" : "Product name"} className={`h-9 w-full min-w-0 rounded-[10px] bg-black/[.04] px-2.5 text-[14.5px] outline-none ${thinking && !s.name ? "animate-pulse" : ""}`} />
+                  <div className="flex items-center rounded-[10px] bg-black/[.04]">
+                    <span className="pl-2.5 text-[14px] text-black/45">{sym}</span>
+                    <input inputMode="decimal" value={s.price} onChange={(e) => setShots((l) => l.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} placeholder="Price" className="h-9 w-0 min-w-0 flex-1 bg-transparent px-2 text-[14.5px] outline-none" />
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-
-          <p className="mt-6 text-[13px] font-medium text-black/50">What do you sell?</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {CATEGORIES.filter((c) => c.key !== "other").map((c) => (
-              <button key={c.key} type="button" onClick={() => setCategory(c.key)} className={`rounded-full px-3.5 py-2 text-[13.5px] font-medium transition ${category === c.key ? "bg-[#111] text-white" : "bg-white text-black/70 shadow-[0_0_0_1px_rgba(0,0,0,.08)]"}`}>{c.emoji} {c.name}</button>
+                <button type="button" aria-label="Remove" onClick={() => setShots((l) => l.filter((x) => x.key !== s.key))} className="self-start px-1 text-[15px] text-black/35">✕</button>
+              </div>
             ))}
+            {shots.length < 6 && (
+              <button type="button" onClick={() => file.current?.click()} disabled={reading} className="flex h-16 w-full items-center justify-center gap-2 rounded-[18px] bg-white text-[14.5px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.12)]">
+                {reading ? "Adding…" : <><span className="grid h-7 w-7 place-items-center rounded-full bg-[#0a9f5c] text-[17px] leading-none text-white">+</span>{shots.length ? "Add more photos" : "Add product photos"}</>}
+              </button>
+            )}
           </div>
-          <p className="mt-5 text-[13px] font-medium text-black/50">Where are you based?</p>
-          <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="e.g. Lekki, Lagos" className={`${field} mt-2 h-12 text-[15.5px]`} />
-          <p className="mt-5 text-[13px] font-medium text-black/50">About your business</p>
-          <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} maxLength={300} placeholder={thinking ? "Writing a short description…" : "e.g. Handmade leather bags and totes. Order on WhatsApp."} className="mt-2 w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15.5px] leading-relaxed outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c]" />
+          <p className={label}>Your page&apos;s description</p>
+          <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} maxLength={280} placeholder={thinking ? "Writing your description…" : "e.g. Amaka Bags makes handmade leather bags and totes in Lekki, Lagos. Order on WhatsApp."} className="mt-2 w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15.5px] leading-relaxed outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c]" />
+          <p className="mt-1.5 text-[12.5px] text-black/40">Written for you from your photos and words. Change anything you like.</p>
         </section>
       )}
 
@@ -244,10 +297,8 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
       {step !== "saving" && (
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-30 px-4 pb-3 pt-6 lg:bottom-0 lg:pl-[256px]" style={{ background: "linear-gradient(to top, var(--background, #f6f6f4) 60%, transparent)" }}>
-          <div className="mx-auto max-w-[520px]">
-            <button type="button" disabled={!canNext || (step === "details" && thinking)} onClick={next} className="h-14 w-full rounded-full bg-[#111] text-[16px] font-semibold text-white transition disabled:opacity-35">
-              {step === "details" ? (thinking ? "Looking at your photos…" : "Create my page") : step === "photos" && !shots.length ? "Skip for now" : "Continue"}
-            </button>
+          <div className="mx-auto max-w-[560px]">
+            <button type="button" disabled={!canNext} onClick={next} className="h-14 w-full rounded-full bg-[#111] text-[16px] font-semibold text-white transition disabled:opacity-35">{nextLabel}</button>
             {step === "name" && <p className="mt-2 text-center text-[12.5px] text-black/40">Prefer one long form? <Link href="/dashboard/links/new?classic=1" className="underline">Use the full form</Link></p>}
           </div>
         </div>

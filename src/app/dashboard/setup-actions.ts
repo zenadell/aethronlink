@@ -9,10 +9,11 @@ import { CATEGORIES } from "@/lib/categories";
  * description of the business and its category. The seller checks and edits everything before saving.
  * Free (it's part of getting started), limited to 8 looks a day per account.
  */
-export async function suggestFromPhotos(input: { business: string; city: string; images: string[] }): Promise<{ category: string; bio: string; names: string[] } | null> {
+export async function suggestFromPhotos(input: { business: string; city: string; images: string[]; about?: string; category?: string }): Promise<{ category: string; bio: string; names: string[] } | null> {
   const user = await requireUser();
   const images = input.images.filter((u) => /^data:image\/jpeg;base64,/.test(u) && u.length < 200_000).slice(0, 6);
-  if (!images.length) return null;
+  const about = (input.about ?? "").trim().slice(0, 300);
+  if (!images.length && !about) return null;
   const key = `setupai:${user.id}:${new Date().toISOString().slice(0, 10)}`;
   const used = Number((await db.setting.findUnique({ where: { key } }).catch(() => null))?.value ?? 0);
   if (used >= 8) return null;
@@ -24,10 +25,10 @@ export async function suggestFromPhotos(input: { business: string; city: string;
     z.object({ category: z.string(), bio: z.string(), names: z.array(z.string()) }),
     "You help small businesses that sell on WhatsApp set up their page. Be plain, specific and short. Never invent prices, awards, years in business, delivery promises or claims you can't see.",
     {
-      text: `Business name: ${input.business.slice(0, 60)}${input.city ? `\nLocation: ${input.city.slice(0, 60)}` : ""}
-These ${images.length} photos are what the business sells, in order.
+      text: `Business name: ${input.business.slice(0, 60)}${input.city ? `\nLocation: ${input.city.slice(0, 60)}` : ""}${input.category ? `\nWhat they sell: ${input.category.slice(0, 60)}` : ""}${about ? `\nIn their words: ${about}` : ""}
+${images.length ? `These ${images.length} photos are what the business sells, in order.` : "There are no photos; return an empty names list."}
 1. names: one short product name per photo (2 to 5 words, like "Brown leather tote bag" or "Red velvet cake"), in the same order. If a photo isn't a product, write a fitting short label.
-2. bio: one or two sentences (max 150 characters) describing what the business sells, in a warm, simple voice, ending with "Order on WhatsApp." No emojis, no hashtags.
+2. bio: two short sentences (max 240 characters) starting with the business name and exactly what they sell, mentioning main products and location if known (words buyers search on Google), ending with an invitation to order on WhatsApp. Warm and simple; no emojis, hashtags or invented facts.
 3. category: the best fit from exactly this list: ${keys.join(", ")}.`,
       images,
     },

@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return {
     // The business name leads the title so a search for the name finds this page. Paid Pro and Business
     // pages go on Google (not Starter or free trials, and never a page an admin rejected).
-    title: `${t.link.title}${seoTail(t.link.category, t.link.city)}`, description: desc,
+    title: `${t.link.title}${seoTail(t.link.category, t.link.city, t.link.categoryLabel)}`, description: desc,
     robots: { index: t.link.listing !== "rejected" && googleListed(t.link.user), follow: true }, alternates: { canonical: `${app}/p/${t.link.slug}` },
     openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website", siteName: t.link.title },
     twitter: { card: "summary_large_image", images: [image.url] },
@@ -41,8 +41,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   };
 }
 
-function seoTail(cat: string, city: string) {
-  const c = cat && cat !== "other" ? categoryName(cat) : "";
+function seoTail(cat: string, city: string, label = "") {
+  const c = cat && cat !== "other" ? categoryName(cat) : label;
   const where = city.trim();
   if (c && where) return ` · ${c} in ${where}`;
   if (c) return ` · ${c}`;
@@ -85,7 +85,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
   ].filter(([, v]) => v.trim());
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const cover = photos[0] ? `/api/photo/${photos[0]}` : t.hasImage ? `/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}` : null;
-  const category = link.category && link.category !== "other" ? categoryName(link.category) : "";
+  const category = link.category && link.category !== "other" ? categoryName(link.category) : (link.categoryLabel ?? "");
+  // Motto under the name: switched on from Admin → Features (admins always see it, to test).
+  const motto = link.motto && ((await featureOn("motto")) || (await viewerIsAdmin())) ? link.motto : "";
   const join = `/signup?src=profile&from=${encodeURIComponent(link.slug)}`;
   const chatHref = via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page?direct=1`;
 
@@ -244,6 +246,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
               <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring />
             </div>
             <h1 className="mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)]" style={headStyle}>{link.title}</h1>
+            {motto && <p className="mt-1 text-[14.5px] font-medium italic text-[var(--pg-ink-2)]">{motto}</p>}
             {(category || link.city) && <p className="mt-1 text-[13.5px] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join(" · ")}</p>}
             {link.bio && <p className="mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)]">{link.bio}</p>}
             {d.stats && stats.length > 0 && (

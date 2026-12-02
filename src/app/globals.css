@@ -300,3 +300,7 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 .kn-tick { stroke-dasharray: 48; animation: kn-draw .45s .3s ease-out both; }
 .kn-spin { animation: kn-rot .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .kn-plane-body, .kn-trail path, .kn-pop, .kn-tick, .kn-spin { animation: none; } }
+
+/* "Guide me": the field a seller was sent to glows for a few seconds. */
+.kn-guide-glow { border-radius: 20px; box-shadow: 0 0 0 3px rgba(10,159,92,.55), 0 0 0 9px rgba(10,159,92,.14); transition: box-shadow .4s; animation: kn-guide-pulse 1.6s ease-in-out 3; }
+@keyframes kn-guide-pulse { 50% { box-shadow: 0 0 0 3px rgba(10,159,92,.9), 0 0 0 14px rgba(10,159,92,.08); } }
