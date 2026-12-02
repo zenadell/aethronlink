@@ -24,19 +24,21 @@ export async function googleFastEligible(user: Parameters<typeof googleListed>[0
  * Before a page is sent to Google it must look complete and unique: a profile picture, real product
  * photos, named and priced products, a proper description, where they are, what they sell and a social.
  */
-export type ReadyItem = { key: string; label: string; done: boolean };
+export type ReadyItem = { key: string; label: string; done: boolean; href: string };
+// Plain words: many sellers have never used a dashboard. Each item opens the exact field with a tip.
+const guide = (k: string) => `/dashboard/profile?guide=${k}`;
 export async function profileReadiness(linkId: string): Promise<ReadyItem[]> {
-  const l = await db.link.findUnique({ where: { id: linkId }, select: { bio: true, city: true, category: true, socials: true, instagram: true, tiktok: true, photos: { select: { kind: true, name: true, price: true } } } });
+  const l = await db.link.findUnique({ where: { id: linkId }, select: { bio: true, city: true, category: true, categoryLabel: true, socials: true, instagram: true, tiktok: true, photos: { select: { kind: true, name: true, price: true } } } });
   if (!l) return [];
   const { readSocials } = await import("./socials");
   const photos = l.photos.filter((p) => p.kind === "photo");
   return [
-    { key: "logo", label: "A profile picture or logo", done: l.photos.some((p) => p.kind === "logo") },
-    { key: "photos", label: "At least 3 product photos (the first is your cover)", done: photos.length >= 3 },
-    { key: "products", label: "At least 2 products with a name and price", done: photos.filter((p) => p.name && p.price != null).length >= 2 },
-    { key: "bio", label: "A description of your business (2 sentences or more)", done: l.bio.trim().length >= 60 },
-    { key: "city", label: "Your city", done: l.city.trim().length >= 2 },
-    { key: "category", label: "What you sell (category)", done: !!l.category && l.category !== "other" },
-    { key: "social", label: "At least one social account", done: readSocials(l.socials, { instagram: l.instagram ?? undefined, tiktok: l.tiktok ?? undefined }).length > 0 },
+    { key: "logo", label: "Add your logo or a photo of you", done: l.photos.some((p) => p.kind === "logo"), href: guide("logo") },
+    { key: "photos", label: "Add 3 photos of what you sell", done: photos.length >= 3, href: guide("photos") },
+    { key: "products", label: "Give 2 of your products a name and price", done: photos.filter((p) => p.name && p.price != null).length >= 2, href: guide("products") },
+    { key: "bio", label: "Say what your business does (we can write it for you)", done: l.bio.trim().length >= 60, href: guide("bio") },
+    { key: "city", label: "Add your city", done: l.city.trim().length >= 2, href: guide("city") },
+    { key: "category", label: "Choose what you sell", done: !!l.category && (l.category !== "other" || l.categoryLabel.trim().length > 1), href: guide("category") },
+    { key: "social", label: "Add your Instagram, TikTok or Facebook", done: readSocials(l.socials, { instagram: l.instagram ?? undefined, tiktok: l.tiktok ?? undefined }).length > 0, href: guide("social") },
   ];
 }

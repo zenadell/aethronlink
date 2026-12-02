@@ -2,6 +2,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/sections";
 import { BrandSchema } from "@/components/marketing/brand-schema";
 import { PromoPopup } from "@/components/promo-popup";
+import { SiteHelper } from "@/components/marketing/site-helper";
 import { LaunchPage } from "@/components/launch/launch-page";
 import { launchState } from "@/lib/launch";
 import { after } from "next/server";
@@ -28,6 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main>{children}</main>
       <SiteFooter />
       <PromoPopup where="site" />
+      <SiteHelper />
     </div>
   );
 }

@@ -794,7 +794,7 @@ model IndexRequest {
   userId    String
   linkId    String
   url       String
-  status    String    @default("pending") // pending | done
+  status    String    @default("pending") // waiting (page not complete yet) | pending | done
   createdAt DateTime  @default(now())
   doneAt    DateTime?
 

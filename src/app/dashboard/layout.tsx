@@ -29,6 +29,8 @@ import { NoticeSheet } from "@/components/notice-sheet";
 import { WelcomeGuide } from "@/components/welcome-guide";
 import { ProgressNudge } from "@/components/progress-nudge";
 import { CommunityPopup } from "@/components/community-popup";
+import { JourneyBar } from "@/components/journey-bar";
+import { resolveJourney } from "@/lib/journey";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
@@ -38,6 +40,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const { noticeEndedGift } = await import("@/lib/gifts");
   await noticeEndedGift(uid).catch(() => null);
   const { featureOn } = await import("@/lib/features");
+  // Asked for Google/Featured before the page was complete: the next step, or send it now it's done.
+  const journey = await resolveJourney(uid).catch(() => null);
   const [user, links, viewing, notice, refOn] = await Promise.all([
     requireUser(),
     getUserLinks(uid),
@@ -176,15 +180,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <main className="mx-auto max-w-[1180px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
           <Suspense><Flash /></Suspense>
           <HideOnBillingFlows><BillingBanner user={user} hasLink={links.length > 0} /></HideOnBillingFlows>
+          {journey && <JourneyBar j={journey} />}
           <FirstRunGate hasLink={links.length > 0}>{children}</FirstRunGate>
         </main>
         {links.length > 0 && fs.promos && <PromoPopup where="dashboard" />}
         {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
       <TabBar hide={hidden} fresh={newHrefs} />
-      {(isAdmin || fs.assistant) && <AssistantDock />}
+      {/* The helper is for everyone, always: many sellers are new to phones and dashboards. */}
+      <AssistantDock />
       {!viewing && <NoticeSheet notice={notice} />}
-      {!viewing && progress && <ProgressNudge {...progress} />}
+      {!viewing && progress && !journey && <ProgressNudge {...progress} />}
       {!viewing && community && <CommunityPopup links={community} />}
       {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>

@@ -6,6 +6,7 @@ import { findChannel, presetFor, think, type ActionKind, type ProposedAction, ty
 import { aiSignatureEdit, aiSignatureThree, aiWritePost } from "./ai-actions";
 import { addChannel, logSale } from "./actions";
 import { featureFor } from "@/lib/features";
+import { PLACES, type Place } from "@/lib/assistant/brain";
 
 /**
  * Knotfy Assistant (server side). Chatting is free (capped per day so it can't run up unlimited AI
@@ -15,10 +16,11 @@ import { featureFor } from "@/lib/features";
 const DAILY_CAP = 150;
 const COST: Record<ActionKind, string> = {
   design_poster: "Uses 1 poster credit", edit_poster: "Uses 1 poster credit", write_post: "Uses 1 AI action",
-  create_channel: "Free", log_sale: "Free", pause_link: "Free", resume_link: "Free",
+  create_channel: "Free", log_sale: "Free", pause_link: "Free", resume_link: "Free", request_google: "Free", request_featured: "Free",
 };
 
-export type AssistantReply = { ok: true; reply: string; action: (ProposedAction & { cost: string }) | null } | { ok: false; error: string };
+export type Go = { label: string; href: string };
+export type AssistantReply = { ok: true; reply: string; action: (ProposedAction & { cost: string }) | null; go?: Go | null } | { ok: false; error: string };
 
 export async function assistantSend(input: { text: string; history: Turn[]; photos: number; hasPoster: boolean }): Promise<AssistantReply> {
   const user = await requireUser();
@@ -30,10 +32,18 @@ export async function assistantSend(input: { text: string; history: Turn[]; phot
   }
   await db.assistantMessage.create({ data: { userId: user.id, role: "user", text } });
   const history = (input.history ?? []).slice(-8).map((t) => ({ role: t.role === "assistant" ? "assistant" as const : "user" as const, text: String(t.text).slice(0, 1500) }));
-  const postersOn = await featureFor("posters", user);
-  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn });
+  const [postersOn, studioOn] = await Promise.all([featureFor("posters", user), featureFor("assistant", user)]);
+  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn, studioOn });
   await db.assistantMessage.create({ data: { userId: user.id, role: "assistant", text: out.reply.slice(0, 4000) } });
-  return { ok: true, reply: out.reply, action: out.action ? { ...out.action, cost: COST[out.action.kind] } : null };
+  return { ok: true, reply: out.reply, action: out.action ? { ...out.action, cost: COST[out.action.kind] } : null, go: out.go ? await placeLink(user.id, out.go) : null };
+}
+
+/** A "Take me there" button: the label and the exact spot (their own page for "my_page"). */
+async function placeLink(userId: string, p: Place): Promise<Go | null> {
+  const pl = PLACES[p];
+  if (pl.href !== "@mypage") return { label: pl.label, href: pl.href };
+  const l = await db.link.findFirst({ where: { userId }, orderBy: { createdAt: "asc" }, select: { slug: true } });
+  return l ? { label: pl.label, href: `/p/${l.slug}` } : { label: PLACES.new_page.label, href: PLACES.new_page.href };
 }
 
 export async function assistantHistory(): Promise<Turn[]> {
@@ -58,7 +68,7 @@ export async function assistantUpload(image: string): Promise<{ ok: true; id: st
 }
 
 export type RunResult =
-  | { ok: true; kind: "text"; text: string; copy?: string }
+  | { ok: true; kind: "text"; text: string; copy?: string; go?: Go }
   | { ok: true; kind: "posters"; text: string; items: { id: string; image: string }[]; caption: string }
   | { ok: false; error: string; upgrade?: boolean };
 
@@ -112,6 +122,24 @@ export async function assistantRun(a: ProposedAction, ctx: { photoIds: string[];
       const r = await logSale(undefined, fd);
       if (r?.error) return { ok: false, error: r.error };
       return { ok: true, kind: "text", text: r?.ok ?? "Sale logged." };
+    }
+    case "request_google": {
+      const { googleListed } = await import("@/lib/plans");
+      if (!googleListed(user)) return { ok: false, error: "Showing on Google is part of Pro and Business.", upgrade: true };
+      const { askGoogleFaster, startGoogleJourney } = await import("./google-actions");
+      const r = await askGoogleFaster();
+      if (r.ok) return { ok: true, kind: "text", text: "Done! Your page is in the queue for Google. The Knotfy team sends it, usually within a day, and we'll tell you when to search your name." };
+      if (r.error?.startsWith("Finish your page")) {
+        const href = await startGoogleJourney();
+        return { ok: true, kind: "text", text: "Google only shows complete pages, so let's finish yours first. I'll show you each step, and the moment it's complete we send it to Google for you.", go: { label: "Show me the first step", href } };
+      }
+      return { ok: false, error: r.error ?? "Something went wrong." };
+    }
+    case "request_featured": {
+      const { requestFeatured } = await import("./featured-actions");
+      const r = await requestFeatured();
+      if (r.error) return { ok: false, error: r.error, upgrade: r.error.includes("Pro and Business") };
+      return { ok: true, kind: "text", text: r.ok ?? "Done.", go: r.go ? { label: "Show me the first step", href: r.go } : undefined };
     }
     case "pause_link":
     case "resume_link": {

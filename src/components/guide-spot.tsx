@@ -47,9 +47,16 @@ export function GuideSpot() {
     }, 500);
     return () => clearTimeout(t);
   }, [key]);
+  // The tip has done its job once they tap something: get it out of the way (it would cover the form).
+  useEffect(() => {
+    if (!tip) return;
+    const hide = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest("[data-guide-tip]")) setTip(null); };
+    const t = setTimeout(() => document.addEventListener("pointerdown", hide), 400);
+    return () => { clearTimeout(t); document.removeEventListener("pointerdown", hide); };
+  }, [tip]);
   if (!tip) return null;
   return (
-    <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-50 mx-auto max-w-[440px] lg:bottom-6">
+    <div data-guide-tip className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+138px)] z-50 mx-auto max-w-[440px] lg:bottom-24">
       <div className="flex items-start gap-3 rounded-[18px] bg-[#0b1a12] px-4 py-3.5 text-white shadow-[0_20px_50px_-20px_rgba(0,0,0,.6)]">
         <span className="mt-0.5 text-[16px]">👉</span>
         <p className="flex-1 text-[14px] leading-snug">{tip}</p>

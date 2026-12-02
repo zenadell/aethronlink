@@ -235,7 +235,7 @@ export function SocialsEditor({ linkId, initial, limit, planName, confirmed = []
         )}
         {list.length >= limit && limit < MAX_SOCIALS && (
           <div className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 ${list.length ? "border-t border-black/[.05]" : ""}`}>
-            <p className="text-[12.5px] text-muted">{planName} shows {limit} social link{limit === 1 ? "" : "s"}. {limit < 5 ? "Pro shows up to 5, Business shows them all." : "Business shows them all."}</p>
+            <p className="text-[12.5px] text-muted">{planName} shows {limit} social link{limit === 1 ? "" : "s"}. {limit < 3 ? "Pro shows 3, Business shows them all." : "Business shows them all."}</p>
             <Link href="/dashboard/billing" className="h-8 rounded-full bg-ink px-3.5 text-[12.5px] font-medium leading-8 text-white">See plans</Link>
           </div>
         )}

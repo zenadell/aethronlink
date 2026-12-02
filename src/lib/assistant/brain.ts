@@ -2,7 +2,7 @@ import "server-only";
 import * as z from "zod/v4";
 import { db } from "../db";
 import { askJSON, aiOn, aiQuota } from "../ai";
-import { access, tierName } from "../plans";
+import { access, googleListed, tierName, price } from "../plans";
 import { fmtMoney } from "../money";
 import { getOverview } from "../stats";
 import { creditBalance } from "../posters/credits";
@@ -21,6 +21,7 @@ export const LOOKUPS = {
   links: "Their links: name, address, live or paused, channels",
   plan: "Their plan or trial, days left, AI actions left, poster credits left",
   sales: "Their most recent logged sales",
+  page: "Their page right now: what's missing or unfinished, the next thing to do, and whether they asked for Google or Featured. Use for 'what should I do?', 'is my page ready?', setup and Google questions",
 } as const;
 type Lookup = keyof typeof LOOKUPS;
 
@@ -32,7 +33,35 @@ export const ACTIONS = {
   log_sale: "Record a sale: amount, where it came from (a channel name or the buyer's ref code), optional customer name. Free.",
   pause_link: "Pause one of their links (buyers see a paused page). Free.",
   resume_link: "Switch a paused link back on. Free.",
+  request_google: "Ask the Knotfy team to send their page to Google (Pro and Business). If the page isn't complete, Knotfy shows them each missing step and sends the request by itself when it's done. Free.",
+  request_featured: "Ask to be featured at the top of the knotfy.com home page for 7 days (Pro and Business). If the page isn't complete, Knotfy shows each missing step first and sends it by itself. Free.",
 } as const;
+
+/** Places the assistant can send a seller to with a "Take me there" button (opens the exact field). */
+export const PLACES = {
+  new_page: { label: "Create my page", href: "/dashboard/links/new" },
+  home: { label: "Open my home page", href: "/dashboard" },
+  my_page: { label: "See my page", href: "@mypage" },
+  profile: { label: "Open my profile", href: "/dashboard/profile" },
+  logo: { label: "Add my logo", href: "/dashboard/profile?guide=logo" },
+  photos: { label: "Add product photos", href: "/dashboard/profile?guide=photos" },
+  products: { label: "Add names and prices", href: "/dashboard/profile?guide=products" },
+  bio: { label: "Write my description", href: "/dashboard/profile?guide=bio" },
+  city: { label: "Add my city", href: "/dashboard/profile?guide=city" },
+  category: { label: "Choose what I sell", href: "/dashboard/profile?guide=category" },
+  social: { label: "Add my Instagram or TikTok", href: "/dashboard/profile?guide=social" },
+  promises: { label: "Add delivery and payment", href: "/dashboard/profile?guide=promises" },
+  message: { label: "Fix my starting message", href: "/dashboard/fix/message" },
+  bio_link: { label: "Put my link in my bio", href: "/dashboard/bio-link" },
+  promote: { label: "Open Promote", href: "/dashboard/promote" },
+  sales: { label: "Open my sales", href: "/dashboard/sales" },
+  studio: { label: "Open Studio", href: "/dashboard/studio" },
+  plans: { label: "See plans", href: "/dashboard/billing" },
+  settings: { label: "Open settings", href: "/dashboard/settings" },
+  community: { label: "Join the Knotfy community", href: "/dashboard/community" },
+} as const;
+export type Place = keyof typeof PLACES;
+const PlaceKey = z.enum([...(Object.keys(PLACES) as Place[]), "none"]).describe("Where a 'Take me there' button should open, when it helps them do what they asked; else 'none'");
 export type ActionKind = keyof typeof ACTIONS;
 
 const Action = z.object({
@@ -55,19 +84,31 @@ const Plan = z.object({
   lookups: z.array(z.object({ name: z.enum(Object.keys(LOOKUPS) as [Lookup, ...Lookup[]]), days: z.number().int().describe("1-365; 30 if not stated") })).describe("0-3 lookups needed to answer"),
   action: Action.nullable().describe("ONE thing to do for them if they asked for it (or clearly want it), else null"),
   reply: z.string().describe("If no lookups are needed: the full answer. Else ''"),
+  go: PlaceKey,
 });
-const Answer = z.object({ reply: z.string().describe("Answer in plain, warm words, 1-5 short sentences, citing the exact numbers. Use **bold** sparingly.") });
+const Answer = z.object({ reply: z.string().describe("Answer in plain, warm words, 1-5 short sentences (or numbered steps), citing exact facts. Use **bold** sparingly."), go: PlaceKey });
 
-export const KNOWLEDGE = `What Knotfy is: a platform for businesses that sell on WhatsApp in Nigeria and Africa.
-- Link: knotfy.com/<name> opens their WhatsApp chat in one tap. Each place they post gets its own channel link (e.g. /<name>/ig); chats arrive with a small ref code (IG-K7Q2) so Knotfy knows which post brought each chat.
-- Sales: they log a sale (paste the buyer's first message with the ref, or a payment screenshot, or pick the channel) and Knotfy shows which channel made money.
-- Trust/profile page: knotfy.com/p/<name> with photos, socials, delivery, payment and refund terms.
-- Agent (Studio): writes posts and replies, finds old customers to message, and makes posters: Signature designs (Knotfy's elegant design with the seller's name, logo, photo, price and link; 3 options for 1 poster credit, ready in seconds, 11 colours incl. gradients), or a design from the poster library remade by the ✦ AI redesign (2 credits, ~1-2 minutes). Changes by asking, 1 credit each.
-- Explore: a directory buyers browse by category and city; Pro sellers can be listed (Promote page). "Top of Explore" puts them first for ₦2,000/7 days.
-- Boost: Knotfy runs Instagram/Facebook ads for them from ₦5,000; every chat from the ad is tracked.
-- Ban switch: if WhatsApp bans their number, one tap moves every link to a backup number.
-- Plans: Starter ₦3,000, Pro ₦5,500, Business ₦10,000 a month; 7-day free trial. Billing page to upgrade.
-Dashboard pages: /dashboard (home), /dashboard/links, /dashboard/profile, /dashboard/sales, /dashboard/studio (agent), /dashboard/promote, /dashboard/customers, /dashboard/report, /dashboard/billing, /dashboard/settings.`;
+const naira = (k: number) => "\u20a6" + (k / 100).toLocaleString("en");
+const MONTHLY_PRICE = { starter: price("starter", "monthly").amount, pro: price("pro", "monthly").amount, business: price("business", "monthly").amount };
+
+export const KNOWLEDGE = `What Knotfy is: one link for sellers who sell through WhatsApp and social media, anywhere in the world.
+- Their page: knotfy.com/<name> shows their logo, cover, products with prices, description, city, socials, delivery and payment details, and an "Order on WhatsApp" button. Buyers tap it and a chat opens with the seller. (Knotfy never replies to buyers; the seller chats with them.)
+- Tracked links: each place they post gets its own link (e.g. knotfy.com/<name>/ig) so they see which post brought each chat; they log sales to see what made money.
+- Studio (AI): writes posts and captions, and makes posters (when switched on for them).
+- Google: Pro and Business pages show on Google. "Put me on Google" asks the Knotfy team to send the page to Google faster; the page must be complete first (logo, 3 photos, 2 products with name and price, a description, city, what they sell, one social). Knotfy walks them through what's missing and sends it by itself when it's done.
+- Featured: Pro and Business can ask to be shown at the top of knotfy.com for 7 days (Promote page). Same complete-page rule.
+- Explore: a directory buyers browse; Promote page.
+- Plans: Starter ${naira(MONTHLY_PRICE.starter)}, Pro ${naira(MONTHLY_PRICE.pro)}, Business ${naira(MONTHLY_PRICE.business)} a month (Nigeria prices), with a free trial. Starter: 1 social link; Pro: 3 and Google; Business: all socials, Google with product pages. Upgrade on the Plans page.
+- Community: Knotfy's WhatsApp channel and socials, on the Community page.
+HOW TO (give these as short numbered steps, then offer the place):
+- Add logo/cover: Profile, tap the round picture (logo) or the big banner (cover), pick a photo.
+- Add products: Profile, tap "Add photo", pick the photo, then tap the photo to type its name and price, tap Save.
+- Description: Profile, tap "Write it from my page" and Knotfy writes it; tap Save changes.
+- Socials: Profile, type the Instagram or TikTok username, tap Save, then "Check it opens".
+- Link in bio: copy knotfy.com/<name>, open Instagram > Edit profile > Links (or TikTok > Edit profile > Website / Bio), paste, save. The "Put my link in my bio" page shows each step.
+- Starting message: what a buyer sends when they tap Order on WhatsApp; write it as the buyer ("Hi! I'd like to order…").
+- Change plan or pay: Plans page.
+Pages: /dashboard (home), /dashboard/profile, /dashboard/links, /dashboard/sales, /dashboard/studio, /dashboard/promote, /dashboard/billing (plans), /dashboard/settings, /dashboard/community.`;
 
 type Ctx = { user: { id: string; name: string; businessName: string | null; currency: string; plan: string; planExpiresAt: Date | null; trialEndsAt: Date | null; suspendedAt: Date | null; tier: string | null } };
 
@@ -93,6 +134,28 @@ async function runLookup(c: Ctx, name: Lookup, days: number): Promise<string> {
       const plan = a.state === "pro" ? `${tierName(a.tier ?? u.tier)} plan${!a.paid || (a.tier && a.tier !== u.tier) ? " (given by the Knotfy team for a while; it goes back to their own plan after)" : ""}, ${a.daysLeft} days left` : a.state === "trial" ? `free trial (Pro features), ${a.daysLeft} days left` : a.state === "grace" ? "plan ended, grace days" : a.state === "expired" ? "plan ended, links paused" : a.state === "new" ? "no plan yet (trial starts with the first link)" : a.state;
       return `Plan: ${plan}. AI actions left this month: ${q.left} of ${q.limit}. Poster credits left: ${cr.left}.`;
     }
+    case "page": {
+      const link = await db.link.findFirst({ where: { userId: u.id }, orderBy: { createdAt: "asc" }, select: { id: true, slug: true, title: true, status: true } });
+      if (!link) return "They have no page yet. First step: create it (place new_page). It takes about 2 minutes.";
+      const { profileReadiness } = await import("../google-fast");
+      const { pageProgress, PROGRESS } = await import("../page-progress");
+      const full = await db.user.findUnique({ where: { id: u.id } });
+      const [ready, prog, g, f] = await Promise.all([
+        profileReadiness(link.id), pageProgress(link.id).catch(() => null),
+        db.indexRequest.findFirst({ where: { userId: u.id }, orderBy: { createdAt: "desc" }, select: { status: true } }),
+        db.featuredRequest.findFirst({ where: { userId: u.id }, orderBy: { createdAt: "desc" }, select: { status: true, endsAt: true } }),
+      ]);
+      const miss = ready.filter((r) => !r.done);
+      const tips = (prog?.missing ?? []).map((k) => `${k} (${PROGRESS[k].cta})`);
+      const gs = !full || !googleListed(full) ? "not on Google (Starter or trial; Pro and Business pages show on Google)" : !g ? "on Google automatically over 1-2 weeks; hasn't asked for the faster request" : g.status === "waiting" ? "asked for Google; waiting for their page to be complete, then it's sent by itself" : g.status === "pending" ? "in the Knotfy team's queue for Google (usually within a day)" : "sent to Google by the team; they can search their business name";
+      return [
+        `Page: ${link.title}, knotfy.com/${link.slug} (${link.status}).`,
+        miss.length ? `Missing for a complete page (needed for Google and Featured): ${miss.map((m) => `${m.label} [place ${m.key}]`).join("; ")}.` : "The page is complete.",
+        tips.length ? `Other next steps, most important first: ${tips.join(", ")}.` : "",
+        `Google: ${gs}.`,
+        f ? `Featured: ${f.status}${f.endsAt && f.status === "live" ? ` until ${f.endsAt.toDateString()}` : ""}.` : "Featured: never asked.",
+      ].filter(Boolean).join("\n");
+    }
     case "sales": {
       const ss = await db.sale.findMany({ where: { link: { userId: u.id } }, orderBy: { createdAt: "desc" }, take: 8, include: { channel: { select: { name: true } }, customer: { select: { name: true } } } });
       return ss.map((s) => `- ${s.createdAt.toDateString()}: ${money(s.amount)} via ${s.channel?.name ?? "direct link"}${s.customer?.name ? `, ${s.customer.name}` : ""}`).join("\n") || "No sales logged yet.";
@@ -102,24 +165,27 @@ async function runLookup(c: Ctx, name: Lookup, days: number): Promise<string> {
 
 export type Turn = { role: "user" | "assistant"; text: string };
 
-export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean }) {
-  if (!aiOn()) return { reply: "The assistant isn't switched on yet. Everything is still in your dashboard menu.", action: null as ProposedAction | null };
+export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean; studioOn?: boolean }) {
+  if (!aiOn()) return { reply: "The assistant isn't switched on yet. Everything is still in your dashboard menu.", action: null as ProposedAction | null, go: null as Place | null };
   const u = c.user;
   const today = new Date().toDateString();
-  const system = `You are the Knotfy Assistant inside ${u.businessName ?? u.name}'s Knotfy dashboard. Be warm, brief and practical, like a sharp friend who knows the product. Today is ${today}.
+  const system = `You are the Knotfy helper inside ${u.businessName ?? u.name}'s Knotfy dashboard. Today is ${today}.
+Many sellers have never used a dashboard and some find phones hard. Use very simple, everyday words, no tech words (say "page", "tap", "photo", never "URL", "field", "dashboard settings"). One small thing at a time; numbered steps when there's more than one. Be warm and patient, never make them feel slow. If they write in Pidgin, answer in simple Pidgin. When a place in the app would help, set "go": a green button that opens the exact spot appears under your reply by itself, so don't mention or name the button. For "what should I do", setup, "is my page ready" or Google/Featured questions, look up "page" first.
 ${KNOWLEDGE}
 You can look things up:\n${Object.entries(LOOKUPS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 You can propose ONE action, which the seller confirms before it runs:\n${Object.entries(ACTIONS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 Rules: only propose an action when they ask for it or clearly want it; fill only the fields you know (never invent prices, amounts or names). If something needed is missing (e.g. the amount for a sale), ask for it instead of proposing. When you propose, the reply says what will happen and what it costs. For anything you can't do, point them to the right dashboard page. Never claim something was done: actions run only after they confirm.
-In this chat: ${ctx.photos} photo(s) attached${ctx.hasPoster ? "; a poster is showing (edit_poster can change it)" : ""}.${ctx.postersOn === false ? " Posters are COMING SOON: never propose design_poster or edit_poster; if asked, say poster design is coming soon." : ""}`;
+${ctx.studioOn === false ? "Posts and posters (design_poster, edit_poster, write_post) are not switched on for them: never propose these; say they're coming soon. " : ""}In this chat: ${ctx.photos} photo(s) attached${ctx.hasPoster ? "; a poster is showing (edit_poster can change it)" : ""}.${ctx.postersOn === false ? " Posters are COMING SOON: never propose design_poster or edit_poster; if asked, say poster design is coming soon." : ""}`;
   const convo = history.slice(-8).map((t) => `${t.role === "user" ? "Seller" : "Assistant"}: ${t.text}`).join("\n");
   const plan = await askJSON(Plan, system, `${convo}\nSeller: ${message}`, { effort: "low", maxTokens: 1500, name: "assistant-plan" });
-  if (!plan) return { reply: "Sorry, I couldn't think that through just now. Try again in a moment.", action: null };
-  const action = plan.action && (plan.action.kind !== "edit_poster" || ctx.hasPoster) ? plan.action : null;
-  if (!plan.lookups.length) return { reply: plan.reply || (action ? action.summary : "How can I help?"), action };
+  if (!plan) return { reply: "Sorry, I couldn't think that through just now. Try again in a moment.", action: null, go: null };
+  const blocked = ctx.studioOn === false ? ["design_poster", "edit_poster", "write_post"] : [];
+  const action = plan.action && !blocked.includes(plan.action.kind) && (plan.action.kind !== "edit_poster" || ctx.hasPoster) ? plan.action : null;
+  const place = (g: string | undefined) => (g && g !== "none" ? (g as Place) : null);
+  if (!plan.lookups.length) return { reply: plan.reply || (action ? action.summary : "How can I help?"), action, go: place(plan.go) };
   const data = await Promise.all(plan.lookups.slice(0, 3).map((l) => runLookup(c, l.name, Math.min(365, Math.max(1, l.days || 30)))));
   const ans = await askJSON(Answer, `${system}\nAnswer only from the data below. If it can't answer, say what's missing.`, `${convo}\nSeller: ${message}\n\nData:\n${data.join("\n\n")}${action ? `\n\nYou are also proposing: ${action.summary}` : ""}`, { effort: "low", maxTokens: 1200, name: "assistant-answer" });
-  return { reply: ans?.reply ?? data.join("\n"), action };
+  return { reply: ans?.reply ?? data.join("\n"), action, go: place(ans?.go) ?? place(plan.go) };
 }
 
 /** Match a channel the seller named to one of their channels (name, key or preset). */
