@@ -137,6 +137,7 @@ export default async function Overview() {
   }
   const { googleFastEligible } = await import("@/lib/google-fast");
   const gState = gReq ? (gReq.status === "done" ? "done" : "pending") : (await googleFastEligible(user).catch(() => false)) ? "none" : null;
+  const gMissing = gState === "none" ? (await (await import("@/lib/google-fast")).profileReadiness(links[0].id).catch(() => [])).filter((r) => !r.done).map((r) => r.label) : [];
 
   const main = links[0];
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
@@ -181,7 +182,7 @@ export default async function Overview() {
       </div>
 
       {startSteps && <GettingStarted steps={startSteps} />}
-      {gState && <GoogleFaster business={main.title} state={gState} popup={gState === "none" && !nudge} />}
+      {gState && <GoogleFaster business={main.title} state={gState} missing={gMissing} popup={gState === "none" && !nudge} />}
 
       {/* Stats + chart */}
       <Card className="rise rise-2 overflow-hidden">

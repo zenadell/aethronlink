@@ -3,6 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
 import { fmtMoney } from "@/lib/money";
+import { writeBio } from "@/app/dashboard/bio-actions";
 import { PLATFORMS, SOCIAL_KEYS, MAX_SOCIALS, type Social, type SocialKey } from "@/lib/socials";
 import { SocialIcon } from "./social-icon";
 import { draftUrl, setDraft, useDraft } from "@/lib/preview-draft";
@@ -260,7 +261,41 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 const field = "mt-0.5 block w-full resize-none bg-transparent text-[15px] leading-snug text-ink outline-none placeholder:text-faint";
 const group = "overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)] divide-y divide-black/[.05]";
 
+/** "Write it for me": paste a social link, a bio or a few words; the AI fills in the description to edit. */
+function BioWriter({ linkId, onWrite }: { linkId: string; onWrite: (bio: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [src, setSrc] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true); setMsg(null);
+    const r = await writeBio({ linkId, source: src }).catch(() => ({ error: "Couldn't reach Knotfy. Try again." } as { bio?: string; error?: string }));
+    setBusy(false);
+    if (r.bio) { onWrite(r.bio); setOpen(false); setSrc(""); setMsg("Done. Check it, change anything you like, then Save changes."); }
+    else setMsg(r.error ?? "Something went wrong.");
+  };
+  return (
+    <div className="px-4 py-3">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-[#f1fbf5] px-3 py-1.5 text-[13px] font-semibold text-[#0a7d48]">✨ Write it for me</button>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-[13px] text-muted">Paste your Instagram or TikTok link, your current bio or a few captions, or just describe what you sell in a few words.</p>
+          <textarea value={src} onChange={(e) => setSrc(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder="e.g. instagram.com/amakabags, or: I make handmade leather bags and totes in Lekki" className="w-full resize-none rounded-[12px] bg-black/[.04] px-3 py-2.5 text-[14px] outline-none focus:bg-black/[.06]" />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setOpen(false); setMsg(null); }} className="h-9 rounded-full px-3 text-[13px] text-muted">Cancel</button>
+            <button type="button" disabled={busy || src.trim().length < 3} onClick={go} className="h-9 flex-1 rounded-full bg-ink text-[13.5px] font-semibold text-white disabled:opacity-50">{busy ? "Writing…" : "Write my description"}</button>
+          </div>
+        </div>
+      )}
+      {msg && <p className="mt-2 text-[12.5px] text-muted">{msg}</p>}
+    </div>
+  );
+}
+
 export function DetailsForm({ link }: { link: Details }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const bioRef = useRef<HTMLTextAreaElement>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
   const [dirty, setDirty] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -273,7 +308,7 @@ export function DetailsForm({ link }: { link: Details }) {
     setDraft("fields", out);
   };
   return (
-    <form action={action} onSubmit={() => setSheet(true)} onChange={(e) => track(e.currentTarget)} className="space-y-6">
+    <form ref={formRef} action={action} onSubmit={() => setSheet(true)} onChange={(e) => track(e.currentTarget)} className="space-y-6">
       <StatusSheet open={sheet} onClose={() => setSheet(false)}
         state={pending ? "working" : state?.error ? "error" : "success"}
         title={pending ? "Publishing your page…" : state?.error ? "There is a problem" : "We are live! 🎉"}
@@ -284,7 +319,8 @@ export function DetailsForm({ link }: { link: Details }) {
       <section>
         <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">About</h2>
         <div className={group}>
-          <Row label="Short bio"><textarea name="bio" rows={3} maxLength={280} defaultValue={link.bio} placeholder="Handmade leather bags. Every piece made to order in our Lagos studio." className={field} /></Row>
+          <BioWriter linkId={link.id} onWrite={(b) => { if (bioRef.current) { bioRef.current.value = b; if (formRef.current) track(formRef.current); } }} />
+          <Row label="Short bio"><textarea ref={bioRef} name="bio" rows={4} maxLength={280} defaultValue={link.bio} placeholder="Handmade leather bags. Every piece made to order in our Lagos studio." className={field} /></Row>
           <Row label="City"><input name="city" defaultValue={link.city} placeholder="Lekki, Lagos" className={field} /></Row>
         </div>
       </section>

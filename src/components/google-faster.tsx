@@ -2,10 +2,12 @@
 import { POPUP, usePopupTurn } from "@/lib/popup-queue";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { askGoogleFaster } from "@/app/dashboard/google-actions";
 
 /** Overview card for Pro/Business sellers: ask the Knotfy team to send their page to Google now. */
-export function GoogleFaster({ business, state, popup = false }: { business: string; state: "none" | "pending" | "done"; popup?: boolean }) {
+export function GoogleFaster({ business, state, popup = false, missing = [] }: { business: string; state: "none" | "pending" | "done"; popup?: boolean; missing?: string[] }) {
+  const blocked = state === "none" && missing.length > 0;
   const [now, setNow] = useState(state);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
@@ -32,8 +34,10 @@ export function GoogleFaster({ business, state, popup = false }: { business: str
           <h2 className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[#111]">{now === "pending" ? "You're in the queue" : `Show ${business} on Google`}</h2>
           <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-snug text-black/60">
             {now === "pending" ? "We'll send your page to Google ourselves and tell you when to search your name, usually within a day."
+              : blocked ? "Google shows complete pages. Finish these first, then we'll send yours:"
               : "We'll send your page to Google ourselves. Tomorrow, search your business name and see it there."}
           </p>
+          {blocked && now === "none" && <ul className="mx-auto mt-3 max-w-[320px] space-y-1.5 text-left text-[13.5px] text-black/75">{missing.map((m) => <li key={m} className="flex gap-2"><span className="text-black/30">○</span>{m}</li>)}</ul>}
           {error && <p className="mt-2 text-[13px] text-red-600">{error}</p>}
         </div>
         <div className="flex gap-2.5 border-t border-black/[.06] px-5 py-4">
@@ -42,7 +46,11 @@ export function GoogleFaster({ business, state, popup = false }: { business: str
           ) : (
             <>
               <button type="button" onClick={shut} className="h-11 rounded-full px-4 text-[14px] font-medium text-black/55">Later</button>
-              <button type="button" disabled={busy} onClick={ask} className="h-11 flex-1 rounded-full bg-[#111] text-[14.5px] font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Show me on Google"}</button>
+              {blocked ? (
+                <Link href="/dashboard/profile" onClick={shut} className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#111] text-[14.5px] font-semibold text-white">Finish my page</Link>
+              ) : (
+                <button type="button" disabled={busy} onClick={ask} className="h-11 flex-1 rounded-full bg-[#111] text-[14.5px] font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Show me on Google"}</button>
+              )}
             </>
           )}
         </div>
@@ -58,11 +66,15 @@ export function GoogleFaster({ business, state, popup = false }: { business: str
         <p className="mt-0.5 text-[13.5px] leading-snug text-muted">
           {now === "pending"
             ? "We'll send your page to Google ourselves and tell you when to search your name, usually within a day."
+            : blocked ? `Google shows complete pages. Still to do: ${missing.map((m) => m.toLowerCase()).join(" · ")}.`
             : "We'll send your page to Google ourselves, so buyers searching your name find you sooner."}
         </p>
         {error && <p className="mt-1 text-[13px] text-red-600">{error}</p>}
       </div>
-      {now === "none" && (
+      {now === "none" && blocked && (
+        <Link href="/dashboard/profile" className="flex h-11 shrink-0 items-center rounded-full bg-[#111] px-5 text-[14px] font-semibold text-white">Finish my page</Link>
+      )}
+      {now === "none" && !blocked && (
         <button type="button" disabled={busy} onClick={ask}
           className="h-11 shrink-0 rounded-full bg-[#111] px-5 text-[14px] font-semibold text-white disabled:opacity-60">{busy ? "Sending…" : "Put me on Google"}</button>
       )}
