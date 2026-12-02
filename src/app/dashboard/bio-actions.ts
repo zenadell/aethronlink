@@ -63,7 +63,7 @@ export async function writeBio(input: { linkId: string; mode?: "page" | "improve
 ${link.city ? `Location: ${link.city}\n` : ""}${kind ? `What they sell: ${kind}\n` : ""}${products ? `Products on their page: ${products}\n` : ""}${socials ? `Socials: ${socials}\n` : ""}${link.deliveryAreas ? `Delivers to: ${link.deliveryAreas}\n` : ""}`;
 
   // "page": look at a few product photos too (small copies), so it describes what they really sell.
-  let images: string[] = [];
+  const images: string[] = [];
   if (mode === "page") {
     const sharp = (await import("sharp")).default;
     for (const ph of link.photos.slice(0, 4)) {
