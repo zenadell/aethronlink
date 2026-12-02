@@ -28,6 +28,7 @@ import { AssistantDock } from "@/components/assistant/dock";
 import { NoticeSheet } from "@/components/notice-sheet";
 import { WelcomeGuide } from "@/components/welcome-guide";
 import { ProgressNudge } from "@/components/progress-nudge";
+import { CommunityPopup } from "@/components/community-popup";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
@@ -57,6 +58,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
         const m = PROGRESS[pr.next];
         progress = { step: pr.next, title: m.title(pr.business), why: m.why, cta: m.cta, href: guideHref(pr.next), done: pr.done, total: pr.total };
       }
+    }
+  }
+  // Knotfy's channel and socials: once, from the day after their page went live.
+  let community: { whatsapp: string; instagram?: string; tiktok?: string; facebook?: string; x?: string } | null = null;
+  if (links.length > 0 && !viewing) {
+    const firstAt = await db.link.findFirst({ where: { userId: uid }, orderBy: { createdAt: "asc" }, select: { createdAt: true } });
+    if (firstAt && Date.now() - firstAt.createdAt.getTime() > 864e5) {
+      const c = await (await import("@/lib/community")).communityLinks().catch(() => ({} as Record<string, string>));
+      if (c.whatsapp) community = { whatsapp: c.whatsapp, instagram: c.instagram, tiktok: c.tiktok, facebook: c.facebook, x: c.x };
     }
   }
   const { featureStates, FEATURES } = await import("@/lib/features");
@@ -171,6 +181,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {(isAdmin || fs.assistant) && <AssistantDock />}
       {!viewing && <NoticeSheet notice={notice} />}
       {!viewing && progress && <ProgressNudge {...progress} />}
+      {!viewing && community && <CommunityPopup links={community} />}
       {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>
   );
