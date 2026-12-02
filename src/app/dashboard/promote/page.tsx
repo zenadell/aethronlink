@@ -26,6 +26,9 @@ const LISTING: Record<string, [string, string]> = {
   approved: ["Live on Explore", "bg-brand-soft text-brand-ink"], rejected: ["Not approved", "bg-danger-soft text-danger"],
 };
 
+import { FeaturedRequestCard } from "@/components/featured-request";
+import { canBeFeatured } from "@/lib/featured";
+
 export default async function PromotePage({ searchParams }: { searchParams: Promise<{ boost?: string; poster?: string; spotlight?: string }> }) {
   await (await import("@/lib/features")).gate("promote");
   const user = await requireUser();
@@ -40,6 +43,8 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
   const results = await Promise.all(boosts.map((b) => boostResults(b.channelId)));
   const poster = sp.poster ? await db.poster.findFirst({ where: { id: sp.poster, userId: user.id }, select: { id: true, caption: true } }) : null;
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
+  const feat = await db.featuredRequest.findFirst({ where: { userId: user.id, status: { in: ["pending", "live"] } }, orderBy: { createdAt: "desc" } }).catch(() => null);
+  const featState = feat?.status === "live" && feat.endsAt && feat.endsAt > new Date() ? "live" : feat?.status === "pending" ? "pending" : "none";
 
   return (
     <div className="space-y-6">
@@ -53,6 +58,8 @@ export default async function PromotePage({ searchParams }: { searchParams: Prom
       {sp.spotlight === "error" && <div className="rise rounded-2xl bg-warn-soft px-5 py-4 text-warn">Paystack didn&apos;t respond. Nothing was charged. Please try again.</div>}
       {sp.boost === "paid" && <div className="rise rounded-2xl bg-brand-soft px-5 py-4 text-brand-ink"><b>Boost paid.</b> It&apos;s in our review queue; we&apos;ll email you when it goes live (usually within 24 hours).</div>}
       {!pro && <div className="rounded-2xl bg-warn-soft px-5 py-4 text-sm text-warn"><b>Promote is part of Pro.</b> <Link href="/dashboard/billing" className="font-semibold underline">Renew or choose a plan</Link> to list your business and run Boosts.</div>}
+
+      <FeaturedRequestCard state={featState} eligible={canBeFeatured(user)} endsAt={feat?.endsAt?.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} />
 
       <Card className="p-5 sm:p-7">
         <CardKicker icon="pin" tint="teal" color="#0b9a90">Get Found · included in Pro</CardKicker>

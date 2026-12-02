@@ -2,6 +2,7 @@ import { AgentSection, CTASection, DashboardSection, FAQSection, FeaturesBento, 
 import { AdsSection, BeforeAfter, LinkSection, PainPoints, PlatformSection, TrustStrip, UseCases } from "@/components/marketing/rich";
 import { StatsSection } from "@/components/marketing/stats";
 import { ReviewsSection } from "@/components/marketing/reviews";
+import { FeaturedSellers } from "@/components/marketing/featured";
 
 export const revalidate = 600;
 
@@ -9,6 +10,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <FeaturedSellers />
       <Marquee />
       <Statement />
       <LinkSection />

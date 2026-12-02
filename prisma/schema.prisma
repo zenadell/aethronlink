@@ -801,3 +801,17 @@ model IndexRequest {
   @@index([status, createdAt])
   @@index([userId])
 }
+
+/** "Get featured on knotfy.com": a Pro/Business seller asks, the founder approves, it runs for a week. */
+model FeaturedRequest {
+  id        String    @id @default(cuid())
+  userId    String
+  linkId    String
+  status    String    @default("pending") // pending | live | ended | rejected
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([status, endsAt])
+  @@index([userId])
+}
