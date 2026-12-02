@@ -38,6 +38,8 @@ export async function grantPro(fd: FormData) {
   const ms = GIFT_LENGTHS[len] ?? GIFT_LENGTHS["7d"];
   const tier = fd.get("tier") === "business" ? "business" : "pro";
   const u = await db.user.findUniqueOrThrow({ where: { id } });
+  // A second press within 2 minutes is a double click, not a request for more time (and no second email).
+  if (u.giftTier === tier && (await db.userNotice.count({ where: { userId: id, title: { startsWith: "You can try " }, createdAt: { gt: new Date(Date.now() - 120_000) } } }))) { back(id); return; }
   // Giving the same level again adds time to a gift that's still running.
   const running = u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && u.giftTier === tier ? u.giftEndsAt.getTime() : Date.now();
   const until = new Date(running + ms);

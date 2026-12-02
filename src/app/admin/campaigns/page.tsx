@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { createCampaign, updateCampaign } from "./actions";
+import { SubmitButton } from "@/components/admin/submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export default async function AdminCampaigns() {
         <label className="text-[12.5px] text-muted">Days free<input name="days" type="number" defaultValue={30} min={0} max={90} className={`${input} mt-1`} /></label>
         <label className="text-[12.5px] text-muted">Spots (first N sellers)<input name="cap" type="number" defaultValue={20} min={0} className={`${input} mt-1`} /></label>
         <label className="text-[12.5px] text-muted">Ends on (optional)<input name="endsAt" type="date" className={`${input} mt-1`} /></label>
-        <button className="h-11 rounded-full bg-ink text-[14px] font-semibold text-white sm:col-span-2">Create link</button>
+        <SubmitButton className="h-11 rounded-full bg-ink text-[14px] font-semibold text-white sm:col-span-2">Create link</SubmitButton>
       </form>
 
       {list.map((c, i) => {
@@ -56,8 +57,8 @@ export default async function AdminCampaigns() {
                 <p className="mt-1 text-[12.5px] text-muted">{c.tier ? `${c.days} days of ${c.tier === "business" ? "Business" : "Pro"} free` : "No offer"} · {state}{c.endsAt ? ` · ends ${c.endsAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</p>
               </div>
               <div className="flex gap-2">
-                <form action={updateCampaign}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="more" /><input type="hidden" name="add" value="20" /><button className="h-9 rounded-full bg-black/[.05] px-3 text-[12.5px] font-medium">+20 spots</button></form>
-                <form action={updateCampaign}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="toggle" /><button className="h-9 rounded-full bg-black/[.05] px-3 text-[12.5px] font-medium">{c.active ? "Pause offer" : "Resume offer"}</button></form>
+                <form action={updateCampaign}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="more" /><input type="hidden" name="add" value="20" /><SubmitButton className="h-9 rounded-full bg-black/[.05] px-3 text-[12.5px] font-medium">+20 spots</SubmitButton></form>
+                <form action={updateCampaign}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="op" value="toggle" /><SubmitButton className="h-9 rounded-full bg-black/[.05] px-3 text-[12.5px] font-medium">{c.active ? "Pause offer" : "Resume offer"}</SubmitButton></form>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-5 gap-2 text-center">

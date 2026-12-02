@@ -7,6 +7,7 @@ import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
 import { endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
 import { Avatar } from "@/components/avatar";
+import { SubmitButton } from "@/components/admin/submit-button";
 
 export const dynamic = "force-dynamic";
 const fmt = (d: Date | null | undefined) => (d ? d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "–");
@@ -48,7 +49,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
             <p className="text-[13.5px] text-muted">{u.name} · {u.email} {u.emailVerifiedAt ? "· ✓ confirmed" : "· not confirmed"}{u.googleId ? " · Google" : ""}</p>
           </div>
         </div>
-        <form action={viewAsUser}><input type="hidden" name="id" value={u.id} /><button className={`${btn} bg-ink text-white`}>View as this user →</button></form>
+        <form action={viewAsUser}><input type="hidden" name="id" value={u.id} /><SubmitButton className={`${btn} bg-ink text-white`}>View as this user →</SubmitButton></form>
       </div>
 
       {u.suspendedAt && <div className="rounded-2xl bg-danger-soft px-5 py-3 text-[14px] text-danger"><b>Suspended {fmt(u.suspendedAt)}.</b> {u.suspendReason}</div>}
@@ -68,22 +69,22 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           </div>
           <div className="mt-4 space-y-2">
             {u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && (
-              <form action={endGift}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End the given {u.giftTier === "business" ? "Business" : "Pro"} now (back to how they were)</button></form>
+              <form action={endGift}><input type="hidden" name="id" value={u.id} /><SubmitButton className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End the given {u.giftTier === "business" ? "Business" : "Pro"} now (back to how they were)</SubmitButton></form>
             )}
             <form action={grantPro} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={u.id} />
               <select name="tier" aria-label="Plan to give" className="h-9 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="pro">Pro</option><option value="business">Business</option></select>
               <select name="length" aria-label="For how long" defaultValue="7d" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="6h">6 hours</option><option value="1d">1 day</option><option value="3d">3 days</option><option value="7d">7 days</option><option value="14d">14 days</option><option value="30d">30 days</option><option value="90d">3 months</option></select>
-              <button className={`${btn} bg-brand text-white`}>Let them try</button>
+              <SubmitButton className={`${btn} bg-brand text-white`} pendingText="Giving…">Let them try</SubmitButton>
             </form>
             <p className="px-1 text-[11.5px] text-muted">A given plan sits on top of what they pay for and ends by itself, so they go back exactly to how they were. They get an email and a notice.</p>
             {u.plan === "seller" && (
               <form action={setPlanTier} className="flex gap-2"><input type="hidden" name="id" value={u.id} />
                 <select name="tier" aria-label="Paid level" defaultValue={u.tier ?? "pro"} className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="starter">Starter</option><option value="pro">Pro</option><option value="business">Business</option></select>
-                <button className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Change paid level</button>
+                <SubmitButton className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Change paid level</SubmitButton>
               </form>
             )}
-            <form action={extendTrial} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><select name="days" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select><button className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Extend trial</button></form>
-            <form action={endAccess}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="paid" value="1" /><button className={`${btn} w-full bg-white text-danger shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End access now (pause links)</button></form>
+            <form action={extendTrial} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><select name="days" className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select><SubmitButton className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Extend trial</SubmitButton></form>
+            <form action={endAccess}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="paid" value="1" /><SubmitButton className={`${btn} w-full bg-white text-danger shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End access now (pause links)</SubmitButton></form>
           </div>
         </section>
 
@@ -109,11 +110,11 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           </div>
           <div className="mt-4 space-y-2">
             <Link href={`/admin/emails?to=${encodeURIComponent(u.email)}#write`} className={`${btn} flex w-full items-center justify-center bg-ink text-white`}>Email {u.name.split(" ")[0] || "this seller"}</Link>
-            {!u.emailVerifiedAt && <form action={resendVerifyFor}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Resend confirmation email</button></form>}
-            <form action={setRole}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="role" value={u.role === "admin" ? "user" : "admin"} /><button className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>{u.role === "admin" ? "Remove admin" : "Make admin"}</button></form>
+            {!u.emailVerifiedAt && <form action={resendVerifyFor}><input type="hidden" name="id" value={u.id} /><SubmitButton className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>Resend confirmation email</SubmitButton></form>}
+            <form action={setRole}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="role" value={u.role === "admin" ? "user" : "admin"} /><SubmitButton className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>{u.role === "admin" ? "Remove admin" : "Make admin"}</SubmitButton></form>
             {u.suspendedAt
-              ? <form action={unsuspendUser}><input type="hidden" name="id" value={u.id} /><button className={`${btn} w-full bg-brand text-white`}>Lift suspension</button></form>
-              : <form action={suspendUser} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><input name="reason" placeholder="Reason" className="h-9 min-w-0 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)] outline-none" /><button className={`${btn} bg-danger text-white`}>Suspend</button></form>}
+              ? <form action={unsuspendUser}><input type="hidden" name="id" value={u.id} /><SubmitButton className={`${btn} w-full bg-brand text-white`}>Lift suspension</SubmitButton></form>
+              : <form action={suspendUser} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><input name="reason" placeholder="Reason" className="h-9 min-w-0 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)] outline-none" /><SubmitButton className={`${btn} bg-danger text-white`}>Suspend</SubmitButton></form>}
           </div>
         </section>
       </div>
