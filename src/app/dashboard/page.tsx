@@ -15,6 +15,7 @@ import { ReviewPrompt } from "@/components/review-prompt";
 import { cookies } from "next/headers";
 import { access, googleListed, price } from "@/lib/plans";
 import { UpgradeNudge, type NudgeData } from "@/components/upgrade-nudge";
+import { GoogleFaster } from "@/components/google-faster";
 import { categoryName } from "@/lib/categories";
 import { getCoach } from "@/lib/coach";
 import type { ChannelOpt } from "@/components/log-sale";
@@ -117,6 +118,9 @@ export default async function Overview() {
 
   if (links.length === 0) return <FirstRun name={user.name.split(" ")[0]} />;
   const nudge = await upgradeNudge(user).catch(() => null);
+  // Pro/Business: a card to get their page on Google faster (hidden once the team has sent it).
+  const gReq = googleListed(user) ? await db.indexRequest.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { status: true } }).catch(() => null) : null;
+  const gState = !googleListed(user) ? null : !gReq ? "none" : gReq.status === "done" ? "done" : "pending";
 
   const main = links[0];
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
@@ -159,6 +163,8 @@ export default async function Overview() {
           <span className="flex h-8 items-center rounded-full bg-black/[.04] px-3 text-[12.5px] font-medium text-ink-2">Last 30 days</span>
         </div>
       </div>
+
+      {gState && <GoogleFaster business={main.title} state={gState} />}
 
       {/* Stats + chart */}
       <Card className="rise rise-2 overflow-hidden">

@@ -785,3 +785,17 @@ model Campaign {
   clicks    Int       @default(0)
   createdAt DateTime  @default(now())
 }
+
+/** A seller asked to be put on Google faster: the founder requests indexing in Search Console by hand. */
+model IndexRequest {
+  id        String    @id @default(cuid())
+  userId    String
+  linkId    String
+  url       String
+  status    String    @default("pending") // pending | done
+  createdAt DateTime  @default(now())
+  doneAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
