@@ -85,10 +85,12 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     include: { channels: true },
   });
   await sendLinkCreated(user, link).catch(() => {});
-  if (googleListed(user)) pingIndexNow([`/p/${link.slug}`]); // Pro and Business pages go to search engines
+  // Came through a campaign link (knotfy.com/go/...) and this number never had a trial or plan: the offer starts now.
+  const offer = !trialBlocked && acc.state === "new" ? await (await import("@/lib/campaigns")).startCampaignOffer(user).catch(() => null) : null;
+  if (googleListed(user) || offer) pingIndexNow([`/p/${link.slug}`]); // Pro and Business pages go to search engines
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
   if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
-  if (acc.state === "new") redirect(`/dashboard/start-trial?link=${link.id}`);
+  if (acc.state === "new" && !offer) redirect(`/dashboard/start-trial?link=${link.id}`);
   redirect(`/dashboard/links/${link.id}?created=1`);
 }
 

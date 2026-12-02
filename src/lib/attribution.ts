@@ -47,5 +47,6 @@ export async function signupAttribution() {
     signupCity: city ? decodeURIComponent(city) : null,
     signupLat: num(h.get("x-vercel-ip-latitude")),
     signupLon: num(h.get("x-vercel-ip-longitude")),
+    campaign: c.get("kn_camp")?.value?.replace(/[^a-z0-9-]/g, "").slice(0, 40) || null,
   };
 }

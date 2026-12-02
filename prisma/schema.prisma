@@ -52,6 +52,9 @@ model User {
   giftTier       String?
   giftEndsAt     DateTime?
   giftNoticedAt  DateTime? // when the "your preview ended" notice was created
+  giftWarnedAt   DateTime? // when the "3 days left" warning was sent for the current gift
+  campaign       String?   // campaign link code they signed up through (knotfy.com/go/<code>)
+  campaignAt     DateTime? // when that campaign's offer started (on their first page)
   planExpiresAt    DateTime? // access runs until this moment (+ grace)
   autoRenew        Boolean   @default(false)
   paystackCustomer String?   @unique
@@ -767,4 +770,18 @@ model Waitlist {
 
   @@index([handle])
   @@index([refs, createdAt])
+}
+
+/** A campaign link (knotfy.com/go/<code>): tracks who it brings and gives the first N sellers an offer. */
+model Campaign {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  tier      String    @default("pro") // pro | business | "" (tracking only, no offer)
+  days      Int       @default(30)
+  cap       Int       @default(20)
+  endsAt    DateTime?
+  active    Boolean   @default(true)
+  clicks    Int       @default(0)
+  createdAt DateTime  @default(now())
 }

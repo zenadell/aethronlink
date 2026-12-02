@@ -1,4 +1,4 @@
-export const RESERVED = new Set(["explore", "promote", "admin", "sitemap", "forgot", "reset", "verify", "settings", "studio", "customers", "unsubscribe", "auth", 
+export const RESERVED = new Set(["go", "outreach", "campaigns", "explore", "promote", "admin", "sitemap", "forgot", "reset", "verify", "settings", "studio", "customers", "unsubscribe", "auth", 
   "admin","api","app","login","logout","signup","register","dashboard","settings","profile",
   "pricing","about","contact","help","support","privacy","terms","auth","static","_next",
   "go","r","p","t","launch","waitlist","report","links","sales","new","edit","account","billing","blog","docs","status","www",

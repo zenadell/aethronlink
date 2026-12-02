@@ -41,7 +41,7 @@ export async function grantPro(fd: FormData) {
   // Giving the same level again adds time to a gift that's still running.
   const running = u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && u.giftTier === tier ? u.giftEndsAt.getTime() : Date.now();
   const until = new Date(running + ms);
-  await db.user.update({ where: { id }, data: { giftTier: tier, giftEndsAt: until, giftNoticedAt: null } });
+  await db.user.update({ where: { id }, data: { giftTier: tier, giftEndsAt: until, giftNoticedAt: null, giftWarnedAt: null } });
   const plan = tier === "business" ? "Business" : "Pro";
   const short = ms < DAY;
   await db.userNotice.deleteMany({ where: { userId: id, readAt: null, title: { startsWith: "You can try " } } }); // only the latest gift pops up
