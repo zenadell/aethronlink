@@ -3,13 +3,9 @@ import { revalidatePath } from "next/cache";
 import { audit, requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { AUDIENCES, fill, recipients, type Audience } from "@/lib/outreach";
+import { FONT, personal } from "@/lib/outreach-email";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-/** A plain, personal-looking email: no banner or template, just text (links stay clickable). */
-const plain = (text: string) =>
-  `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1d1d1f">${esc(text)
-    .split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${p.replace(/\n/g, "<br>").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0a9f5c">$1</a>')}</p>`).join("")}</div>`;
-
 export async function sendOutreach(_: { ok?: string; error?: string } | undefined, fd: FormData): Promise<{ ok?: string; error?: string }> {
   const admin = await requireAdmin();
   const a = String(fd.get("audience")) as Audience;
@@ -31,11 +27,11 @@ export async function sendOutreach(_: { ok?: string; error?: string } | undefine
   const slugs = String(fd.get("showcase") ?? "").split(/[\s,]+/).map((x) => x.toLowerCase().replace(/^.*\//, "").replace(/[^a-z0-9-]/g, "")).filter(Boolean).slice(0, 4);
   await db.setting.upsert({ where: { key: "outreach:showcase" }, create: { key: "outreach:showcase", value: slugs.join(", ") }, update: { value: slugs.join(", ") } }).catch(() => null);
   const shows = slugs.length ? await db.link.findMany({ where: { slug: { in: slugs }, status: "active" }, select: { id: true, slug: true, title: true, updatedAt: true } }) : [];
-  const cards = shows.length ? `<div style="margin:8px 0 18px"><p style="margin:0 0 10px;font-size:13px;color:#6b7280">What sellers are making with Knotfy:</p><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>${shows.map((l, i) => `${i && i % 2 === 0 ? "</tr><tr>" : ""}<td style="padding:0 ${i % 2 === 0 ? "8px" : "0"} 14px 0;vertical-align:top;width:50%"><a href="${app}/p/${l.slug}" style="text-decoration:none;color:#1d1d1f"><img src="${app}/api/preview/${l.id}?v=${l.updatedAt.getTime().toString(36)}" width="270" alt="${l.title.replace(/"/g, "")} on Knotfy" style="display:block;width:100%;max-width:270px;height:auto;border-radius:14px;border:1px solid #eee" /><span style="display:block;margin-top:6px;font-size:13px;font-weight:600">${l.title.replace(/</g, "&lt;")}</span><span style="display:block;font-size:12px;color:#0a9f5c">knotfy.com/${l.slug}</span></a></td>`).join("")}</tr></table></div>` : "";
+  const cards = shows.length ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:2px 0 20px"><tr>${shows.map((l, i) => `${i && i % 2 === 0 ? "</tr><tr>" : ""}<td width="50%" style="padding:0 ${i % 2 === 0 ? "6px" : "0"} 12px ${i % 2 === 0 ? "0" : "6px"};vertical-align:top"><a href="${app}/p/${l.slug}" style="text-decoration:none;color:#111;display:block;border:1px solid #ececea;border-radius:14px;overflow:hidden"><img src="${app}/api/preview/${l.id}?v=${l.updatedAt.getTime().toString(36)}" width="246" alt="${l.title.replace(/"/g, "")} on Knotfy" style="display:block;width:100%;height:auto;border:0" /><span style="display:block;padding:9px 11px 10px;font-family:${FONT}"><span style="display:block;font-size:13.5px;font-weight:600;color:#111">${l.title.replace(/</g, "&lt;")}</span><span style="display:block;font-size:12px;color:#0a7d48">knotfy.com/${l.slug}</span></span></a></td>`).join("")}${shows.length % 2 ? '<td width="50%"></td>' : ""}</tr></table>` : "";
+  const footnote = a === "nopage" ? "You're getting this because you have a Knotfy account." : "You're getting this because you joined the Knotfy waiting list.";
   const withCards = (text: string) => {
     const filled = text.includes("{showcase}") ? text : `${text}\n\n{showcase}`;
-    const [a, ...rest] = filled.split("{showcase}");
-    return plain(a) + cards + (rest.length ? plain(rest.join("")) : "");
+    return personal(filled.split("{showcase}"), cards, app, footnote);
   };
   const { sendEmail } = await import("@/lib/email");
   if (test) {
