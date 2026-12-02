@@ -10,10 +10,9 @@ export const AUDIENCES: Record<Audience, string> = {
 };
 export type Recipient = { email: string; first: string; handle: string; last: string | null };
 
-const guessFirst = (email: string) => {
-  const w = email.split("@")[0].replace(/[^a-z]/gi, "");
-  return w.length >= 2 && w.length <= 10 ? w[0].toUpperCase() + w.slice(1).toLowerCase() : "there";
-};
+// The waiting list never asked for names, and guesses from email addresses read badly ("Hi Gabzzynwa"),
+// so people without an account are greeted "Hi there".
+const guessFirst = (_email: string) => "there";
 
 export async function recipients(a: Audience): Promise<Recipient[]> {
   let out: Omit<Recipient, "last">[] = [];
@@ -34,7 +33,7 @@ export async function recipients(a: Audience): Promise<Recipient[]> {
 
 export const DEFAULTS: Record<Audience, { subject: string; body: string }> = {
   wl_noacct: {
-    subject: "{first}, your Knotfy page is waiting",
+    subject: "{name} is still waiting for you",
     body: "Hi {first},\n\nIt's Ezinna, the founder of Knotfy. You joined our waiting list, so I wanted to reach out myself.\n\n{name_line}It takes about 2 minutes: sign up with this email, add your WhatsApp number and a few photos, and your business gets its own professional page with your products, socials and a WhatsApp order button.\n\nStart here: {signup}\n\nIf anything is confusing, just reply to this email and I'll help you set it up.\n\nEzinna\nFounder, Knotfy",
   },
   wl_nopage: {
