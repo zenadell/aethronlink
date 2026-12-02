@@ -13,12 +13,22 @@ function giftTier(n: { title: string; ctaHref: string }): Tier | null {
 }
 
 /** Shows one unread notice from the Knotfy team (e.g. a plan upgrade) as a celebration sheet, once. */
+// Notices closed in this browser. Remembered right away, so a page change that happens before the server
+// has saved "seen" can never bring the same pop-up back.
+const SEEN = "kn-notice-seen";
+const seenIds = (): string[] => { try { return JSON.parse(sessionStorage.getItem(SEEN) || "[]"); } catch { return []; } };
+const remember = (id: string) => { try { sessionStorage.setItem(SEEN, JSON.stringify([...seenIds(), id].slice(-50))); } catch {} };
+
 export function NoticeSheet({ notice }: { notice: { id: string; title: string; body: string; ctaLabel: string; ctaHref: string } | null }) {
   const [open, setOpen] = useState(false);
   const [showIncluded, setShowIncluded] = useState(false);
-  useEffect(() => { if (notice) { const t = setTimeout(() => setOpen(true), 600); return () => clearTimeout(t); } }, [notice]);
+  useEffect(() => {
+    if (!notice || seenIds().includes(notice.id)) return;
+    const t = setTimeout(() => setOpen(true), 600);
+    return () => clearTimeout(t);
+  }, [notice]);
   if (!notice) return null;
-  const close = () => { setOpen(false); void markNoticeRead(notice.id); };
+  const close = () => { remember(notice.id); setOpen(false); void markNoticeRead(notice.id); };
   const tier = giftTier(notice);
 
   if (tier) {

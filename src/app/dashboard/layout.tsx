@@ -40,7 +40,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     getUserLinks(uid),
     impersonating(),
     // A message from the Knotfy team (e.g. "You've been upgraded to Pro"), shown once.
-    db.userNotice.findFirst({ where: { userId: uid, readAt: null }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
+    // New-feature news ("New: …") waits until the seller has a link; before that, those pages can't be used.
+    db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...((await db.link.count({ where: { userId: uid } })) ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
     featureOn("referrals"),
   ]);
   const { featureStates, FEATURES } = await import("@/lib/features");

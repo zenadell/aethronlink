@@ -16,7 +16,7 @@ export async function toggleFeature(fd: FormData): Promise<void> {
   // Optional: a one-time notice in every seller's dashboard.
   if (on && fd.get("tell") === "1") {
     const route = FEATURES[f].routes[0] ?? "/dashboard";
-    const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true } });
+    const users = await db.user.findMany({ where: { suspendedAt: null, links: { some: {} } }, select: { id: true } }); // sellers with a link only
     await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: `New: ${FEATURES[f].name}`, body: FEATURES[f].desc, ctaLabel: "Take a look", ctaHref: route })) });
   }
   await audit(admin.id, on ? "feature.on" : "feature.off", f, FEATURES[f].name);
