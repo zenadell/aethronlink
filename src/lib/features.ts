@@ -15,6 +15,7 @@ export const FEATURES = {
   report: { name: "Weekly report", desc: "The Weekly report tab and the Monday money email.", default: true, routes: ["/dashboard/report"] },
   referrals: { name: "Refer & earn", desc: "Referral links, invite posters and payouts.", default: true, routes: ["/dashboard/referrals"] },
   promos: { name: "Offer pop-ups", desc: "Knotfy's own offer pop-ups on the website and dashboard.", default: true, routes: [] },
+  wideProfile: { name: "Seller pages: laptop design", desc: "A wide two-column design of seller pages on laptops and large screens (phones unchanged).", default: true, routes: [] },
   motto: { name: "Motto under the name", desc: "A short line under the business name on the seller's page, set in Profile.", default: false, routes: [] },
   shop: { name: "Shop button (v2)", desc: "\u201cVisit my store\u201d on seller profiles.", default: false, routes: [] },
 } as const;
@@ -64,6 +65,7 @@ export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: s
   report: { title: "New: your weekly report", body: "See which posts and channels brought chats and money this week.", cta: "See my report", href: "/dashboard/report" },
   referrals: { title: "New: refer and earn", body: "Invite other sellers with your link and earn when they subscribe.", cta: "Get my link", href: "/dashboard/referrals" },
   promos: { title: "New offers from Knotfy", body: "Keep an eye out for limited offers from the Knotfy team.", cta: "Got it", href: "" },
+  wideProfile: { title: "New: your page looks great on laptops", body: "Buyers on computers now see your page as a full, wide brand page with your products in a grid.", cta: "See my page", href: "/dashboard/profile" },
   motto: { title: "New: add a motto under your name", body: "A short line under your business name, like \u201cBeauty, lifestyle and more\u201d. Buyers see it first.", cta: "Guide me to set it up", href: "/dashboard/profile?guide=motto" },
   shop: { title: "New: Shop button", body: "Add a \u201cVisit my store\u201d button to your page that opens your online store.", cta: "Add mine", href: "/dashboard/profile" },
 };

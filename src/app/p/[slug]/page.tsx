@@ -19,7 +19,7 @@ import { featureOn } from "@/lib/features";
 import { shopName } from "@/lib/shops";
 import { db } from "@/lib/db";
 
-type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string }> };
+type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string; wide?: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const t = await getTrustPage((await params).slug);
@@ -88,6 +88,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const category = link.category && link.category !== "other" ? categoryName(link.category) : (link.categoryLabel ?? "");
   // Motto under the name: switched on from Admin → Features (admins always see it, to test).
   const motto = link.motto && ((await featureOn("motto")) || (await viewerIsAdmin())) ? link.motto : "";
+  // Laptop design: switched on from Admin → Features; admins can preview it with ?wide=1.
+  const wide = (await featureOn("wideProfile")) || (sp.wide === "1" && (await viewerIsAdmin()));
   const join = `/signup?src=profile&from=${encodeURIComponent(link.slug)}`;
   const chatHref = via ? `/${link.slug}/${via}?direct=1` : `/${link.slug}/page?direct=1`;
 
@@ -214,12 +216,12 @@ export default async function ProfilePage({ params, searchParams }: P) {
   };
 
   return (
-    <div className={`min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
+    <div className={`min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)} ${wide ? "lg:pb-16" : ""}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* Knotfy bar: who made this page, and a way in for buyers who sell too (Business can remove it) */}
       {!d.hideBranding && (
         <div className="sticky top-0 z-30 px-3 pt-3">
-          <div className="mx-auto flex h-12 max-w-[480px] items-center justify-between rounded-full bg-white/80 pl-3.5 pr-1.5 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_10px_30px_-18px_rgba(17,24,20,.35)] backdrop-blur-xl">
+          <div className={`mx-auto flex h-12 max-w-[480px] items-center justify-between rounded-full bg-white/80 pl-3.5 pr-1.5 shadow-[0_0_0_1px_rgba(17,24,20,.07),0_10px_30px_-18px_rgba(17,24,20,.35)] backdrop-blur-xl ${wide ? "lg:max-w-[1180px]" : ""}`}>
             <Link href={`/?src=profile&from=${link.slug}`} aria-label="Knotfy home" className="flex items-center gap-2">
               <Logo size={22} />
               <span className="hidden text-[12px] text-muted min-[380px]:inline">· WhatsApp pages</span>
@@ -231,26 +233,28 @@ export default async function ProfilePage({ params, searchParams }: P) {
           </div>
         </div>
       )}
-      <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"}`}>
+      <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"} ${wide ? "lg:max-w-[1180px] lg:px-8 lg:pt-6" : ""}`}>
         {d.announcement && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.cta || "Chat on WhatsApp"} chatHref={chatHref} preview={!!draft} />}
         {/* Header card */}
         <section className={`overflow-hidden ${card} shadow-[0_0_0_1px_var(--pg-line),0_20px_50px_-30px_rgba(17,24,20,.35)]`}>
           {d.cover === "photo" && (
-            <div className="relative h-40 overflow-hidden bg-[var(--pg-soft)] sm:h-48">
+            <div className={`relative h-40 overflow-hidden bg-[var(--pg-soft)] sm:h-48 ${wide ? "lg:h-[300px]" : ""}`}>
               {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt="" className="h-full w-full object-cover" />}
               {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
             </div>
           )}
-          <div className={`px-5 pb-6 text-center ${d.cover === "plain" ? "pt-7" : ""}`}>
-            <div className={`relative z-10 mx-auto grid h-[92px] w-[92px] place-items-center rounded-full bg-[var(--pg-card)] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)] ${d.cover === "photo" ? "-mt-11" : ""}`}>
-              <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring />
+          <div className={`px-5 pb-6 text-center ${d.cover === "plain" ? "pt-7" : ""} ${wide ? "lg:flex lg:items-start lg:gap-8 lg:px-10 lg:pb-9 lg:text-left" : ""}`}>
+            <div className={`relative z-10 mx-auto grid h-[92px] w-[92px] place-items-center rounded-full bg-[var(--pg-card)] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)] ${d.cover === "photo" ? "-mt-11" : ""} ${wide ? "lg:mx-0 lg:h-[140px] lg:w-[140px] lg:shrink-0" + (d.cover === "photo" ? " lg:-mt-20" : "") : ""}`}>
+              <span className={wide ? "lg:hidden" : ""}><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring /></span>
+              {wide && <span className="hidden lg:block"><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={132} ring /></span>}
             </div>
-            <h1 className="mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)]" style={headStyle}>{link.title}</h1>
+            <div className={wide ? "lg:min-w-0 lg:flex-1 lg:pt-1" : ""}>
+            <h1 className={`mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)] ${wide ? "lg:text-[42px] lg:leading-[1.05]" : ""}`} style={headStyle}>{link.title}</h1>
             {motto && <p className="mt-1 text-[14.5px] font-medium italic text-[var(--pg-ink-2)]">{motto}</p>}
             {(category || link.city) && <p className="mt-1 text-[13.5px] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join(" · ")}</p>}
-            {link.bio && <p className="mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)]">{link.bio}</p>}
+            {link.bio && <p className={`mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)] ${wide ? "lg:mx-0 lg:max-w-[640px] lg:text-[16px]" : ""}`}>{link.bio}</p>}
             {d.stats && stats.length > 0 && (
-              <div className={`mt-5 grid divide-x divide-[var(--pg-line)] rounded-[18px] bg-[var(--pg-card-2)] py-3 shadow-[inset_0_0_0_1px_var(--pg-line)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+              <div className={`mt-5 grid divide-x divide-[var(--pg-line)] rounded-[18px] bg-[var(--pg-card-2)] py-3 shadow-[inset_0_0_0_1px_var(--pg-line)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"} ${wide ? "lg:max-w-[460px] lg:text-left [&>div]:lg:px-5" : ""}`}>
                 {stats.map((x) => (
                   <div key={x.l} className="px-2">
                     <p className="text-[17px] font-semibold tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p>
@@ -258,6 +262,13 @@ export default async function ProfilePage({ params, searchParams }: P) {
                   </div>
                 ))}
               </div>
+            )}
+            </div>
+            {wide && (
+              <a href={chatHref} className="hidden h-[54px] shrink-0 items-center gap-2.5 self-center rounded-[var(--pg-radius)] px-7 text-[16px] font-semibold transition hover:brightness-105 active:scale-[.98] lg:flex" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
+                {d.cta || "Chat on WhatsApp"}
+              </a>
             )}
           </div>
         </section>
@@ -274,12 +285,57 @@ export default async function ProfilePage({ params, searchParams }: P) {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pg-muted)]" aria-hidden><path d="M7 17 17 7M9 7h8v8" /></svg>
           </a>
         )}
-        {d.order.filter((k) => !d.hidden.includes(k)).map((k) => blocks[k])}
+        <div className={wide ? "lg:hidden" : ""}>{d.order.filter((k) => !d.hidden.includes(k)).map((k) => blocks[k])}</div>
+        {wide && (() => {
+          const show = (k: Section) => !d.hidden.includes(k);
+          const left = d.order.filter((k) => show(k) && (k === "gallery" || k === "promises"));
+          const right = d.order.filter((k) => show(k) && !left.includes(k));
+          return (
+            <div className="mt-8 hidden items-start gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0">
+                {left.map((k) => k === "gallery" ? (photos.length > 0 && (
+                  <section key="gallery-wide">
+                    <div className="flex items-baseline justify-between px-1"><h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--pg-ink)]" style={headStyle}>From {link.title}</h2><span className="text-[13px] text-[var(--pg-muted)]">{photos.length} {photos.length === 1 ? "item" : "items"}</span></div>
+                    <div className="mt-4 grid grid-cols-2 gap-5 xl:grid-cols-3">
+                      {photos.map((id) => {
+                        const it = itemOf(id);
+                        const tile = (
+                          <>
+                            <div className="aspect-[4/5] overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04] shadow-[0_0_0_1px_var(--pg-line)]">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={`/api/photo/${id}`} alt={it?.name ? `${it.name} from ${link.title}` : `From ${link.title}`} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                            </div>
+                            {it?.name && (
+                              <div className="px-1 pt-3">
+                                <p className="truncate text-[15px] font-medium text-[var(--pg-ink)]">{it.name}</p>
+                                {it.price != null && <p className="mt-0.5 text-[14px] text-[var(--pg-muted)]">{fmtMoney(it.price, link.user.currency)}</p>}
+                              </div>
+                            )}
+                          </>
+                        );
+                        return productPages && it?.name
+                          ? <Link key={id} href={`/p/${link.slug}/item/${id}`} className="group block">{tile}</Link>
+                          : <div key={id} className="group">{tile}</div>;
+                      })}
+                    </div>
+                  </section>
+                )) : <div key={k} className="mt-6">{blocks[k]}</div>)}
+              </div>
+              <aside className="sticky top-24 space-y-3">
+                <a href={chatHref} className="flex h-[54px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[16px] font-semibold transition hover:brightness-105 active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
+                  {d.cta || "Chat on WhatsApp"}
+                </a>
+                {right.map((k) => <div key={`r-${k}`} className="[&>section]:mt-0">{blocks[k]}</div>)}
+              </aside>
+            </div>
+          );
+        })()}
 
         {!d.hideBranding && (
           <>
             {/* Make your own */}
-            <section className="mt-8 overflow-hidden rounded-[28px] bg-[#06140c] p-6 text-center text-white">
+            <section className={`mt-8 overflow-hidden rounded-[28px] bg-[#06140c] p-6 text-center text-white ${wide ? "lg:mx-auto lg:mt-14 lg:max-w-[760px] lg:p-10" : ""}`}>
               <div className="mx-auto w-fit"><Mark size={44} /></div>
               <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.03em]">Sell on WhatsApp too?</h2>
               <p className="mx-auto mt-2 max-w-[320px] text-[14.5px] leading-relaxed text-white/70">Get a page like this, links that show which post brought each buyer, and an AI assistant that does the busywork.</p>
@@ -295,7 +351,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
         )}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6" style={{ background: "linear-gradient(to top, var(--pg-fade) 0%, color-mix(in srgb, var(--pg-fade) 95%, transparent) 55%, transparent 100%)" }}>
+      <div className={`fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6 ${wide ? "lg:hidden" : ""}`} style={{ background: "linear-gradient(to top, var(--pg-fade) 0%, color-mix(in srgb, var(--pg-fade) 95%, transparent) 55%, transparent 100%)" }}>
         <a href={chatHref} className="mx-auto flex h-[54px] max-w-[448px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[16px] font-semibold transition active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
           {d.cta || "Chat on WhatsApp"}
