@@ -12,7 +12,7 @@ import { normalizePhone, phoneOwner, PHONE_TAKEN } from "@/lib/phone";
 import { normalizeSlug, slugError } from "@/lib/slug";
 import { extractRef } from "@/lib/ref";
 import { CHANNEL_PRESETS, TRUST_CHANNEL } from "@/lib/channels";
-import { access, limitsFor } from "@/lib/plans";
+import { access, googleListed, limitsFor } from "@/lib/plans";
 import { forgetSale, recordCustomer } from "@/lib/customers";
 import { sendBanSwitch, sendFirstSale, sendLinkCreated } from "@/lib/mail/messages";
 import { formatPhone } from "@/lib/phone";
@@ -85,7 +85,7 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
     include: { channels: true },
   });
   await sendLinkCreated(user, link).catch(() => {});
-  pingIndexNow([`/p/${link.slug}`]); // every seller page goes to search engines, not only Explore listings
+  if (googleListed(user)) pingIndexNow([`/p/${link.slug}`]); // Pro and Business pages go to search engines
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
   if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
   if (acc.state === "new") redirect(`/dashboard/start-trial?link=${link.id}`);
@@ -266,7 +266,7 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/p/${link.slug}`);
   if (link.listing === "approved") pingIndexNow(listingPaths({ slug: link.slug, category: link.category, city: clip(fd.get("city"), 60) }));
-  else if (link.listing !== "rejected") pingIndexNow([`/p/${link.slug}`]);
+  else if (link.listing !== "rejected" && googleListed(user)) pingIndexNow([`/p/${link.slug}`]);
   return { ok: "Saved" };
 }
 

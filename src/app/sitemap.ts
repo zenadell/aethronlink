@@ -3,16 +3,16 @@ import { CATEGORIES } from "@/lib/categories";
 import { getListings, listingPlaces } from "@/lib/explore";
 import { POSTS } from "@/lib/blog";
 import { db } from "@/lib/db";
-import { access } from "@/lib/plans";
+import { googleListed } from "@/lib/plans";
 
-/** Every live seller page (not only Explore listings), so a search for a business name finds its Knotfy page. */
+/** Every live Pro and Business seller page, so a search for the business name finds its Knotfy page. */
 async function livePages() {
   const links = await db.link.findMany({
     where: { status: "active", listing: { not: "rejected" }, user: { suspendedAt: null } },
     select: { slug: true, updatedAt: true, user: { select: { plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, tier: true, createdAt: true } } },
     take: 45000,
   });
-  return links.filter((l) => access(l.user as never).linksLive);
+  return links.filter((l) => googleListed(l.user as never));
 }
 
 export const dynamic = "force-dynamic";

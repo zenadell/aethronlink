@@ -77,6 +77,12 @@ export function access(u: BillingUser, now = Date.now()): Access {
   return { state: "new", features: false, linksLive: false, endsAt: null, daysLeft: 0, paid: false, tier: null };
 }
 
+/** On Google: paid (or admin-given) Pro and Business only. Starter and free trials stay out of search. */
+export function googleListed(u: BillingUser) {
+  const a = access(u);
+  return a.linksLive && a.state !== "trial" && (a.tier === "pro" || a.tier === "business");
+}
+
 export function limitsFor(u: BillingUser): Limits {
   return LIMITS[access(u).tier ?? "none"];
 }

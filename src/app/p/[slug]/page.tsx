@@ -9,7 +9,7 @@ import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
 import { Avatar } from "@/components/avatar";
-import { limitsFor } from "@/lib/plans";
+import { googleListed, limitsFor } from "@/lib/plans";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
@@ -30,10 +30,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const icon = iconUrl(app, assets);
   const title = t.link.previewTitle || t.link.title;
   return {
-    // The business name leads the title so a search for the name finds this page. Every live page is
-    // indexed (only pages an admin rejected, or suspended sellers, stay out of search).
+    // The business name leads the title so a search for the name finds this page. Paid Pro and Business
+    // pages go on Google (not Starter or free trials, and never a page an admin rejected).
     title: `${t.link.title}${seoTail(t.link.category, t.link.city)}`, description: desc,
-    robots: { index: t.link.listing !== "rejected" && !t.link.user.suspendedAt, follow: true }, alternates: { canonical: `${app}/p/${t.link.slug}` },
+    robots: { index: t.link.listing !== "rejected" && googleListed(t.link.user), follow: true }, alternates: { canonical: `${app}/p/${t.link.slug}` },
     openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website", siteName: t.link.title },
     twitter: { card: "summary_large_image", images: [image.url] },
     ...(icon ? { icons: { icon, apple: icon } } : {}),
