@@ -88,7 +88,7 @@ export function UpgradeNudge({ data }: { data: NudgeData }) {
 
           <ul className="mt-4 space-y-1.5 text-[13.5px] text-black/75">
             {(pro
-              ? ["Show up when people search your name", "Listed on Knotfy Explore by category and city", "Up to 5 socials, page design and your weekly report"]
+              ? ["Show up when people search your name", "Listed on Knotfy Explore by category and city", "Up to 3 socials, page design and your weekly report"]
               : ["Your products on Google and Google Shopping", "Top spot on Knotfy Explore", "Up to 25 links, every social, no Knotfy branding"]
             ).map((t) => (
               <li key={t} className="flex gap-2"><span className="text-[#0a9f5c]">✓</span>{t}</li>

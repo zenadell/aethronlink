@@ -106,7 +106,7 @@ export async function sendNextStep(userId: string, force = false): Promise<{ sen
 }
 
 /** Daily job: next-step emails for sellers whose pages are unfinished (page made at least a day ago). */
-export async function sendProgressNudges(limit = 60) {
+export async function sendProgressNudges(limit = 30) {
   const users = await db.user.findMany({
     where: { suspendedAt: null, emailTips: true, links: { some: { createdAt: { lt: new Date(Date.now() - 864e5) } } } },
     select: { id: true }, orderBy: { createdAt: "desc" }, take: 400,
