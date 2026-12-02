@@ -157,7 +157,9 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
     if (owner) await sendFirstChat(owner, { channel: chName ?? "your link", ref, linkTitle: link.title }).catch(() => {});
   });
 
-  const text = link.stampRef ? stampMessage(link.message, ref) : link.message;
+  const chLabel = (channel as { name?: string } | undefined)?.name;
+  const source = chLabel ? (chLabel === "Trust page" ? "Knotfy page" : chLabel) : "direct link";
+  const text = link.stampRef ? stampMessage(link.message, ref, source) : link.message;
   const web = waWeb(phone, text);
 
   // Normal browsers and desktop: a plain temporary redirect works and is fastest.

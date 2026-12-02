@@ -13,7 +13,9 @@ export function extractRef(text: string): string | null {
   return m ? m[1] : null;
 }
 
-export function stampMessage(message: string, ref: string) {
+/** Adds the tag to the buyer's first message, in words the seller understands: "(from Instagram bio · ref IG-K7Q2)". */
+export function stampMessage(message: string, ref: string, source?: string | null) {
   const base = message.trim();
-  return base ? `${base}\n\n(ref ${ref})` : `Hi! (ref ${ref})`;
+  const tag = source ? `(from ${source} · ref ${ref})` : `(ref ${ref})`;
+  return base ? `${base}\n\n${tag}` : `Hi! ${tag}`;
 }
