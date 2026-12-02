@@ -13,7 +13,9 @@ import { CoachCard } from "@/components/dash/coach-card";
 import { FirstRun } from "@/components/first-run";
 import { ReviewPrompt } from "@/components/review-prompt";
 import { cookies } from "next/headers";
-import { access } from "@/lib/plans";
+import { access, googleListed, price } from "@/lib/plans";
+import { UpgradeNudge, type NudgeData } from "@/components/upgrade-nudge";
+import { categoryName } from "@/lib/categories";
 import { getCoach } from "@/lib/coach";
 import type { ChannelOpt } from "@/components/log-sale";
 
@@ -77,6 +79,29 @@ function CoachSkeleton() {
   );
 }
 
+/** Which Google upgrade to suggest (if any): not on Google yet → Pro; Pro → Business. */
+async function upgradeNudge(user: Awaited<ReturnType<typeof requireUser>>): Promise<NudgeData | null> {
+  const acc = access(user);
+  if (!acc.linksLive || Date.now() - user.createdAt.getTime() < 864e5) return null; // let new sellers settle in first
+  const listed = googleListed(user);
+  const kind = !listed ? "pro" : acc.tier === "pro" ? "business" : null;
+  if (!kind) return null;
+  if (await db.userNotice.count({ where: { userId: user.id, readAt: null } })) return null; // one pop-up at a time
+  const link = await db.link.findFirst({
+    where: { userId: user.id }, orderBy: { createdAt: "asc" },
+    select: { title: true, slug: true, city: true, category: true, bio: true, photos: { where: { kind: "photo" }, select: { id: true, name: true, price: true }, orderBy: { position: "asc" }, take: 3 } },
+  });
+  if (!link || (kind === "business" && !link.photos.length)) return null;
+  const cat = link.category && link.category !== "other" ? categoryName(link.category) : "";
+  const line = [cat, link.city ? `in ${link.city}` : ""].filter(Boolean).join(" ") || "Order on WhatsApp";
+  return {
+    kind, trial: acc.state === "trial", business: link.title, slug: link.slug, line,
+    blurb: link.bio || `Chat with ${link.title} on WhatsApp. Delivery, payment and refund terms up front.`,
+    price: price(kind, "monthly").label,
+    products: link.photos.map((p) => ({ id: p.id, name: p.name, price: p.price != null ? fmtMoney(p.price, user.currency) : "" })),
+  };
+}
+
 export default async function Overview() {
   const user = await requireUser();
   const [{ links, series, channels, totals, prev, heat, sources }, recent, allChats, allSales, withPhoto, hasReview, jar] = await Promise.all([
@@ -91,6 +116,7 @@ export default async function Overview() {
   const sym = fmtMoney(0, cur).replace(/[\d.,\s]/g, "");
 
   if (links.length === 0) return <FirstRun name={user.name.split(" ")[0]} />;
+  const nudge = await upgradeNudge(user).catch(() => null);
 
   const main = links[0];
   const conv = totals.handoffs ? (totals.sales / totals.handoffs) * 100 : 0;
@@ -175,6 +201,7 @@ export default async function Overview() {
         </Card>
       )}
 
+      {nudge && !showReviewAsk && <UpgradeNudge data={nudge} />}
       {showReviewAsk && <ReviewPrompt name={user.name} business={user.businessName ?? links[0].title} />}
 
       {/* AI coach (streamed so a fresh AI run never blocks the dashboard) */}
