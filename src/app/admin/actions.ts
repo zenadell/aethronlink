@@ -300,3 +300,17 @@ export async function retryWelcomes(): Promise<void> {
   await audit(admin.id, "email.retry_welcome", null, `${sent} of ${missed.length}`);
   redirect(`/admin/emails?test=${encodeURIComponent(`welcome emails sent: ${sent} of ${missed.length}`)}`);
 }
+
+/** Change a given plan's level or end date without telling the seller (no email, no notice). */
+export async function adjustGiftQuietly(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id"));
+  const tier = fd.get("tier") === "business" ? "business" : "pro";
+  const day = String(fd.get("until") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  const until = new Date(`${day}T23:59:00+01:00`);
+  if (until.getTime() <= Date.now()) return;
+  await db.user.update({ where: { id }, data: { giftTier: tier, giftEndsAt: until, giftNoticedAt: null, giftWarnedAt: null } });
+  await audit(admin.id, "gift_adjust_quiet", id, `${tier} until ${until.toISOString()} · no email`);
+  back(id);
+}

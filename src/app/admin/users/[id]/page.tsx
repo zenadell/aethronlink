@@ -5,7 +5,7 @@ import { access } from "@/lib/plans";
 import { formatPhone } from "@/lib/phone";
 import { naira, sourceLabel } from "@/components/admin/viz";
 import { StateBadge } from "@/components/admin/state-badge";
-import { endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
+import { adjustGiftQuietly, endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
 import { Avatar } from "@/components/avatar";
 import { SubmitButton } from "@/components/admin/submit-button";
 
@@ -70,6 +70,14 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           <div className="mt-4 space-y-2">
             {u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && (
               <form action={endGift}><input type="hidden" name="id" value={u.id} /><SubmitButton className={`${btn} w-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>End the given {u.giftTier === "business" ? "Business" : "Pro"} now (back to how they were)</SubmitButton></form>
+            )}
+            {u.giftEndsAt && u.giftEndsAt.getTime() > Date.now() && (
+              <form action={adjustGiftQuietly} className="flex flex-wrap items-center gap-2 rounded-[16px] bg-black/[.03] p-2"><input type="hidden" name="id" value={u.id} />
+                <span className="w-full px-1 text-[11.5px] font-medium text-muted">Change quietly (no email, no pop-up)</span>
+                <select name="tier" aria-label="Plan" defaultValue={u.giftTier === "business" ? "business" : "pro"} className="h-9 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="pro">Pro</option><option value="business">Business</option></select>
+                <input type="date" name="until" aria-label="Until" required defaultValue={u.giftEndsAt.toISOString().slice(0, 10)} className="h-9 flex-1 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]" />
+                <SubmitButton className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`} pendingText="Saving…">Save</SubmitButton>
+              </form>
             )}
             <form action={grantPro} className="flex flex-wrap gap-2"><input type="hidden" name="id" value={u.id} />
               <select name="tier" aria-label="Plan to give" className="h-9 rounded-full bg-white px-3 text-[13px] shadow-[0_0_0_1px_rgba(0,0,0,.08)]"><option value="pro">Pro</option><option value="business">Business</option></select>
