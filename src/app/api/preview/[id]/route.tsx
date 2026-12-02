@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const id = (await params).id;
   const link = await db.link.findUnique({
     where: { id },
-    select: { title: true, previewImage: true, previewText: true, bio: true, city: true, category: true, status: true, user: { select: { avatarUrl: true } } },
+    select: { title: true, previewImage: true, previewText: true, bio: true, city: true, category: true, categoryLabel: true, status: true, user: { select: { avatarUrl: true } } },
   });
   if (!link || link.status !== "active") return new Response("Not found", { status: 404 });
 
@@ -33,8 +33,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const logoSrc = logo ? dataUrl(logo.data) : link.user.avatarUrl;
   const coverSrc = cover ? dataUrl(cover.data) : null;
   const initial = initialsOf(link.title);
-  const meta = [link.category && link.category !== "other" ? categoryName(link.category) : "", link.city].filter(Boolean).join(" · ");
-  const line = (link.previewText || link.bio || "Tap to chat on WhatsApp").slice(0, 120);
+  const meta = [link.category && link.category !== "other" ? categoryName(link.category) : link.categoryLabel, link.city].filter(Boolean).join(" · ");
+  // The card's font has no emoji or symbol glyphs, and line breaks made lines overlap: keep it to clean
+  // text on one flowing line, cut at a word.
+  const clean = (link.previewText || link.bio || "").replace(/[\p{Extended_Pictographic}\p{So}\u200d\ufe0f]/gu, "").replace(/\s*\n+\s*/g, " · ").replace(/\s{2,}/g, " ").replace(/^[\s·|]+|[\s·|]+$/g, "").trim();
+  const line = clean.length > 110 ? `${clean.slice(0, 110).replace(/\s+\S*$/, "")}…` : clean || "Tap to chat on WhatsApp";
 
   const Logo = ({ size }: { size: number }) => (
     <div style={{ width: size, height: size, borderRadius: size, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: logoSrc ? "#0f2a1e" : MONOGRAM.bg, border: "6px solid #ffffff", boxShadow: "0 12px 30px rgba(0,0,0,.18)" }}>

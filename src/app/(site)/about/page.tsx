@@ -58,7 +58,7 @@ export default function AboutPage() {
         <Reveal>
           <h2 className="text-[32px] font-semibold tracking-[-0.035em] text-ink sm:text-[40px]">Who we are</h2>
           <div className="mt-5 space-y-5 text-[17px] leading-[1.65] text-ink-2">
-            <p>Knotfy is built by <b className="font-semibold text-ink">Jomiez</b>, a software and AI company in Enugu, Nigeria, founded by Ezinna. We build in Nigeria for sellers everywhere: the same chat-first way of selling is just as common in Ghana, Kenya, India, Brazil and beyond.</p>
+            <p>Knotfy is built by <b className="font-semibold text-ink">Jomiez</b>, a software and AI company in Enugu, Nigeria, founded by Tim. We build in Nigeria for sellers everywhere: the same chat-first way of selling is just as common in Ghana, Kenya, India, Brazil and beyond.</p>
             <p>We&apos;re independent and not affiliated with WhatsApp or Meta. Knotfy uses WhatsApp&apos;s standard click-to-chat links, so it works with the regular WhatsApp and WhatsApp Business apps.</p>
           </div>
           <div className="mt-8 flex flex-wrap gap-3">

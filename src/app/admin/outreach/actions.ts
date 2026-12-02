@@ -21,10 +21,20 @@ export async function sendOutreach(_: { ok?: string; error?: string } | undefine
   const list = (await recipients(a)).filter((r) => picked.has(r.email.toLowerCase())).slice(0, 90); // free Resend: 100 a day
   if (!list.length) return { error: "Tick at least one person." };
   const app = (process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "");
+  // Example pages: real sellers' preview cards (the same picture WhatsApp shows), each linking to the page.
+  const slugs = String(fd.get("showcase") ?? "").split(/[\s,]+/).map((x) => x.toLowerCase().replace(/^.*\//, "").replace(/[^a-z0-9-]/g, "")).filter(Boolean).slice(0, 4);
+  await db.setting.upsert({ where: { key: "outreach:showcase" }, create: { key: "outreach:showcase", value: slugs.join(", ") }, update: { value: slugs.join(", ") } }).catch(() => null);
+  const shows = slugs.length ? await db.link.findMany({ where: { slug: { in: slugs }, status: "active" }, select: { id: true, slug: true, title: true, updatedAt: true } }) : [];
+  const cards = shows.length ? `<div style="margin:8px 0 18px"><p style="margin:0 0 10px;font-size:13px;color:#6b7280">What sellers are making with Knotfy:</p><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>${shows.map((l, i) => `${i && i % 2 === 0 ? "</tr><tr>" : ""}<td style="padding:0 ${i % 2 === 0 ? "8px" : "0"} 14px 0;vertical-align:top;width:50%"><a href="${app}/p/${l.slug}" style="text-decoration:none;color:#1d1d1f"><img src="${app}/api/preview/${l.id}?v=${l.updatedAt.getTime().toString(36)}" width="270" alt="${l.title.replace(/"/g, "")} on Knotfy" style="display:block;width:100%;max-width:270px;height:auto;border-radius:14px;border:1px solid #eee" /><span style="display:block;margin-top:6px;font-size:13px;font-weight:600">${l.title.replace(/</g, "&lt;")}</span><span style="display:block;font-size:12px;color:#0a9f5c">knotfy.com/${l.slug}</span></a></td>`).join("")}</tr></table></div>` : "";
+  const withCards = (text: string) => {
+    const filled = text.includes("{showcase}") ? text : `${text}\n\n{showcase}`;
+    const [a, ...rest] = filled.split("{showcase}");
+    return plain(a) + cards + (rest.length ? plain(rest.join("")) : "");
+  };
   const { sendEmail } = await import("@/lib/email");
   let sent = 0, failed = 0;
   for (const r of list) {
-    const res = await sendEmail({ to: r.email, subject: fill(subject, r, app), html: plain(fill(body, r, app)), fromName: "Ezinna at Knotfy", replyTo: "hello@knotfy.com" }).catch(() => null);
+    const res = await sendEmail({ to: r.email, subject: fill(subject, r, app), html: withCards(fill(body, r, app)), fromName: "Tim at Knotfy", replyTo: "hello@knotfy.com" }).catch(() => null);
     if (res && "ok" in res && res.ok) {
       sent++;
       const key = `outreach:${r.email.toLowerCase()}`;

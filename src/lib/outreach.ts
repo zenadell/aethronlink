@@ -34,15 +34,15 @@ export async function recipients(a: Audience): Promise<Recipient[]> {
 export const DEFAULTS: Record<Audience, { subject: string; body: string }> = {
   wl_noacct: {
     subject: "{name} is still waiting for you",
-    body: "Hi {first},\n\nIt's Ezinna, the founder of Knotfy. You joined our waiting list, so I wanted to reach out myself.\n\n{name_line}It takes about 2 minutes: sign up with this email, add your WhatsApp number and a few photos, and your business gets its own professional page with your products, socials and a WhatsApp order button.\n\nStart here: {signup}\n\nIf anything is confusing, just reply to this email and I'll help you set it up.\n\nEzinna\nFounder, Knotfy",
+    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. You joined our waiting list, so I wanted to reach out myself.\n\n{name_line}It takes about 2 minutes: sign up with this email, add your WhatsApp number and a few photos, and your business gets its own professional page with your products, socials and a WhatsApp order button. Here's what other sellers have made:\n\n{showcase}\n\nStart here: {signup}\n\nIf anything is confusing, just reply to this email and I'll help you set it up.\n\nTim\nFounder, Knotfy",
   },
   wl_nopage: {
     subject: "{first}, one step left on Knotfy",
-    body: "Hi {first},\n\nIt's Ezinna, the founder of Knotfy. Thanks for signing up! Your page isn't live yet, so buyers can't see it.\n\n{name_line}Add your WhatsApp number and a few photos and it's done, in about 2 minutes: {dashboard}\n\nStuck anywhere? Reply to this email and I'll help.\n\nEzinna\nFounder, Knotfy",
+    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. Thanks for signing up! Your page isn't live yet, so buyers can't see it.\n\n{name_line}Add your WhatsApp number and a few photos and it's done, in about 2 minutes: {dashboard}\n\nStuck anywhere? Reply to this email and I'll help.\n\nTim\nFounder, Knotfy",
   },
   nopage: {
     subject: "{first}, your Knotfy page isn't live yet",
-    body: "Hi {first},\n\nIt's Ezinna, the founder of Knotfy. You created an account, but your page isn't live yet, so buyers can't find it.\n\nAdd your business name, WhatsApp number and a few photos, and it's done in about 2 minutes: {dashboard}\n\nStuck anywhere? Reply to this email and I'll help.\n\nEzinna\nFounder, Knotfy",
+    body: "Hi {first},\n\nIt's Tim, the founder of Knotfy. You created an account, but your page isn't live yet, so buyers can't find it.\n\nAdd your business name, WhatsApp number and a few photos, and it's done in about 2 minutes: {dashboard}\n\nStuck anywhere? Reply to this email and I'll help.\n\nTim\nFounder, Knotfy",
   },
 };
 

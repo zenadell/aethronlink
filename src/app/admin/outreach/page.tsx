@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { AUDIENCES, DEFAULTS, recipients, type Audience } from "@/lib/outreach";
 import { OutreachForm } from "./form";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default async function AdminOutreach({ searchParams }: { searchParams: Pr
   const q = (await searchParams).a;
   const a: Audience = q && q in AUDIENCES ? (q as Audience) : "wl_noacct";
   const people = await recipients(a);
+  const showcase = (await db.setting.findUnique({ where: { key: "outreach:showcase" } }).catch(() => null))?.value ?? "uckayle, hubwithcyndy";
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
@@ -22,7 +24,7 @@ export default async function AdminOutreach({ searchParams }: { searchParams: Pr
           <Link key={k} href={`/admin/outreach?a=${k}`} className={`rounded-full px-3.5 py-2 text-[13px] font-medium ${k === a ? "bg-ink text-white" : "bg-white text-ink shadow-[0_0_0_1px_rgba(17,24,20,.08)]"}`}>{AUDIENCES[k]}</Link>
         ))}
       </div>
-      <OutreachForm key={a} audience={a} people={people} subject={DEFAULTS[a].subject} body={DEFAULTS[a].body} />
+      <OutreachForm key={a} audience={a} people={people} subject={DEFAULTS[a].subject} body={DEFAULTS[a].body} showcase={showcase} />
     </div>
   );
 }

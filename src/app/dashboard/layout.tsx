@@ -141,6 +141,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <nav className="mt-6"><SideNav hide={hidden} fresh={newHrefs} /></nav>
 
         <div className="mt-auto space-y-2 px-1">
+          <Link href="/dashboard/community" className="flex items-center gap-2.5 rounded-[14px] px-2.5 py-2.5 text-[12.5px] text-ink-2 transition hover:bg-black/[.035]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M17 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 7 18.5V20M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2.2-2.9M16 5.2a3 3 0 0 1 0 5.6M4 19v-1a3 3 0 0 1 2.2-2.9M8 5.2a3 3 0 0 0 0 5.6" /></svg>
+            Knotfy community
+          </Link>
           {shield && (
             <Link href={main ? `/dashboard/links/${main.id}#settings` : "#"} className="flex items-center gap-2.5 rounded-[14px] px-2.5 py-2.5 text-[12.5px] transition hover:bg-black/[.035]">
               <span className={`h-2 w-2 rounded-full ${shield === "ready" ? "bg-[#00c46a]" : shield === "backup" ? "bg-[#f5a524]" : "bg-black/20"}`} />
