@@ -36,6 +36,17 @@ const LinkSchema = z.object({
 });
 
 export async function createLink(_: FormState, fd: FormData): Promise<FormState> {
+  const r = await createLinkCore(fd);
+  if (r?.next) redirect(r.next);
+  return r;
+}
+
+/**
+ * Creates a seller's link with every rule in one place (plan limits, reserved names, one account per
+ * WhatsApp number, one trial per number, campaign offers). Returns where to go next instead of
+ * redirecting, so the guided setup can add photos before moving on.
+ */
+async function createLinkCore(fd: FormData): Promise<FormState & { next?: string; linkId?: string }> {
   const user = await requireUser();
   const raw = Object.fromEntries(fd) as Record<string, string>;
   const p = LinkSchema.safeParse(raw);
@@ -89,9 +100,23 @@ export async function createLink(_: FormState, fd: FormData): Promise<FormState>
   const offer = !trialBlocked && acc.state === "new" ? await (await import("@/lib/campaigns")).startCampaignOffer(user).catch(() => null) : null;
   if (googleListed(user) || offer) pingIndexNow([`/p/${link.slug}`]); // Pro and Business pages go to search engines
   if (!user.businessName) await db.user.update({ where: { id: user.id }, data: { businessName: p.data.title } });
-  if (trialBlocked) redirect(`/dashboard/billing?trial=used&link=${link.id}`);
-  if (acc.state === "new" && !offer) redirect(`/dashboard/start-trial?link=${link.id}`);
-  redirect(`/dashboard/links/${link.id}?created=1`);
+  const next = trialBlocked ? `/dashboard/billing?trial=used&link=${link.id}`
+    : acc.state === "new" && !offer ? `/dashboard/start-trial?link=${link.id}`
+    : `/dashboard/links/${link.id}?created=1`;
+  return { next, linkId: link.id };
+}
+
+/** Guided setup (one question at a time): creates the page with the same rules, then saves city and description. */
+export async function createGuided(fd: FormData): Promise<{ error?: string; field?: "name" | "phone"; next?: string; linkId?: string }> {
+  const r = await createLinkCore(fd);
+  if (!r?.linkId) {
+    const e = r?.error ?? "Something went wrong. Please try again.";
+    return { error: e, field: /number|WhatsApp|phone/i.test(e) ? "phone" : /link|name|taken/i.test(e) ? "name" : undefined };
+  }
+  const city = String(fd.get("city") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const bio = String(fd.get("bio") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  await db.link.update({ where: { id: r.linkId }, data: { ...(city ? { city } : {}), ...(bio ? { bio } : {}) } }).catch(() => null);
+  return { next: r.next, linkId: r.linkId };
 }
 
 export async function updateLink(_: FormState, fd: FormData): Promise<FormState> {
@@ -298,7 +323,9 @@ export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState
   // "Change cover" puts the new photo first (the first photo is the cover); otherwise it goes last.
   const first = kind === "photo" && fd.get("first") === "1";
   const edge = await db.linkPhoto.findFirst({ where: { linkId: link.id, kind }, orderBy: { position: first ? "asc" : "desc" }, select: { position: true } });
-  await db.linkPhoto.create({ data: { linkId: link.id, kind, data: new Uint8Array(bytes), position: first ? (edge?.position ?? 1) - 1 : (edge?.position ?? -1) + 1 } });
+  const pName = kind === "photo" ? String(fd.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  const pPrice = kind === "photo" ? Number(String(fd.get("price") ?? "").replace(/[^0-9.]/g, "")) : NaN;
+  await db.linkPhoto.create({ data: { linkId: link.id, kind, data: new Uint8Array(bytes), position: first ? (edge?.position ?? 1) - 1 : (edge?.position ?? -1) + 1, name: pName, price: Number.isFinite(pPrice) && pPrice > 0 && pPrice <= 1e9 ? Math.round(pPrice * 100) : null } });
   await photosChanged(link.id, link.slug, user);
   revalidatePath(`/dashboard/links/${link.id}`);
   revalidatePath("/dashboard/profile");
