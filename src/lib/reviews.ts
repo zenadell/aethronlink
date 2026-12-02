@@ -11,4 +11,4 @@ export const publicReviews = unstable_cache(async () => {
   return { reviews: rows as PublicReview[], average: Math.round(avg * 10) / 10, count: rows.length };
 }, ["public-reviews"], { revalidate: 600, tags: ["reviews"] });
 
-export const MIN_REVIEWS_TO_SHOW = 3;
+export const MIN_REVIEWS_TO_SHOW = 1;

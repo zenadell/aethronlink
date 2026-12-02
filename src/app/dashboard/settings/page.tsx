@@ -82,7 +82,7 @@ export default async function SettingsPage() {
         </div>
       </Card>
 
-      <Card className="p-5 sm:p-6">
+      <Card id="review" className="scroll-mt-24 p-5 sm:p-6">
         <h2 className="text-[17px] font-semibold">Review Knotfy</h2>
         <p className="mt-1 text-[13px] text-muted">{review ? `Thanks for your review${review.status === "approved" ? ". It's on our website." : ". We'll read it soon."} You can update it any time.` : "Tell other sellers how Knotfy is working for you."}</p>
         <div className="mt-3"><ReviewPrompt compact name={user.name} business={user.businessName ?? ""} existing={review ? { rating: review.rating, quote: review.quote } : null} /></div>

@@ -355,6 +355,13 @@ export function SiteFooter() {
         ))}
       </div>
       <p className="mt-10 text-[12.5px] text-faint">© {new Date().getFullYear()} Knotfy, a Jomiez product. Not affiliated with WhatsApp or Meta.</p>
+      {/* The giant wordmark that closes every page (as on the launch page), fading into the background. */}
+      <div aria-hidden className="pointer-events-none mt-8 select-none overflow-hidden">
+        <div className="text-center font-semibold leading-[.8] tracking-[-0.075em]"
+          style={{ fontSize: "clamp(96px, 24vw, 340px)", background: "linear-gradient(180deg, rgba(10,159,92,.22) 0%, rgba(10,159,92,.08) 55%, rgba(10,159,92,0) 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+          knotfy
+        </div>
+      </div>
     </footer>
   );
 }

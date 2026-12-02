@@ -1,4 +1,5 @@
 import { publicReviews, MIN_REVIEWS_TO_SHOW } from "@/lib/reviews";
+import Link from "next/link";
 import { Reveal } from "@/components/motion";
 
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
@@ -14,7 +15,20 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
 /** Real, approved reviews only. Hidden until there are enough to be worth showing. */
 export async function ReviewsSection() {
   const { reviews, average, count } = await publicReviews().catch(() => ({ reviews: [], average: 0, count: 0 }));
-  if (count < MIN_REVIEWS_TO_SHOW) return null;
+  const write = (
+    <Link href="/dashboard/settings#review" className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition hover:bg-black">Write a review</Link>
+  );
+  // No reviews yet: a quiet invitation for sellers to leave the first one.
+  if (count < MIN_REVIEWS_TO_SHOW) return (
+    <section className="py-16 sm:py-20">
+      <Reveal className="mx-auto max-w-xl px-5 text-center">
+        <Stars value={5} size={20} />
+        <h2 className="mt-4 text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[40px]">Selling with Knotfy?</h2>
+        <p className="mt-3 text-[16.5px] text-muted">Tell other sellers what changed for you. Your review shows here once we&apos;ve read it.</p>
+        <div className="mt-6">{write}</div>
+      </Reveal>
+    </section>
+  );
   return (
     <section className="bg-[#f5f5f7] py-24 sm:py-32">
       <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
@@ -32,6 +46,7 @@ export async function ReviewsSection() {
             </figure>
           ))}
         </div>
+        <div className="mt-10 text-center">{write}</div>
       </div>
     </section>
   );

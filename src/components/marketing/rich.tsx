@@ -661,18 +661,39 @@ export function PlatformSection({ eyebrow = "Everything in one link", title = "N
 
 /* ───────────────────────── ads ───────────────────────── */
 
-export function AdMock() {
+/** The Boost example on the website, made from a real seller's page (UCKAYLÉ), so visitors see a real ad. */
+const AD_EXAMPLE_SLUG = "uckayle";
+async function adExample() {
+  try {
+    const { db } = await import("@/lib/db");
+    const l = await db.link.findUnique({ where: { slug: AD_EXAMPLE_SLUG }, select: { slug: true, title: true, bio: true, status: true, photos: { select: { id: true, kind: true }, orderBy: { position: "asc" } } } });
+    if (!l || l.status !== "active") return null;
+    const cover = l.photos.find((p) => p.kind === "photo")?.id;
+    if (!cover) return null;
+    const text = l.bio.replace(/[\p{Extended_Pictographic}\p{So}\u200d\ufe0f]/gu, "").replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+    const first = text.split(/(?<=[.!?])\s/)[0]?.slice(0, 110) || `Shop ${l.title}.`;
+    return { slug: l.slug, title: l.title, cover, logo: l.photos.find((p) => p.kind === "logo")?.id ?? null, caption: `${first} Tap to chat and order on WhatsApp.` };
+  } catch { return null; }
+}
+
+export async function AdMock() {
+  const ex = await adExample();
+  const name = ex?.title ?? "Amaka Bags";
   return (
     <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.06),0_30px_60px_-30px_rgba(0,0,0,.35)]">
       <div className="flex items-center gap-2.5 px-4 py-3">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0f2a1e] text-[13px] font-semibold text-white">A</span>
-        <div className="flex-1"><p className="text-[13px] font-semibold text-ink">Amaka Bags</p><p className="text-[11px] text-muted">Sponsored</p></div>
+        {ex?.logo
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${ex.logo}`} alt="" className="h-8 w-8 rounded-full object-cover" />
+          : <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0f2a1e] text-[13px] font-semibold text-white">{name[0]}</span>}
+        <div className="flex-1"><p className="text-[13px] font-semibold text-ink">{name}</p><p className="text-[11px] text-muted">Sponsored</p></div>
         <span className="text-[18px] leading-none text-muted">···</span>
       </div>
-      <p className="px-4 pb-3 text-[13px] leading-snug text-ink-2">Handmade leather totes, made to order in Lagos. Free delivery in Lekki this week only. Tap to chat and order 👜</p>
-      <div className="aspect-square bg-gradient-to-br from-[#2b1a10] via-[#7a4e2c] to-[#d6a777]" />
+      <p className="px-4 pb-3 text-[13px] leading-snug text-ink-2">{ex?.caption ?? "Handmade leather totes, made to order in Lagos. Free delivery in Lekki this week only. Tap to chat and order."}</p>
+      {ex
+        ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${ex.cover}`} alt={`${name} products`} className="aspect-square w-full object-cover" />
+        : <div className="aspect-square bg-gradient-to-br from-[#2b1a10] via-[#7a4e2c] to-[#d6a777]" />}
       <div className="flex items-center justify-between gap-3 bg-[#f5f5f7] px-4 py-3">
-        <div className="min-w-0"><p className="truncate text-[11.5px] text-muted">knotfy.com/amaka</p><p className="truncate text-[13.5px] font-semibold text-ink">Chat with Amaka Bags</p></div>
+        <div className="min-w-0"><p className="truncate text-[11.5px] text-muted">knotfy.com/{ex?.slug ?? "amaka"}</p><p className="truncate text-[13.5px] font-semibold text-ink">Chat with {name}</p></div>
         <span className="shrink-0 rounded-[8px] bg-[#00c46a] px-3 py-2 text-[12.5px] font-semibold text-[#06140c]">Send message</span>
       </div>
     </div>
