@@ -48,7 +48,7 @@ export const PRESETS = {
     segment: "new",
     subject: "Let's set up your page together, it takes 2 minutes",
     heading: "Your page is 2 minutes away",
-    body: "Hi {first},\n\nYou signed up for Knotfy but your page isn't live yet. If setting it up felt like a lot, that's on us, and we've made it much easier.\n\nTap the button below and Knotfy walks you through it, one step at a time: your business name, your WhatsApp number, a few photos. We even name your products for you. If you get stuck, help appears right there on the screen.\n\nIn about 2 minutes, buyers who see your posts can see your products, your prices and a button to chat you on WhatsApp.\n\nTim\nFounder, Knotfy",
+    body: "Hi {first},\n\nYou signed up for Knotfy but your page isn't live yet. If setting it up felt like a lot, that's on us, and we've made it much easier.\n\nTap the button below and Knotfy walks you through it, one step at a time: your business name, your WhatsApp number, a few photos. If you get stuck, help appears right there on the screen.\n\nIn about 2 minutes, buyers who see your posts can see your products, your prices and a button to chat you on WhatsApp.\n\nTim\nFounder, Knotfy",
     cta: "Set up my page with me",
     href: "/dashboard?help=setup",
     image: "",
