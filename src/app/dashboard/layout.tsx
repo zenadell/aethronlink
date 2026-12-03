@@ -30,6 +30,7 @@ import { WelcomeGuide } from "@/components/welcome-guide";
 import { ProgressNudge } from "@/components/progress-nudge";
 import { CommunityPopup } from "@/components/community-popup";
 import { JourneyBar } from "@/components/journey-bar";
+import { InstallApp } from "@/components/install-app";
 import { resolveJourney } from "@/lib/journey";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -194,6 +195,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {!viewing && <NoticeSheet notice={notice} />}
       {!viewing && progress && !journey && <ProgressNudge {...progress} />}
       {!viewing && community && !celebrating && <CommunityPopup links={community} />}
+      {!viewing && links.length > 0 && !celebrating && <Suspense><InstallApp /></Suspense>}
       {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>
   );

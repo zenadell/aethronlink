@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com"),
   title: "Knotfy: trusted business profiles that turn social posts into WhatsApp sales",
   applicationName: "Knotfy",
+  // Added to an iPhone home screen: opens full screen with the name "Knotfy" under the icon.
+  appleWebApp: { capable: true, title: "Knotfy", statusBarStyle: "default" },
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined },
   description:
     "Knotfy is not a store or marketplace. It is the growth platform for WhatsApp sellers: one premium business profile link for products, socials, WhatsApp, delivery and refund details, plus sales tracking, AI support, buyer trust tools and Instagram/Facebook promotion—so more people find, trust and buy from your business.",

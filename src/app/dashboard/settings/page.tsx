@@ -41,6 +41,7 @@ export default async function SettingsPage() {
           ["/dashboard/report", "Weekly report", "What sold, and where it came from"],
           ["/dashboard/billing", "Plan & billing", "Your plan, renewals and receipts"],
           ...(refOn ? [["/dashboard/referrals", "Refer & earn", "Invite sellers, earn when they subscribe"]] : []),
+          ["/dashboard/app", "Get the Knotfy app", "Put Knotfy on your home screen: one tap to your dashboard"],
           ["/dashboard/community", "Knotfy community", "Our WhatsApp channel and socials: updates and tips"],
         ].map(([href, t, d]) => (
           <Link key={href} href={href} className="flex items-center gap-3 border-b border-black/[.05] px-4 py-3.5 last:border-0 active:bg-black/[.03]">

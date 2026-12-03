@@ -59,6 +59,7 @@ export const PLACES = {
   plans: { label: "See plans", href: "/dashboard/billing" },
   settings: { label: "Open settings", href: "/dashboard/settings" },
   community: { label: "Join the Knotfy community", href: "/dashboard/community" },
+  app: { label: "Put Knotfy on my home screen", href: "/dashboard/app" },
 } as const;
 export type Place = keyof typeof PLACES;
 const PlaceKey = z.enum([...(Object.keys(PLACES) as Place[]), "none"]).describe("Where a 'Take me there' button should open, when it helps them do what they asked; else 'none'");
@@ -108,6 +109,7 @@ HOW TO (give these as short numbered steps, then offer the place):
 - Link in bio: copy knotfy.com/<name>, open Instagram > Edit profile > Links (or TikTok > Edit profile > Website / Bio), paste, save. The "Put my link in my bio" page shows each step.
 - Starting message: what a buyer sends when they tap Order on WhatsApp; write it as the buyer ("Hi! I'd like to order…").
 - Change plan or pay: Plans page.
+- Can't find the dashboard / want an app: put Knotfy on the home screen (place app). iPhone: Safari > Share > Add to Home Screen > Add. Android: Chrome > ⋮ > Add to Home screen / Install app. Inside Instagram/TikTok: first tap ••• > Open in browser. From their own page (knotfy.com/p/<name>) they can tap "My dashboard" at the top.
 Pages: /dashboard (home), /dashboard/profile, /dashboard/links, /dashboard/sales, /dashboard/studio, /dashboard/promote, /dashboard/billing (plans), /dashboard/settings, /dashboard/community.`;
 
 type Ctx = { user: { id: string; name: string; businessName: string | null; currency: string; plan: string; planExpiresAt: Date | null; trialEndsAt: Date | null; suspendedAt: Date | null; tier: string | null } };

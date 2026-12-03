@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
  * never stack or feel like a glitch. If several want to open at once, the most important goes first
  * (lower number = higher priority). The line survives page changes inside the app.
  */
-export const POPUP = { welcome: 0, notice: 1, google: 2, progress: 3, community: 4, upgrade: 5, promo: 6 } as const;
+export const POPUP = { welcome: 0, notice: 1, google: 2, progress: 3, community: 4, install: 4.5, upgrade: 5, promo: 6 } as const;
 const GAP_MS = 2000;
 const GATHER_MS = 450; // let everything that loads together line up before choosing
 
