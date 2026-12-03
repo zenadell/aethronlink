@@ -210,14 +210,14 @@ export async function updateBoost(fd: FormData) {
 
 
 async function segmentUsers(seg: Segment) {
-  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true } });
-  return seg === "all" ? users : users.filter((u) => access(u).state === seg);
+  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, _count: { select: { links: true } } } });
+  return seg === "all" ? users : seg === "haspage" ? users.filter((u) => u._count.links > 0) : users.filter((u) => access(u).state === seg);
 }
 
 export async function segmentCounts() {
   await requireAdmin();
-  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true } });
-  const c: Record<string, number> = { all: users.length };
+  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, _count: { select: { links: true } } } });
+  const c: Record<string, number> = { all: users.length, haspage: users.filter((u) => u._count.links > 0).length };
   for (const u of users) { const s = access(u).state; c[s] = (c[s] ?? 0) + 1; }
   return c;
 }
@@ -228,7 +228,7 @@ export async function draftBroadcast(fd: FormData) {
   await requireAdmin();
   const brief = String(fd.get("brief") ?? "").slice(0, 600);
   const seg = String(fd.get("segment") ?? "all") as Segment;
-  const out = await askJSON(Draft, "You write short, warm, specific product emails for Knotfy, a tool for Nigerian WhatsApp sellers (tracked links, AI studio, Explore directory, Boost ads). Plain words, no hype, no fake urgency. Never invent features, prices or numbers that the brief doesn't give.", `Audience: ${SEGMENTS[seg] ?? "Everyone"}\nBrief: ${brief}`, { effort: "low", maxTokens: 1500, name: "email" });
+  const out = await askJSON(Draft, "You write short, warm emails from Knotfy to sellers who sell on WhatsApp, Instagram and TikTok. The seller is the hero: describe a moment they recognise and what changes for them (buyers trust them, fewer questions, more orders), not Knotfy's features. Plain words, no hype, no fake urgency. Never invent features, prices or numbers the brief doesn't give, and never say Knotfy replies to buyers.", `Audience: ${SEGMENTS[seg] ?? "Everyone"}\nBrief: ${brief}`, { effort: "low", maxTokens: 1500, name: "email" });
   return out ?? { subject: brief.slice(0, 60) || "News from Knotfy", heading: "News from Knotfy", body: brief, cta: "Open my dashboard" };
 }
 
@@ -240,6 +240,10 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
   const heading = String(fd.get("heading") ?? "").trim().slice(0, 120) || subject;
   const body = String(fd.get("body") ?? "").trim().slice(0, 4000);
   const cta = String(fd.get("cta") ?? "").trim().slice(0, 40) || "Open my dashboard";
+  const { DESTINATIONS } = await import("@/lib/admin/segments");
+  const href = String(fd.get("href") ?? "/dashboard");
+  const dest = href in DESTINATIONS ? href : "/dashboard";
+  const popup = fd.get("popup") === "1";
   if (!subject || body.length < 10) return { error: "Add a subject and a message." };
   if (fd.get("confirm") !== "yes") return { error: "Tick the confirmation box first." };
   const users = await segmentUsers(seg);
@@ -250,13 +254,19 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
     const r = await deliver(u, "broadcast", key, subject, {
       preheader: body.slice(0, 90), heading,
       blocks: body.split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })),
-      cta: { label: cta, url: `${app()}/dashboard` },
+      cta: { label: cta, url: `${app()}${dest}` },
     }, { tips: true });
     if ("sent" in r && r.sent) sent++; else skipped++;
   }
+  // Also a one-time pop-up in their dashboard (everyone in the audience, unsubscribed or not: it isn't an email).
+  let popped = 0;
+  if (popup && users.length) {
+    const short = body.split(/\n\s*\n/).slice(0, 2).join(" ").slice(0, 420);
+    popped = (await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: heading, body: short, ctaLabel: cta, ctaHref: dest })) })).count;
+  }
   await audit(admin.id, "broadcast", null, `${SEGMENTS[seg]} · "${subject}" · sent ${sent}, skipped ${skipped}`);
   revalidatePath("/admin/emails");
-  return { ok: `Sent to ${sent} ${sent === 1 ? "person" : "people"}${skipped ? ` (${skipped} skipped: unsubscribed or failed)` : ""}.` };
+  return { ok: `Emailed ${sent} ${sent === 1 ? "person" : "people"}${skipped ? ` (${skipped} skipped: unsubscribed or failed)` : ""}${popup ? `; pop-up waiting in ${popped} dashboard${popped === 1 ? "" : "s"}` : ""}.` };
 }
 
 /* ── AI assistant ── */

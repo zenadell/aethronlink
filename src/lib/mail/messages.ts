@@ -240,16 +240,36 @@ export async function sendTrialEnding(u: MailUser & { trialEndsAt: Date | null; 
       footnote: "You can turn off auto-renew at any time from Plan & billing.",
     });
   }
-  return deliver(u, "trial_ending", key, `Your free trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`, {
-    preheader: "Keep your links on from ₦3,000 a month.",
-    heading: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in your trial`,
+  // Written around what their page has already done for them (their chats, their Google search), not our features.
+  const link = await db.link.findFirst({ where: { userId: u.id }, orderBy: { createdAt: "asc" }, select: { id: true, title: true, slug: true, city: true } });
+  const chats = link ? await db.handoff.count({ where: { link: { userId: u.id }, isBot: false } }).catch(() => 0) : 0;
+  const google = link ? await (await import("../google-fast")).onGoogle(u as never, link.id).catch(() => false) : false;
+  const biz = esc(link?.title ?? "your business");
+  const q = link ? [link.title, link.city.split(",")[0]?.trim()].filter(Boolean).join(" ") : "";
+  const day = u.trialEndsAt ? u.trialEndsAt.toLocaleDateString("en", { weekday: "long" }) : "soon";
+  const subject = chats > 0 ? `${chats} ${chats === 1 ? "buyer" : "buyers"} chatted ${link?.title ?? "you"} from your page. Keep them coming` : `Your free trial ends ${when}`;
+  const r = await deliver(u, "trial_ending", key, subject, {
+    preheader: chats > 0 ? `Your trial ends ${day}. Keep your page live from ${price("starter", "monthly").label} a month.` : `Keep your page live from ${price("starter", "monthly").label} a month.`,
+    heading: chats > 0 ? `${chats} ${chats === 1 ? "buyer has" : "buyers have"} chatted you from your page` : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in your trial`,
     blocks: [
-      { type: "p", html: `Hi ${first(u.name)}, your free trial ends on <b>${when}</b>. After that (plus a 3-day grace period), your links pause and buyers see a paused page instead of your WhatsApp.` },
-      { type: "p", html: "Choose a plan to keep everything on. Paying now doesn't waste your trial: paid time starts when the trial ends." },
+      { type: "p", html: chats > 0
+        ? `Hi ${first(u.name)}, since your trial started, <b>${chats} ${chats === 1 ? "person" : "people"}</b> tapped your Knotfy link, saw ${biz}'s products and opened a WhatsApp chat with you.`
+        : `Hi ${first(u.name)}, your page is live at <b>${esc(host())}/${esc(link?.slug ?? "")}</b>. The sellers who get chats put this link in their Instagram and TikTok bio and in their WhatsApp Status, so every post sends buyers to it.` },
+      ...(google && q ? [
+        { type: "big" as const, label: "Buyers can find you on Google", value: q },
+        { type: "p" as const, html: "Search that on Google and you'll see your own page. It stays there while you're on a plan." },
+      ] : []),
+      { type: "p", html: `Your trial ends on <b>${when}</b>. Choose a plan and nothing changes: same link, same page, the chats keep coming. Without one, after 3 grace days your link pauses and buyers see a paused page instead of your WhatsApp${google ? ", and your page comes off Google" : ""}.` },
       { type: "rows", items: [{ label: "Starter", value: `${price("starter", "monthly").label}/month` }, { label: "Pro", value: `${price("pro", "monthly").label}/month` }, { label: "Business", value: `${price("business", "monthly").label}/month` }] },
     ],
-    cta: { label: "Keep my links on", url: `${appUrl()}/dashboard/billing` },
+    cta: { label: "Keep my page live", url: `${appUrl()}/dashboard/billing` },
   });
+  // The same news in their dashboard, once, for sellers who live in the app more than their inbox.
+  const title = `Your trial ends ${day}`;
+  if (!(await db.userNotice.findFirst({ where: { userId: u.id, title, createdAt: { gt: new Date(Date.now() - 4 * 864e5) } } }).catch(() => null))) {
+    await db.userNotice.create({ data: { userId: u.id, title, body: `${chats > 0 ? `${chats} ${chats === 1 ? "buyer has" : "buyers have"} chatted you from your page so far. ` : ""}${google && q ? `Buyers can find you on Google by searching \u201c${q}\u201d. ` : ""}Choose a plan to keep your page live${google ? " and on Google" : ""}.`, ctaLabel: "Keep my page live", ctaHref: "/dashboard/billing" } }).catch(() => null);
+  }
+  return r;
 }
 
 export async function sendLinksPaused(u: MailUser & { trialEndsAt: Date | null }) {

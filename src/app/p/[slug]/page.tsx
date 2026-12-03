@@ -9,7 +9,8 @@ import { SocialIcon } from "@/components/social-icon";
 import { categoryName } from "@/lib/categories";
 import { iconUrl, previewAssets } from "@/lib/preview";
 import { Avatar } from "@/components/avatar";
-import { googleListed, googleProducts, limitsFor } from "@/lib/plans";
+import { googleProducts, limitsFor } from "@/lib/plans";
+import { onGoogle } from "@/lib/google-fast";
 import { fmtMoney } from "@/lib/money";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
@@ -35,10 +36,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const icon = iconUrl(app, assets);
   const title = t.link.previewTitle || t.link.title;
   return {
-    // The business name leads the title so a search for the name finds this page. Paid Pro and Business
-    // pages go on Google (not Starter or free trials, and never a page an admin rejected).
+    // The business name leads the title so a search for the name finds this page. Pro and Business pages
+    // go on Google; in early days complete trial and Starter pages too (never a page an admin rejected).
     title: `${t.link.title}${seoTail(t.link.category, t.link.city, t.link.categoryLabel)}`, description: desc,
-    robots: { index: t.link.listing !== "rejected" && googleListed(t.link.user), follow: true }, alternates: { canonical: `${app}/p/${t.link.slug}` },
+    robots: { index: t.link.listing !== "rejected" && (await onGoogle(t.link.user, t.link.id)), follow: true }, alternates: { canonical: `${app}/p/${t.link.slug}` },
     openGraph: { title, description: t.link.previewText || desc, images: [image], type: "website", siteName: t.link.title },
     twitter: { card: "summary_large_image", images: [image.url] },
     ...(icon ? { icons: { icon, apple: icon } } : {}),

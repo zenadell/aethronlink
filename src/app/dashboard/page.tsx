@@ -83,6 +83,10 @@ function CoachSkeleton() {
   );
 }
 
+async function googleFastEligibleSafe(user: Awaited<ReturnType<typeof requireUser>>) {
+  return (await import("@/lib/google-fast")).googleFastEligible(user).catch(() => false);
+}
+
 /** Which Google upgrade to suggest (if any): not on Google yet → Pro; Pro → Business. */
 async function upgradeNudge(user: Awaited<ReturnType<typeof requireUser>>): Promise<NudgeData | null> {
   const acc = access(user);
@@ -90,6 +94,11 @@ async function upgradeNudge(user: Awaited<ReturnType<typeof requireUser>>): Prom
   const listed = googleListed(user);
   const kind = !listed ? "pro" : acc.tier === "pro" ? "business" : null;
   if (!kind) return null;
+  // Early days: a complete trial/Starter page is already on Google, so "Put me on Google" would be wrong.
+  if (kind === "pro") {
+    const first = await db.link.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    if (first && (await (await import("@/lib/google-fast")).onGoogle(user, first.id))) return null;
+  }
   if (await db.userNotice.count({ where: { userId: user.id, readAt: null } })) return null; // one pop-up at a time
   const link = await db.link.findFirst({
     where: { userId: user.id }, orderBy: { createdAt: "asc" },
@@ -122,7 +131,7 @@ export default async function Overview() {
   if (links.length === 0) return <FirstRun name={user.name.split(" ")[0]} />;
   const nudge = await upgradeNudge(user).catch(() => null);
   // Pro/Business: a card to get their page on Google faster (hidden once the team has sent it).
-  const gReq = googleListed(user) ? await db.indexRequest.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { status: true } }).catch(() => null) : null;
+  const gReq = googleListed(user) || (await googleFastEligibleSafe(user)) ? await db.indexRequest.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { status: true } }).catch(() => null) : null;
   // The first weeks: a checklist of the next steps, ticked off from what they've actually done.
   let startSteps: Step[] | null = null;
   const first = await db.link.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { slug: true, createdAt: true, socials: true, instagram: true, tiktok: true, photos: { where: { kind: "photo" }, select: { name: true } } } });

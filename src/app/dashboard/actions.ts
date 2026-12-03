@@ -299,7 +299,7 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/p/${link.slug}`);
   if (link.listing === "approved") pingIndexNow(listingPaths({ slug: link.slug, category: link.category, city: clip(fd.get("city"), 60) }));
-  else if (link.listing !== "rejected" && googleListed(user)) pingIndexNow([`/p/${link.slug}`]);
+  else if (link.listing !== "rejected" && (await (await import("@/lib/google-fast")).onGoogle(user, link.id))) pingIndexNow([`/p/${link.slug}`]);
   return { ok: "Saved" };
 }
 
@@ -310,7 +310,7 @@ const MAX_PHOTOS = 6;
 /** Photos changed: mark the page as updated (the sitemap date tells Google to re-read it) and ping Bing now. */
 async function photosChanged(linkId: string, slug: string, user: Parameters<typeof googleListed>[0]) {
   await db.link.update({ where: { id: linkId }, data: { updatedAt: new Date() } }).catch(() => {});
-  if (googleListed(user)) pingIndexNow([`/p/${slug}`]);
+  if (await (await import("@/lib/google-fast")).onGoogle(user, linkId)) pingIndexNow([`/p/${slug}`]);
 }
 
 export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState> {
