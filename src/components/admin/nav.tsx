@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/admin/campaigns", label: "Campaigns", icon: I("M4 12h3l8-6v12l-8-6M7 12v6M18 9a4 4 0 0 1 0 6") },
   { href: "/admin/google", label: "Google", icon: I("M12 3a9 9 0 1 0 8.5 12H12v-3.5h8.8M3 12h4") },
   { href: "/admin/stuck", label: "Where sellers get stuck", icon: I("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01") },
+  { href: "/admin/calls", label: "Call assistant", icon: I("M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z") },
   { href: "/admin/socials", label: "Social checks", icon: I("M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z") },
   { href: "/admin/featured", label: "Featured", icon: I("M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7zM4 21h16") },
   { href: "/admin/community", label: "Community", icon: I("M17 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 7 18.5V20M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2.2-2.9M16 5.2a3 3 0 0 1 0 5.6M4 19v-1a3 3 0 0 1 2.2-2.9M8 5.2a3 3 0 0 0 0 5.6") },

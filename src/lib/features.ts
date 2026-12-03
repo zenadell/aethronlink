@@ -23,6 +23,7 @@ export const FEATURES = {
   seasonal: { name: "Seasonal touches", desc: "Soft falling light at Christmas (1–26 Dec) and sparkles at New Year (27 Dec – 6 Jan) in the dashboard\u2019s dark cards. Admins always see them, to preview.", default: false, routes: [] },
   homeApp: { name: "Home-screen app", desc: "Sellers can put Knotfy on their phone\u2019s home screen: the install pop-up, the \u201cGet the Knotfy app\u201d page and the app install itself.", default: false, routes: ["/dashboard/app"] },
   buyerReviews: { name: "Buyer reviews", desc: "Buyers leave stars and a few words on seller pages; sellers ask for reviews from Profile.", default: false, routes: [] },
+  callAgent: { name: "Call assistant (v2)", desc: "An AI that answers the seller's missed calls in their business's name, takes orders and messages, and files each call for them. Needs the phone line and voice server set up in Admin \u2192 Call assistant. Admins always see it, to test.", default: false, routes: ["/dashboard/calls"] },
 } as const;
 export type Feature = keyof typeof FEATURES;
 
@@ -77,5 +78,6 @@ export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: s
   smartHelp: { title: "New: help that comes to you", body: "Stuck on something? Knotfy now notices and offers to help, shows you step by step where to tap, and can even do small things for you, like adding your city or writing your description. Just tap Need help any time.", cta: "Show me around", href: "/dashboard?help=setup" },
   seasonal: { title: "Happy holidays from Knotfy", body: "A little something for the season in your dashboard. Thank you for selling with Knotfy this year.", cta: "", href: "" },
   homeApp: { title: "New: Knotfy on your home screen", body: "Put Knotfy on your phone like an app. One tap opens your dashboard, no searching, no lost tabs, no app store.", cta: "Add it now", href: "/dashboard/app" },
+  callAgent: { title: "New: never miss a call again", body: "When you're busy and can't pick up, your Knotfy assistant answers, tells callers about your products and prices, takes their order or message, and sends you everything.", cta: "Set it up", href: "/dashboard/calls" },
   buyerReviews: { title: "New: reviews from your buyers", body: "After a sale, send your buyer a one-tap review link on WhatsApp. Their stars show on your page, so new buyers trust you faster.", cta: "Ask for a review", href: "/dashboard/profile?guide=reviews" },
 };

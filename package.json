@@ -20,6 +20,8 @@
     "fflate": "^0.8.2",
     "jose": "^6.2.17",
     "libphonenumber-js": "^1.13.16",
+    "livekit-client": "^2.26.2",
+    "livekit-server-sdk": "^2.20.1",
     "nanoid": "^6.0.2",
     "next": "15.5.29",
     "openai": "^7.57.0",

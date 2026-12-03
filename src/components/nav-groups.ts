@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { IconBio, IconCard, IconChart, IconCoins, IconCommunity, IconEye, IconGear, IconGift, IconHome, IconLink, IconMegaphone, IconPhone, IconProfile, IconSpark, IconUsers } from "./icons";
+import { IconBio, IconCall, IconCard, IconChart, IconCoins, IconCommunity, IconEye, IconGear, IconGift, IconHome, IconLink, IconMegaphone, IconPhone, IconProfile, IconSpark, IconUsers } from "./icons";
 
 /**
  * One map of the whole seller dashboard, grouped the way sellers think about their business. The phone
@@ -19,6 +19,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { key: "sell", label: "Selling", tone: "amber", items: [
     { href: "/dashboard/sales", label: "Sales", desc: "Log a sale and see what you made", Icon: IconCoins, keywords: "money revenue log order sold income paid" },
+    { href: "/dashboard/calls", label: "Call assistant", desc: "Answers your calls when you're busy", Icon: IconCall, ai: true, keywords: "call phone missed answer receptionist voice agent assistant orders busy" },
     { href: "/dashboard/customers", label: "Customers", desc: "Everyone who bought from you", Icon: IconUsers, keywords: "buyers people contacts" },
     { href: "/dashboard/report", label: "Weekly report", desc: "What sold, and from which post", Icon: IconChart, keywords: "stats numbers week email" },
   ] },

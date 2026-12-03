@@ -847,3 +847,44 @@ model StuckEvent {
   @@index([createdAt])
   @@index([userId, createdAt])
 }
+
+/// Call assistant (Admin switch "callAgent"): an AI that answers the seller's missed calls. The seller
+/// forwards unanswered/busy calls from their own number to Knotfy's shared line; the voice agent
+/// (voice-agent/, on Render) asks /api/voice/* who the call is for, answers as the business's assistant,
+/// takes the caller's details and files the call here.
+model CallAgent {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  enabled    Boolean  @default(false)
+  phone      String   @default("") // the seller's own number that forwards to Knotfy, E.164 ("+2348031234567")
+  phoneKey   String   @default("") // last 10 digits, to match however the network writes it
+  greeting   String   @default("") // optional first line; blank = "Hello, you've reached <business>…"
+  notes      String   @default("") // what else it should know: services, hours, location, common questions
+  voice      String   @default("Kore")
+  minutesCap Int      @default(300) // per calendar month
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([phoneKey])
+}
+
+/// One call the assistant answered (or a browser test). Summary and details are filled in after the call.
+model CallLog {
+  id          String    @id @default(cuid())
+  userId      String
+  channel     String    @default("phone") // phone | web (a test from the dashboard)
+  caller      String    @default("") // the caller's number as the network gave it
+  callerName  String    @default("")
+  callerPhone String    @default("") // a number they asked to be called back on, if different
+  kind        String    @default("") // order | booking | question | callback | other
+  need        String    @default("") // one line: what they want
+  details     String    @default("") // sizes, dates, addresses, anything they said that matters
+  summary     String    @default("")
+  transcript  String    @default("")
+  seconds     Int       @default(0)
+  status      String    @default("live") // live | new | done
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+
+  @@index([userId, startedAt])
+}
