@@ -58,7 +58,11 @@ export function Composer({ counts, preset }: { counts: Record<string, number>; p
         <label className="flex items-center gap-2 text-[13.5px] text-ink-2"><input type="checkbox" name="confirm" value="yes" className="h-4 w-4 accent-[#0a9f5c]" /> Send to {counts[segment] ?? 0} people in “{SEGMENTS[segment as keyof typeof SEGMENTS]}”. People who unsubscribed are skipped.</label>
         {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}</p>}
         {state?.ok && <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-ink">{state.ok}</p>}
-        <button disabled={pending} className="h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : "Send email"}</button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button name="mode" value="test" disabled={pending} className="h-12 flex-1 rounded-full bg-white text-[15px] font-semibold text-ink shadow-[0_0_0_1px_rgba(0,0,0,.12)] disabled:opacity-60">{pending ? "Working…" : "Send me a test"}</button>
+          <button name="mode" value="send" disabled={pending} className="h-12 flex-1 rounded-full bg-ink text-[15px] font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : `Send to ${counts[segment] ?? 0} people`}</button>
+        </div>
+        <p className="text-center text-[12px] text-muted">&ldquo;Send me a test&rdquo; sends this exact email to you only{popup ? " and puts the pop-up in your own dashboard" : ""}, filled in with your name and link.</p>
       </form>
       <div>
         <p className="mb-2 text-[13px] font-medium text-muted">Preview</p>

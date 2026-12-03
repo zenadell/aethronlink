@@ -245,9 +245,17 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
   const dest = href in DESTINATIONS ? href : "/dashboard";
   const popup = fd.get("popup") === "1";
   if (!subject || body.length < 10) return { error: "Add a subject and a message." };
-  if (fd.get("confirm") !== "yes") return { error: "Tick the confirmation box first." };
-  const users = await segmentUsers(seg);
-  const key = `bc_${Date.now()}`;
+  // "Send me a test": the exact email to the admin's own inbox and the pop-up in their own dashboard.
+  const test = fd.get("mode") === "test";
+  if (!test && fd.get("confirm") !== "yes") return { error: "Tick the confirmation box first." };
+  let users = test ? [] : await segmentUsers(seg);
+  if (test) {
+    const me = await db.user.findUnique({ where: { id: admin.id }, select: { id: true, email: true, name: true, businessName: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, _count: { select: { links: true } }, links: { select: { slug: true, title: true }, orderBy: { createdAt: "asc" }, take: 1 } } });
+    if (!me) return { error: "Couldn't find your account." };
+    // No page of your own: show a sample link so you still see the "copy this" box.
+    users = [{ ...me, links: me.links.length ? me.links : [{ slug: "yourname", title: me.businessName ?? "Your business" }] }];
+  }
+  const key = `${test ? "bctest" : "bc"}_${Date.now()}`;
   const esc = (s: string) => s.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x]!);
   // Each person gets their own name, business and link in place of {first}, {business} and {link}.
   const host = app().replace(/^https?:\/\//, "");
@@ -259,14 +267,14 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
   let sent = 0, skipped = 0;
   for (const u of users) {
     const b = fill(body, u);
-    const r = await deliver(u, "broadcast", key, fill(subject, u), {
+    const r = await deliver(u, test ? "broadcast_test" : "broadcast", key, (test ? "[Test] " : "") + fill(subject, u), {
       preheader: b.replace(/^Hi [^,\n]*,\s*/, "").slice(0, 90), heading: fill(heading, u),
       blocks: [
         ...b.split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })),
         ...(withLink && u.links[0] ? [{ type: "big" as const, label: "Your Knotfy link (copy this)", value: `${host}/${u.links[0].slug}` }] : []),
       ],
       cta: { label: cta, url: `${app()}${dest}` },
-    }, { tips: true });
+    }, { tips: !test });
     if ("sent" in r && r.sent) sent++; else skipped++;
   }
   // Also a one-time pop-up in their dashboard (everyone in the audience, unsubscribed or not: it isn't an email).
@@ -280,6 +288,7 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
     };
     popped = (await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: fill(heading, u), body: short(u), ctaLabel: cta, ctaHref: dest })) })).count;
   }
+  if (test) return sent ? { ok: `Test sent to ${users[0].email}${popup ? ". Open your dashboard (as yourself) to see the pop-up" : ""}. Nobody else got anything.` } : { error: `The test email to ${users[0].email} didn't go out. See Recent failures above.` };
   await audit(admin.id, "broadcast", null, `${SEGMENTS[seg]} · "${subject}" · sent ${sent}, skipped ${skipped}`);
   revalidatePath("/admin/emails");
   return { ok: `Emailed ${sent} ${sent === 1 ? "person" : "people"}${skipped ? ` (${skipped} skipped: unsubscribed or failed)` : ""}${popup ? `; pop-up waiting in ${popped} dashboard${popped === 1 ? "" : "s"}` : ""}.` };
