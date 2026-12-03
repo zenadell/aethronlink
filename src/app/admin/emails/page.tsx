@@ -82,7 +82,10 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
-      <h2 className="pt-3 text-[20px] font-semibold tracking-[-0.02em]">Announcements</h2>
+      <div id="announce" className="scroll-mt-24 pt-3">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Email everyone (Announcements)</h2>
+        <p className="mt-1 text-[13.5px] text-muted">One message to a whole group of sellers (everyone, everyone with a page, trials…), personalised for each person, by email and, if you like, as a dashboard pop-up. Use &ldquo;Send me a test&rdquo; first.</p>
+      </div>
       <Composer counts={counts} preset={preset === "bio" ? "bio" : undefined} />
     </div>
   );

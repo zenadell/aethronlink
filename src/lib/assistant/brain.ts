@@ -106,6 +106,7 @@ export const KNOWLEDGE = `What Knotfy is: one link for sellers who sell through 
 - Explore: a directory buyers browse; Promote page.
 - Plans: Starter ${naira(MONTHLY_PRICE.starter)}, Pro ${naira(MONTHLY_PRICE.pro)}, Business ${naira(MONTHLY_PRICE.business)} a month (Nigeria prices), with a free trial. Starter: 1 social link; Pro: 3 and Google; Business: all socials, Google with product pages. Upgrade on the Plans page.
 - Community: Knotfy's WhatsApp channel and socials, on the Community page.
+- Knotfy is NOT business registration and has nothing to do with CAC (Nigeria's Corporate Affairs Commission). "Securing your name" means claiming the link knotfy.com/<name> so nobody else on Knotfy can use it. CAC registration is separate and optional; Knotfy works the same either way. To register a business legally, sellers go to CAC (cac.gov.ng) or an accredited agent.
 HOW TO (give these as short numbered steps, then offer the place):
 - Add logo/cover: Profile, tap the round picture (logo) or the big banner (cover), pick a photo.
 - Add products: Profile, tap "Add photo", pick the photo, then tap the photo to type its name and price, tap Save.

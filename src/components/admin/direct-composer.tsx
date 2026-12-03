@@ -31,9 +31,10 @@ export function DirectComposer({ prefillTo = "", sigs, sender }: { prefillTo?: s
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_520px]">
       <form id="write" action={action} className="glass-card scroll-mt-20 space-y-4 rounded-[26px] p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[17px] font-semibold">Write an email</h2>
+          <h2 className="text-[17px] font-semibold">Email one person</h2>
           <span className="text-[12.5px] text-muted">From {sender} · replies come back to hello@knotfy.com</span>
         </div>
+        <p className="-mt-2 rounded-[14px] bg-[#f3f6f4] px-3.5 py-2.5 text-[13px] text-ink-2">For one email address (a reply to a seller, a personal note). To email <b>all your sellers</b>, use <a href="#announce" className="font-semibold text-[#0a9f5c] underline underline-offset-2">Email everyone (Announcements)</a> further down.</p>
         <div><label htmlFor="dc-to" className="mb-1.5 block text-[13px] font-medium text-ink-2">To</label><input id="dc-to" name="to" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="seller@example.com" className={`${field} h-11`} /></div>
         <div>
           <label htmlFor="dc-theirs" className="mb-1.5 block text-[13px] font-medium text-ink-2">Replying to? <span className="font-normal text-muted">Paste their email (optional)</span></label>
