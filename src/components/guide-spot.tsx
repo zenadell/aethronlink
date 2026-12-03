@@ -17,6 +17,7 @@ const TIPS: Record<string, string> = {
   category: "Pick what you sell. If it's not listed, choose “Something else” and type it.",
   social: "Add your Instagram or TikTok username, tap Save, then tap \u201cCheck it opens\u201d to make sure it opens your real page.",
   message: "This is what a buyer sends you when they tap Chat on WhatsApp. Write it as the buyer, or tap \u201cUse this message\u201d. Then tap Save.",
+  reviews: "After a sale, tap \u201cAsk a buyer on WhatsApp\u201d and send it to your buyer. Their review shows on your page.",
   promises: "Fill in how long delivery takes, where you deliver, how buyers pay and your refund rule. Then tap Save changes.",
 };
 const ALIAS: Record<string, string> = { products: "photos" };

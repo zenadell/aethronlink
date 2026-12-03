@@ -16,6 +16,8 @@ import { SharePreview } from "@/components/share-preview";
 import { previewAssets } from "@/lib/preview";
 import { featureFor, featureOn } from "@/lib/features";
 import { shopName } from "@/lib/shops";
+import { BuyerReviewsCard } from "@/components/buyer-reviews-card";
+import { sellerReviews } from "@/lib/buyer-reviews";
 
 export const metadata = { title: "Profile · Knotfy" };
 
@@ -68,6 +70,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
+        <BuyerReviewsCard title={link.title} reviewUrl={`${(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "")}/p/${link.slug}/review`} rv={await sellerReviews(link.id)} />
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
         {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />}
       </div>

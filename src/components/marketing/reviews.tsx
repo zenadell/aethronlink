@@ -6,7 +6,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
     <span className="inline-flex gap-0.5" aria-label={`${value} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill={i <= Math.round(value) ? "#f5a524" : "#e4e4df"} /></svg>
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill={i <= Math.round(value) ? "#f5a524" : "rgba(140,140,135,.32)"} /></svg>
       ))}
     </span>
   );

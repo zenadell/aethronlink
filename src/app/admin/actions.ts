@@ -360,3 +360,16 @@ export async function sendNextTipNow(fd: FormData) {
   await audit(admin.id, "progress.tip_now", id, r.sent ? `sent: ${r.step}` : `not sent: ${r.reason}`);
   back(id);
 }
+
+/** Buyer reviews on seller pages: hide one that breaks the rules, or put it back. */
+export async function setBuyerReviewStatus(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = String(fd.get("id")), status = String(fd.get("status"));
+  if (!["live", "hidden"].includes(status)) return;
+  const r = await db.buyerReview.update({ where: { id }, data: { status } }).catch(() => null);
+  if (!r) return;
+  const link = await db.link.findUnique({ where: { id: r.linkId }, select: { slug: true } });
+  await audit(admin.id, `buyer_review.${status}`, null, id);
+  revalidatePath("/admin/reviews");
+  if (link) revalidatePath(`/p/${link.slug}`);
+}

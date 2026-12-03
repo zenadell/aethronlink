@@ -20,6 +20,8 @@ import { WideChatPill } from "@/components/wide-chat-pill";
 import { shopName } from "@/lib/shops";
 import { db } from "@/lib/db";
 import { OwnerBar } from "@/components/owner-bar";
+import { sellerReviews } from "@/lib/buyer-reviews";
+import { Stars } from "@/components/marketing/reviews";
 
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string; wide?: string }> };
 
@@ -143,7 +145,53 @@ export default async function ProfilePage({ params, searchParams }: P) {
     : effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
   const card = "rounded-[var(--pg-card-radius)] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line)]";
   const headStyle: React.CSSProperties = d.font === "modern" ? {} : { fontFamily: d.font === "bold" ? "var(--pg-head), Impact, sans-serif" : "var(--pg-head), Georgia, serif", fontWeight: d.font === "elegant" ? 700 : 400, letterSpacing: d.font === "bold" ? "0.01em" : "-0.01em", ...(d.font === "bold" ? { textTransform: "uppercase" } : {}) };
+  const rv = await sellerReviews(t.link.id);
+  const reviewsBlock = (
+    <section key="reviews" id="reviews" className={`mt-5 scroll-mt-24 p-5 ${card}`}>
+      {rv.count > 0 ? (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-[13px] font-medium text-[var(--pg-muted)]">Reviews from buyers</h2>
+              <p className="mt-1 flex items-center gap-2 text-[var(--pg-ink)]"><span className="text-[26px] font-semibold leading-none tracking-[-0.02em]">{rv.avg.toFixed(1)}</span><Stars value={rv.avg} size={17} /></p>
+            </div>
+            <span className="pb-0.5 text-[13px] text-[var(--pg-muted)]">{rv.count} {rv.count === 1 ? "review" : "reviews"}</span>
+          </div>
+          <ul className="mt-4 divide-y divide-[var(--pg-line)]">
+            {rv.items.slice(0, 3).map((r) => (
+              <li key={r.id} className="py-3.5 first:pt-0 last:pb-0">
+                <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold text-[var(--pg-ink)]">{r.name}</span><Stars value={r.rating} size={13} /></div>
+                <p className="mt-1 text-[14px] leading-relaxed text-[var(--pg-ink)]">{r.text}</p>
+                <p className="mt-1 text-[12px] text-[var(--pg-muted)]">{r.date}</p>
+              </li>
+            ))}
+          </ul>
+          {rv.items.length > 3 && (
+            <details className="group mt-1">
+              <summary className="cursor-pointer list-none py-2 text-[13.5px] font-medium text-[var(--pg-ink)] underline-offset-2 hover:underline">See all {rv.count} reviews</summary>
+              <ul className="divide-y divide-[var(--pg-line)]">
+                {rv.items.slice(3).map((r) => (
+                  <li key={r.id} className="py-3.5">
+                    <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold text-[var(--pg-ink)]">{r.name}</span><Stars value={r.rating} size={13} /></div>
+                    <p className="mt-1 text-[14px] leading-relaxed text-[var(--pg-ink)]">{r.text}</p>
+                    <p className="mt-1 text-[12px] text-[var(--pg-muted)]">{r.date}</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <Link href={`/p/${link.slug}/review`} className="mt-3 flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold text-[var(--pg-ink)] shadow-[0_0_0_1px_var(--pg-line)]">Bought from {link.title}? Write a review</Link>
+        </>
+      ) : (
+        <Link href={`/p/${link.slug}/review`} className="flex items-center justify-between gap-3">
+          <span><span className="block text-[14.5px] font-semibold text-[var(--pg-ink)]">Bought from {link.title}?</span><span className="block text-[13px] text-[var(--pg-muted)]">Be the first to leave a review</span></span>
+          <Stars value={0} size={15} />
+        </Link>
+      )}
+    </section>
+  );
   const blocks: Record<Section, React.ReactNode> = {
+    reviews: reviewsBlock,
     socials: socials.length > 0 && (
       <section key="socials" className="mt-3 space-y-2">
         {socials.map((x) => (
@@ -365,6 +413,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
                     </div>
                   </section>
                 )}
+                {show("reviews") && <div className="mt-12 [&>section]:mt-0">{blocks.reviews}</div>}
                 {show("promises") && policies.length > 0 && <div className="mt-12 [&>section]:mt-0">{blocks.promises}</div>}
               </div>
               <aside className="sticky top-24 space-y-4 [&>div>section]:mt-0">

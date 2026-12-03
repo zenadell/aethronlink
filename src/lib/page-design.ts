@@ -27,7 +27,7 @@ export const PAGE_FONTS = { modern: "Modern", elegant: "Elegant", bold: "Bold", 
 export type PageFont = keyof typeof PAGE_FONTS;
 export const BUTTONS = { pill: "Pill", rounded: "Rounded", square: "Square" } as const;
 export type ButtonStyle = keyof typeof BUTTONS;
-export const SECTIONS = { socials: "Social links", gallery: "Photos", confirm: "What Knotfy can confirm", promises: "Your promises", safety: "Buying safely" } as const;
+export const SECTIONS = { socials: "Social links", gallery: "Photos", reviews: "Reviews from buyers", confirm: "What Knotfy can confirm", promises: "Your promises", safety: "Buying safely" } as const;
 export type Section = keyof typeof SECTIONS;
 const SECTION_KEYS = Object.keys(SECTIONS) as Section[];
 
@@ -60,7 +60,8 @@ export function parseDesign(raw: string | null | undefined): PageDesign {
     announceTitle: String(j.announceTitle ?? "").slice(0, 40),
     cover: j.cover === "plain" ? "plain" : "photo",
     stats: j.stats !== false,
-    order: [...new Set([...order, ...SECTION_KEYS])],
+    // Sections added later slot in where they belong (Reviews right after Photos), not at the very bottom.
+    order: (() => { const o = [...order]; if (o.length && !o.includes("reviews")) o.splice(o.includes("gallery") ? o.indexOf("gallery") + 1 : o.length, 0, "reviews"); return [...new Set([...o, ...SECTION_KEYS])]; })(),
     hidden: Array.isArray(j.hidden) ? j.hidden.filter((s): s is Section => SECTION_KEYS.includes(s as Section)) : [],
     hideBranding: !!j.hideBranding, gradientBg: !!j.gradientBg,
   };

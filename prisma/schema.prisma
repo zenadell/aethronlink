@@ -815,3 +815,19 @@ model FeaturedRequest {
   @@index([status, endsAt])
   @@index([userId])
 }
+
+/// A buyer's review of a seller, left from knotfy.com/p/<slug>/review (a link the seller sends after a sale).
+/// Live at once. Sellers can't delete reviews, only report them; the Knotfy team hides ones that break the rules.
+model BuyerReview {
+  id        String   @id @default(cuid())
+  linkId    String
+  name      String
+  rating    Int      // 1..5
+  text      String
+  status    String   @default("live") // live | reported | hidden
+  ipHash    String
+  createdAt DateTime @default(now())
+
+  @@index([linkId, status, createdAt])
+  @@index([ipHash, linkId])
+}
