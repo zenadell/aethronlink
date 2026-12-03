@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { retryWelcomes, segmentCounts, sendTestEmail } from "../actions";
 import { Composer } from "@/components/admin/composer";
@@ -28,7 +29,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
             <h2 className="text-[19px] font-semibold">Link in bio reminder</h2>
             <p className="mt-1 text-[13.5px] leading-relaxed text-white/70">Every seller with a page ({counts.haspage ?? 0}) gets an email and a dashboard pop-up with <b className="text-white">their own link</b> (knotfy.com/their-name) and how to paste it in their Instagram and TikTok bio. You see the preview and confirm before anything is sent.</p>
           </div>
-          <a href="/admin/emails?preset=bio#compose" className="flex h-11 items-center rounded-full bg-white px-5 text-[14px] font-semibold text-[#0b1a12]">Preview and send</a>
+          <Link href="/admin/emails?preset=bio#compose" className="flex h-11 items-center rounded-full bg-white px-5 text-[14px] font-semibold text-[#0b1a12]">Preview and send</Link>
         </div>
       </section>
       <div className="flex flex-wrap gap-2">
