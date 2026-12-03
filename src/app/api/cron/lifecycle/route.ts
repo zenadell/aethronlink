@@ -19,9 +19,10 @@ export async function GET(req: NextRequest) {
   const comebacks = await (await import("@/lib/comeback")).sendComebacks().catch(() => 0);
   // Social links we can verify from outside (YouTube, Telegram, websites): tell sellers about dead ones.
   const socials = await (await import("@/lib/seller-alerts")).checkSellerSocials().catch(() => ({ checked: 0, told: 0 }));
+  const instagram = await (await import("@/lib/instagram-lookup")).confirmInstagramLinks().catch(() => ({ off: true }));
   // Keep Admin → Logs to the last 14 days, and finished background jobs to the last 3.
   const { db } = await import("@/lib/db");
   const logsCleared = await db.sysLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 14 * 864e5) } } }).then((r) => r.count).catch(() => 0);
   await db.aiJob.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 3 * 864e5) } } }).catch(() => null);
-  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned, progressSent, communitySent, comebacks, socials });
+  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned, progressSent, communitySent, comebacks, socials, instagram });
 }
