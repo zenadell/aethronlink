@@ -29,6 +29,7 @@ export default async function SettingsPage() {
   const user = await requireUser();
   const canReport = limitsFor(user).weeklyEmail;
   const refOn = user.role === "admin" || (await featureOn("referrals"));
+  const appOn = user.role === "admin" || (await featureOn("homeApp"));
   const review = await db.review.findUnique({ where: { userId: user.id }, select: { rating: true, quote: true, status: true } });
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -41,7 +42,7 @@ export default async function SettingsPage() {
           ["/dashboard/report", "Weekly report", "What sold, and where it came from"],
           ["/dashboard/billing", "Plan & billing", "Your plan, renewals and receipts"],
           ...(refOn ? [["/dashboard/referrals", "Refer & earn", "Invite sellers, earn when they subscribe"]] : []),
-          ["/dashboard/app", "Get the Knotfy app", "Put Knotfy on your home screen: one tap to your dashboard"],
+          ...(appOn ? [["/dashboard/app", "Get the Knotfy app", "Put Knotfy on your home screen: one tap to your dashboard"]] : []),
           ["/dashboard/community", "Knotfy community", "Our WhatsApp channel and socials: updates and tips"],
         ].map(([href, t, d]) => (
           <Link key={href} href={href} className="flex items-center gap-3 border-b border-black/[.05] px-4 py-3.5 last:border-0 active:bg-black/[.03]">

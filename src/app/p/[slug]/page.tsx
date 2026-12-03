@@ -145,7 +145,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
     : effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
   const card = "rounded-[var(--pg-card-radius)] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line)]";
   const headStyle: React.CSSProperties = d.font === "modern" ? {} : { fontFamily: d.font === "bold" ? "var(--pg-head), Impact, sans-serif" : "var(--pg-head), Georgia, serif", fontWeight: d.font === "elegant" ? 700 : 400, letterSpacing: d.font === "bold" ? "0.01em" : "-0.01em", ...(d.font === "bold" ? { textTransform: "uppercase" } : {}) };
-  const rv = await sellerReviews(t.link.id);
+  // Buyer reviews (Admin → Features); admins see them before launch to check how they look.
+  const reviewsOn = (await featureOn("buyerReviews")) || (await viewerIsAdmin());
+  const rv = reviewsOn ? await sellerReviews(t.link.id) : { count: 0, avg: 0, items: [] };
   const reviewsBlock = (
     <section key="reviews" id="reviews" className={`mt-5 scroll-mt-24 p-5 ${card}`}>
       {rv.count > 0 ? (
@@ -191,7 +193,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
     </section>
   );
   const blocks: Record<Section, React.ReactNode> = {
-    reviews: reviewsBlock,
+    reviews: reviewsOn && reviewsBlock,
     socials: socials.length > 0 && (
       <section key="socials" className="mt-3 space-y-2">
         {socials.map((x) => (
@@ -413,7 +415,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
                     </div>
                   </section>
                 )}
-                {show("reviews") && <div className="mt-12 [&>section]:mt-0">{blocks.reviews}</div>}
+                {show("reviews") && reviewsOn && <div className="mt-12 [&>section]:mt-0">{blocks.reviews}</div>}
                 {show("promises") && policies.length > 0 && <div className="mt-12 [&>section]:mt-0">{blocks.promises}</div>}
               </div>
               <aside className="sticky top-24 space-y-4 [&>div>section]:mt-0">

@@ -4,12 +4,18 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
 import { ipHash } from "@/lib/buyer-reviews";
+import { featureOn } from "@/lib/features";
 
 export type ReviewState = { ok?: boolean; error?: string } | undefined;
 
 /** A buyer leaves a review. Simple rules keep it honest: one per phone/network per seller each month, no links, no self-reviews. */
 export async function submitBuyerReview(_: ReviewState, fd: FormData): Promise<ReviewState> {
   if (String(fd.get("website") ?? "")) return { ok: true }; // a form-filling bot
+  if (!(await featureOn("buyerReviews"))) {
+    const me = await getUserId();
+    const admin = !!me && (await db.user.findUnique({ where: { id: me }, select: { role: true } }))?.role === "admin";
+    if (!admin) return { error: "Reviews aren't open yet." };
+  }
   const slug = String(fd.get("slug") ?? "");
   const rating = Number(fd.get("rating"));
   const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 40);

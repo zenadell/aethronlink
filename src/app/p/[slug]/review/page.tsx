@@ -3,6 +3,14 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Avatar } from "@/components/avatar";
 import { ReviewForm } from "./form";
+import { featureOn } from "@/lib/features";
+import { getUserId } from "@/lib/auth";
+
+async function reviewsOpen() {
+  if (await featureOn("buyerReviews")) return true;
+  const id = await getUserId();
+  return !!id && (await db.user.findUnique({ where: { id }, select: { role: true } }))?.role === "admin";
+}
 
 type P = { params: Promise<{ slug: string }> };
 
@@ -16,7 +24,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function ReviewPage({ params }: P) {
   const { slug } = await params;
   const link = await db.link.findUnique({ where: { slug }, select: { title: true, status: true, photos: { where: { kind: "logo" }, select: { id: true }, take: 1 } } });
-  if (!link || link.status !== "active") notFound();
+  if (!link || link.status !== "active" || !(await reviewsOpen())) notFound();
   const logo = link.photos[0]?.id;
   return (
     <main className="min-h-dvh bg-[#f5f5f7] px-4 py-8 text-[#111]">

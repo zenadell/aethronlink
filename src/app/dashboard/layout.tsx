@@ -195,7 +195,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {!viewing && <NoticeSheet notice={notice} />}
       {!viewing && progress && !journey && <ProgressNudge {...progress} />}
       {!viewing && community && !celebrating && <CommunityPopup links={community} />}
-      {!viewing && links.length > 0 && !celebrating && <Suspense><InstallApp /></Suspense>}
+      {!viewing && links.length > 0 && !celebrating && (isAdmin || fs.homeApp) && <Suspense><InstallApp /></Suspense>}
       {!viewing && links.length === 0 && <WelcomeGuide firstName={user.name.split(" ")[0] ?? ""} />}
     </div>
   );

@@ -32,8 +32,8 @@ export async function assistantSend(input: { text: string; history: Turn[]; phot
   }
   await db.assistantMessage.create({ data: { userId: user.id, role: "user", text } });
   const history = (input.history ?? []).slice(-8).map((t) => ({ role: t.role === "assistant" ? "assistant" as const : "user" as const, text: String(t.text).slice(0, 1500) }));
-  const [postersOn, studioOn] = await Promise.all([featureFor("posters", user), featureFor("assistant", user)]);
-  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn, studioOn });
+  const [postersOn, studioOn, appOn, reviewsOn] = await Promise.all([featureFor("posters", user), featureFor("assistant", user), featureFor("homeApp", user), featureFor("buyerReviews", user)]);
+  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn, studioOn, appOn, reviewsOn });
   await db.assistantMessage.create({ data: { userId: user.id, role: "assistant", text: out.reply.slice(0, 4000) } });
   return { ok: true, reply: out.reply, action: out.action ? { ...out.action, cost: COST[out.action.kind] } : null, go: out.go ? await placeLink(user.id, out.go) : null };
 }

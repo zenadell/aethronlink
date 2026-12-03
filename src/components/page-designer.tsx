@@ -28,7 +28,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
  * Page design (Pro and Business): curated themes, light/dark, fonts, buttons, button text, an
  * announcement, cover style and sections. Starter sees it locked with the way to upgrade.
  */
-export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string }) {
+export function PageDesigner({ linkId, initial, tier, previewHref, hideSections = [] }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string; hideSections?: Section[] }) {
   const router = useRouter();
   const [d, setD] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -107,6 +107,7 @@ export function PageDesigner({ linkId, initial, tier, previewHref }: { linkId: s
         <Row label="Sections" hint="Order and show or hide">
           <ul className="space-y-1.5">
             {d.order.map((s, i) => {
+              if (hideSections.includes(s)) return null; // a section whose feature isn't switched on yet
               const off = d.hidden.includes(s);
               return (
                 <li key={s} className="flex items-center gap-2 rounded-xl bg-[#f6f6f3] px-3 py-2">

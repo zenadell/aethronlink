@@ -18,6 +18,8 @@ export const FEATURES = {
   wideProfile: { name: "Seller pages: laptop design", desc: "A wide two-column design of seller pages on laptops and large screens (phones unchanged).", default: true, routes: [] },
   motto: { name: "Motto under the name", desc: "A short line under the business name on the seller's page, set in Profile.", default: false, routes: [] },
   shop: { name: "Shop button (v2)", desc: "\u201cVisit my store\u201d on seller profiles.", default: false, routes: [] },
+  homeApp: { name: "Home-screen app", desc: "Sellers can put Knotfy on their phone\u2019s home screen: the install pop-up, the \u201cGet the Knotfy app\u201d page and the app install itself.", default: false, routes: ["/dashboard/app"] },
+  buyerReviews: { name: "Buyer reviews", desc: "Buyers leave stars and a few words on seller pages; sellers ask for reviews from Profile.", default: false, routes: [] },
 } as const;
 export type Feature = keyof typeof FEATURES;
 
@@ -68,4 +70,6 @@ export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: s
   wideProfile: { title: "New: your page looks great on laptops", body: "Buyers on computers now see your page as a full, wide brand page with your products in a grid.", cta: "See my page", href: "/dashboard/profile" },
   motto: { title: "New: add a motto under your name", body: "A short line under your business name, like \u201cBeauty, lifestyle and more\u201d. Buyers see it first.", cta: "Guide me to set it up", href: "/dashboard/profile?guide=motto" },
   shop: { title: "New: Shop button", body: "Add a \u201cVisit my store\u201d button to your page that opens your online store.", cta: "Add mine", href: "/dashboard/profile" },
+  homeApp: { title: "New: Knotfy on your home screen", body: "Put Knotfy on your phone like an app. One tap opens your dashboard, no searching, no lost tabs, no app store.", cta: "Add it now", href: "/dashboard/app" },
+  buyerReviews: { title: "New: reviews from your buyers", body: "After a sale, send your buyer a one-tap review link on WhatsApp. Their stars show on your page, so new buyers trust you faster.", cta: "Ask for a review", href: "/dashboard/profile?guide=reviews" },
 };

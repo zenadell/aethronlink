@@ -31,7 +31,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     db.link.findUniqueOrThrow({ where: { id: pick.id } }),
     db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
   ]);
-  const [mottoOn, designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
+  const [reviewsFor, mottoOn, designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("buyerReviews", user), featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
   const pv = await previewAssets(link.id);
   const [okRow, missRow] = await Promise.all([db.setting.findUnique({ where: { key: `socialok:${link.id}` } }), db.setting.findUnique({ where: { key: `socialcheck:${link.id}` } })]);
   const parseList = (v?: string) => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
@@ -70,9 +70,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
-        <BuyerReviewsCard title={link.title} reviewUrl={`${(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "")}/p/${link.slug}/review`} rv={await sellerReviews(link.id)} />
+        {reviewsFor && <BuyerReviewsCard title={link.title} reviewUrl={`${(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "")}/p/${link.slug}/review`} rv={await sellerReviews(link.id)} />}
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
-        {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />}
+        {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} hideSections={reviewsFor ? [] : ["reviews"]} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />}
       </div>
 
       <aside className="hidden xl:block">

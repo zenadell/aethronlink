@@ -93,6 +93,10 @@ const Answer = z.object({ reply: z.string().describe("Answer in plain, warm word
 const naira = (k: number) => "\u20a6" + (k / 100).toLocaleString("en");
 const MONTHLY_PRICE = { starter: price("starter", "monthly").amount, pro: price("pro", "monthly").amount, business: price("business", "monthly").amount };
 
+/** Extra know-how for features that are switched on for this seller (added to the prompt only then). */
+export const KNOWLEDGE_APP = `- Want an app / keep losing the dashboard: put Knotfy on the home screen (place app). iPhone: Safari > Share > Add to Home Screen > Add. Android: Chrome > ⋮ > Add to Home screen / Install app. Inside Instagram/TikTok: first tap ••• > Open in browser.`;
+export const KNOWLEDGE_REVIEWS = `- Reviews: buyers rate the seller (stars + a few words) from knotfy.com/p/<name>/review; reviews show on the seller's page. To get reviews: Profile > "Reviews from your buyers" > "Ask a buyer on WhatsApp" after each sale (place reviews). Sellers can't delete reviews, only report fake or abusive ones.`;
+
 export const KNOWLEDGE = `What Knotfy is: one link for sellers who sell through WhatsApp and social media, anywhere in the world.
 - Their page: knotfy.com/<name> shows their logo, cover, products with prices, description, city, socials, delivery and payment details, and an "Order on WhatsApp" button. Buyers tap it and a chat opens with the seller. (Knotfy never replies to buyers; the seller chats with them.)
 - Tracked links: each place they post gets its own link (e.g. knotfy.com/<name>/ig) so they see which post brought each chat; they log sales to see what made money.
@@ -109,9 +113,8 @@ HOW TO (give these as short numbered steps, then offer the place):
 - Socials: Profile, type the Instagram or TikTok username, tap Save, then "Check it opens".
 - Link in bio: copy knotfy.com/<name>, open Instagram > Edit profile > Links (or TikTok > Edit profile > Website / Bio), paste, save. The "Put my link in my bio" page shows each step.
 - Starting message: what a buyer sends when they tap Order on WhatsApp; write it as the buyer ("Hi! I'd like to order…").
-- Reviews: buyers rate the seller (stars + a few words) from knotfy.com/p/<name>/review; reviews show on the seller's page. To get reviews: Profile > "Reviews from your buyers" > "Ask a buyer on WhatsApp" after each sale (place reviews). Sellers can't delete reviews, only report fake or abusive ones.
 - Change plan or pay: Plans page.
-- Can't find the dashboard / want an app: put Knotfy on the home screen (place app). iPhone: Safari > Share > Add to Home Screen > Add. Android: Chrome > ⋮ > Add to Home screen / Install app. Inside Instagram/TikTok: first tap ••• > Open in browser. From their own page (knotfy.com/p/<name>) they can tap "My dashboard" at the top.
+- Can't find the dashboard: from their own page (knotfy.com/p/<name>) they can tap "My dashboard" at the top; or bookmark knotfy.com/dashboard.
 Pages: /dashboard (home), /dashboard/profile, /dashboard/links, /dashboard/sales, /dashboard/studio, /dashboard/promote, /dashboard/billing (plans), /dashboard/settings, /dashboard/community.`;
 
 type Ctx = { user: { id: string; name: string; businessName: string | null; currency: string; plan: string; planExpiresAt: Date | null; trialEndsAt: Date | null; suspendedAt: Date | null; tier: string | null } };
@@ -169,13 +172,13 @@ async function runLookup(c: Ctx, name: Lookup, days: number): Promise<string> {
 
 export type Turn = { role: "user" | "assistant"; text: string };
 
-export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean; studioOn?: boolean }) {
+export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean; studioOn?: boolean; appOn?: boolean; reviewsOn?: boolean }) {
   if (!aiOn()) return { reply: "The assistant isn't switched on yet. Everything is still in your dashboard menu.", action: null as ProposedAction | null, go: null as Place | null };
   const u = c.user;
   const today = new Date().toDateString();
   const system = `You are the Knotfy helper inside ${u.businessName ?? u.name}'s Knotfy dashboard. Today is ${today}.
 Many sellers have never used a dashboard and some find phones hard. Use very simple, everyday words, no tech words (say "page", "tap", "photo", never "URL", "field", "dashboard settings"). One small thing at a time; numbered steps when there's more than one. Be warm and patient, never make them feel slow. If they write in Pidgin, answer in simple Pidgin. When a place in the app would help, set "go": a green button that opens the exact spot appears under your reply by itself, so don't mention or name the button. For "what should I do", setup, "is my page ready" or Google/Featured questions, look up "page" first.
-${KNOWLEDGE}
+${KNOWLEDGE}${ctx.appOn ? `\n${KNOWLEDGE_APP}` : ""}${ctx.reviewsOn ? `\n${KNOWLEDGE_REVIEWS}` : ""}
 You can look things up:\n${Object.entries(LOOKUPS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 You can propose ONE action, which the seller confirms before it runs:\n${Object.entries(ACTIONS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 Rules: only propose an action when they ask for it or clearly want it; fill only the fields you know (never invent prices, amounts or names). If something needed is missing (e.g. the amount for a sale), ask for it instead of proposing. When you propose, the reply says what will happen and what it costs. For anything you can't do, point them to the right dashboard page. Never claim something was done: actions run only after they confirm.
