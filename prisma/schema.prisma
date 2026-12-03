@@ -832,3 +832,18 @@ model BuyerReview {
   @@index([linkId, status, createdAt])
   @@index([ipHash, linkId])
 }
+
+/// A moment a seller seemed stuck (Smart helper): what kind, on which page, and what happened next.
+/// Never stores what they typed in their page; only the kind of moment, the page and (for menu searches) the search words.
+model StuckEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   // idle | wander | errors | rage | search | newuser | asked
+  path      String
+  outcome   String   // shown | tour | asked | went | dismissed | muted
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}

@@ -32,6 +32,9 @@ import { CommunityPopup } from "@/components/community-popup";
 import { JourneyBar } from "@/components/journey-bar";
 import { MenuButton, MobileMenu } from "@/components/mobile-menu";
 import { seasonFor } from "@/lib/season";
+import { StuckHelper } from "@/components/help/stuck-helper";
+import { TourRunner } from "@/components/help/tour-runner";
+import { helperContext } from "@/lib/helper/context";
 import { InstallApp } from "@/components/install-app";
 import { resolveJourney } from "@/lib/journey";
 
@@ -120,6 +123,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
   // The phone menu's header: their logo (if they've added one) and what their plan needs, if anything.
   const menuLogo = main ? (await db.linkPhoto.findFirst({ where: { linkId: main.id, kind: "logo" }, select: { id: true } }).catch(() => null))?.id ?? null : null;
+  // Smart helper (Admin → Features): notices when a seller is stuck and walks them through.
+  const smart = !viewing && (isAdmin || fs.smartHelp);
+  const helpCtx = smart ? await helperContext(user).catch(() => null) : null;
   const planCta = acc.state === "trial" ? "Choose a plan" : acc.state === "grace" || acc.state === "expired" ? "Renew" : null;
   const shield = !main ? null : links.some((l) => l.useBackup) ? "backup" : links.some((l) => l.backupPhone) ? "ready" : "off";
 
@@ -146,7 +152,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </Link>
 
         <div className="mt-4 grid gap-2 px-1">
-          {links.length > 0 && <LogSaleButton channels={opts} currencySymbol={sym} variant="primary" className="!h-10 w-full !text-[13.5px]" />}
+          {links.length > 0 && <span data-tour="sale" className="block"><LogSaleButton channels={opts} currencySymbol={sym} variant="primary" className="!h-10 w-full !text-[13.5px]" /></span>}
           <LinkButton href="/dashboard/links/new" variant="secondary" className="!h-10 w-full !text-[13.5px]"><IconPlus /> New link</LinkButton>
         </div>
 
@@ -176,7 +182,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             ) : <span className="hidden lg:block" />}
             <div className="flex items-center gap-2">
               {!seller && acc.state !== "new" && <Link href="/dashboard/billing" className="hidden h-8 items-center rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)] sm:flex">{acc.state === "trial" ? "Choose a plan" : "Renew"}</Link>}
-              {links.length > 0 && <span className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" variant="primary" className="!h-8 !gap-1 !px-3 !text-[13px]" /></span>}
+              {links.length > 0 && <span data-tour="sale" className="lg:hidden"><LogSaleButton channels={opts} currencySymbol={sym} label="Sale" variant="primary" className="!h-8 !gap-1 !px-3 !text-[13px]" /></span>}
               <Link href="/dashboard/settings" aria-label="Account and settings" className="rounded-full lg:hidden"><Avatar name={name} size={34} ring /></Link>
             </div>
           </div>
@@ -192,6 +198,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </div>
       <TabBar hide={hidden} fresh={newHrefs} />
       <Suspense><MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs, season: isAdmin || fs.seasonal ? seasonFor() : null }} /></Suspense>
+      {smart && <TourRunner />}
+      {helpCtx && <Suspense><StuckHelper ctx={helpCtx} /></Suspense>}
       {/* The helper is for everyone, always: many sellers are new to phones and dashboards. */}
       <AssistantDock />
       {!viewing && <NoticeSheet notice={notice} />}

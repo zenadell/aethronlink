@@ -38,7 +38,7 @@ export default async function BioLinkPage() {
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-black/[.04] py-1.5 pl-3.5 pr-1.5">
             <span className="min-w-0 flex-1 truncate font-mono text-[13.5px]">{x.url}</span>
-            <CopyButton text={`https://${x.url}`} label="Copy" className="h-9 shrink-0 rounded-full bg-ink px-4 text-[13px] font-semibold text-white" />
+            <span data-tour="copy" className="shrink-0"><CopyButton text={`https://${x.url}`} label="Copy" className="h-9 shrink-0 rounded-full bg-ink px-4 text-[13px] font-semibold text-white" /></span>
           </div>
           <ol className="mt-3 space-y-1.5 text-[14px] text-ink-2">
             {x.steps.map((st, i) => <li key={st} className="flex gap-2.5"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">{i + 1}</span>{st}</li>)}

@@ -28,10 +28,12 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
           {[
             { k: "menu", t: "New menu announcement", d: "A before-and-after picture of the new ☰ menu, by email and dashboard pop-up. The button opens the menu on their phone." },
             { k: "bio", t: "Link in bio reminder", d: "Each seller's own link (knotfy.com/their-name) and how to paste it in their Instagram and TikTok bio." },
+            { k: "helper", t: "Smart helper launch", d: "Tells sellers Knotfy now notices when they're stuck and helps. The button starts a walk-through of their page. Switch on Smart helper in Features first." },
+            { k: "winback", t: "Win back: finish your page", d: "For people who signed up but never finished a page: we'll set it up with them, step by step. Switch on Smart helper in Features first." },
           ].map((c) => (
             <div key={c.k} className="flex flex-col rounded-[20px] bg-white/[.06] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]">
               <h2 className="text-[16.5px] font-semibold">{c.t}</h2>
-              <p className="mt-1 flex-1 text-[13px] leading-relaxed text-white/70">{c.d} To everyone with a page ({counts.haspage ?? 0}).</p>
+              <p className="mt-1 flex-1 text-[13px] leading-relaxed text-white/70">{c.d} {c.k === "winback" ? `To everyone who signed up without a page (${counts.new ?? 0}).` : `To everyone with a page (${counts.haspage ?? 0}).`}</p>
               <Link href={`/admin/emails?preset=${c.k}#compose`} className="mt-3 flex h-10 w-fit items-center rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#0b1a12]">Preview and send</Link>
             </div>
           ))}
@@ -92,7 +94,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Email everyone (Announcements)</h2>
         <p className="mt-1 text-[13.5px] text-muted">One message to a whole group of sellers (everyone, everyone with a page, trials…), personalised for each person, by email and, if you like, as a dashboard pop-up. Use &ldquo;Send me a test&rdquo; first.</p>
       </div>
-      <Composer counts={counts} preset={preset === "bio" || preset === "menu" ? preset : undefined} />
+      <Composer counts={counts} preset={preset === "bio" || preset === "menu" || preset === "helper" || preset === "winback" ? preset : undefined} />
     </div>
   );
 }

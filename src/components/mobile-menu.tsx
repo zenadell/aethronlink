@@ -41,7 +41,7 @@ export function MenuButton() {
   }, []);
   return (
     <span className="relative lg:hidden">
-      <button type="button" onClick={() => { setHint(false); openMenu(); }} aria-label="Open the menu: everything in Knotfy"
+      <button type="button" data-tour="menu" onClick={() => { setHint(false); openMenu(); }} aria-label="Open the menu: everything in Knotfy"
         className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.05)] transition active:scale-95">
         <IconMenu className="h-[19px] w-[19px]" />
       </button>
@@ -66,6 +66,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
   const start = useRef<{ x: number; y: number; t: number; horizontal: boolean | null } | null>(null);
   const [mounted, setMounted] = useState(false);
   const [seen, setSeen] = useState<string[]>([]);
+  const missRef = useRef("");
 
   useEffect(() => { setMounted(true); try { setSeen(JSON.parse(localStorage.getItem("kn-seen-new") || "[]")); } catch {} }, []);
   useEffect(() => { const o = () => setOpen(true); window.addEventListener(OPEN_EVT, o); return () => window.removeEventListener(OPEN_EVT, o); }, []);
@@ -78,7 +79,16 @@ export function MobileMenu({ data }: { data: MenuData }) {
     // Open now (not on a timer: tidying the address above re-runs this effect and would cancel it).
     if (window.innerWidth < 1024) setOpen(true);
   }, [wantsMenu]);
-  useEffect(() => { if (!open) { setQ(""); setDrag(0); } }, [open]);
+  useEffect(() => {
+    if (open) return;
+    // Searched and found nothing, then closed the menu: the smart helper may offer to find it.
+    if (missRef.current) {
+      const q = missRef.current; missRef.current = "";
+      (document.activeElement as HTMLElement | null)?.blur?.(); // the search box no longer has focus once the menu is closed
+      setTimeout(() => window.dispatchEvent(new CustomEvent("kn-search-miss", { detail: { q } })), 450);
+    }
+    setQ(""); setDrag(0);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -118,6 +128,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
     }).filter((g) => g.items.length);
   }, [q, data.hide, data.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const question = q.trim().split(/\s+/).length >= 3;
+  useEffect(() => { missRef.current = q.trim().length >= 3 && !groups.length ? q.trim() : ""; }, [q, groups.length]);
 
   const askHelper = () => { setOpen(false); window.dispatchEvent(new CustomEvent("kn-help", { detail: { text: q.trim() } })); };
   const copy = async () => { try { await navigator.clipboard.writeText(`https://${data.host}/${data.slug}`); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {} };

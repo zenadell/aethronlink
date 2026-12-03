@@ -6,6 +6,7 @@ import type { ProposedAction, Turn } from "@/lib/assistant/brain";
 import { fileToDataUrl } from "../ai/image";
 import { CopyButton } from "../copy";
 import { Orb } from "./orb";
+import { startTour, TOURS, type TourKey } from "@/lib/tours";
 export { Orb };
 
 /**
@@ -15,7 +16,7 @@ export { Orb };
 type Action = ProposedAction & { cost: string };
 type Msg =
   | { id: number; role: "user"; text: string; photos?: string[] }
-  | { id: number; role: "assistant"; text: string; action?: Action | null; state?: "pending" | "done" | "skipped"; go?: Go | null }
+  | { id: number; role: "assistant"; text: string; action?: Action | null; state?: "pending" | "done" | "skipped"; go?: Go | null; tour?: string | null }
   | { id: number; role: "result"; result: RunResult };
 type Poster = { id: string }; // the Signature poster changes apply to
 
@@ -59,8 +60,9 @@ export function AssistantDock() {
 
   // Opened from elsewhere (the menu's "Need help?"), optionally with a question to ask straight away.
   const pendingAsk = useRef<string>("");
+  const [asks, setAsks] = useState(0); // bumps so a question still goes through when the chat is already open
   useEffect(() => {
-    const onHelp = (e: Event) => { pendingAsk.current = ((e as CustomEvent<{ text?: string }>).detail?.text ?? "").trim(); setOpen(true); };
+    const onHelp = (e: Event) => { pendingAsk.current = ((e as CustomEvent<{ text?: string }>).detail?.text ?? "").trim(); setOpen(true); setAsks((n) => n + 1); };
     window.addEventListener("kn-help", onHelp);
     return () => window.removeEventListener("kn-help", onHelp);
   }, []);
@@ -72,9 +74,9 @@ export function AssistantDock() {
     const sent = photos;
     setMsgs((m) => [...m, { id: seq++, role: "user", text: t, photos: sent.length ? sent : undefined }]);
     startThink(async () => {
-      const r = await assistantSend({ text: t, history: history(), photos: photos.length, hasPoster: !!poster });
+      const r = await assistantSend({ text: t, history: history(), photos: photos.length, hasPoster: !!poster, path: window.location.pathname });
       if (!r.ok) { setError(r.error); return; }
-      setMsgs((m) => [...m, { id: seq++, role: "assistant", text: r.reply, action: r.action, state: r.action ? "pending" : undefined, go: r.go }]);
+      setMsgs((m) => [...m, { id: seq++, role: "assistant", text: r.reply, action: r.action, state: r.action ? "pending" : undefined, go: r.go, tour: r.tour }]);
     });
   };
   useEffect(() => {
@@ -82,7 +84,7 @@ export function AssistantDock() {
     const t = pendingAsk.current; pendingAsk.current = "";
     const h = setTimeout(() => send(t), 250);
     return () => clearTimeout(h);
-  }, [open, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, loaded, asks]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = (id: number, a: Action) => {
     setMsgs((m) => m.map((x) => (x.id === id && x.role === "assistant" ? { ...x, state: "done" } : x)));
     startRun(async () => {
@@ -148,7 +150,12 @@ export function AssistantDock() {
                 <Orb size={24} className="mt-0.5" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] leading-[1.55] tracking-[-0.01em] text-[#1d1d1f]"><Rich text={m.text} /></div>
-                  {m.go && <GoButton go={m.go} onGo={() => { if (window.innerWidth < 1024) setOpen(false); }} />}
+                  {(m.go || m.tour) && (
+                    <div className="flex flex-wrap gap-2">
+                      {m.tour && m.tour in TOURS && <button type="button" onClick={() => { setOpen(false); startTour(m.tour as TourKey); }} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-[#0b1a12] px-4 text-[14px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,.6)]"><span className="h-2 w-2 rounded-full bg-[#5ee39a]" />Show me step by step</button>}
+                      {m.go && <GoButton go={m.go} onGo={() => { if (window.innerWidth < 1024) setOpen(false); }} />}
+                    </div>
+                  )}
                   {m.action && (
                     <div className="mt-3 rounded-[20px] border border-black/[.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,.04),0_8px_24px_-14px_rgba(0,0,0,.18)]">
                       <p className="text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-[#1d1d1f]">{m.action.summary}</p>

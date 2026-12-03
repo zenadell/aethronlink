@@ -321,3 +321,14 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 .kn-spark { position: absolute; opacity: 0; filter: drop-shadow(0 0 4px rgba(158,240,198,.9)); animation: kn-spark ease-in-out infinite; }
 @keyframes kn-spark { 0%, 100% { transform: scale(.2) rotate(0deg); opacity: 0; } 45% { transform: scale(1) rotate(20deg); opacity: .95; } 70% { transform: scale(.6) rotate(35deg); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .kn-liquid, .kn-liquid-sheen, .kn-flake, .kn-spark { animation: none !important; } .kn-flake { display: none; } }
+
+/* ── Smart helper: the walk-through's glowing window around the exact button ── */
+.kn-tour-hole { box-shadow: 0 0 0 9999px rgba(6,16,11,.56), 0 0 0 2px #5ee39a, 0 0 28px 4px rgba(46,227,138,.45); animation: kn-tour-glow 2.4s ease-in-out infinite; }
+@keyframes kn-tour-glow { 0%,100% { box-shadow: 0 0 0 9999px rgba(6,16,11,.56), 0 0 0 2px #5ee39a, 0 0 22px 2px rgba(46,227,138,.35); } 50% { box-shadow: 0 0 0 9999px rgba(6,16,11,.56), 0 0 0 2px #8ff2bd, 0 0 36px 8px rgba(46,227,138,.55); } }
+/* The helper's face: a soft breathing ring that says "I'm here". */
+.kn-helper-orb { position: relative; }
+.kn-helper-orb::after { content: ""; position: absolute; inset: -5px; border-radius: 9999px; border: 2px solid rgba(46,227,138,.55); animation: kn-helper-breathe 2.8s ease-in-out infinite; }
+@keyframes kn-helper-breathe { 0%,100% { transform: scale(.92); opacity: .9; } 50% { transform: scale(1.12); opacity: 0; } }
+@keyframes kn-helper-in { from { transform: translateY(24px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+.kn-helper-in { animation: kn-helper-in .5s cubic-bezier(.2,.9,.25,1) both; }
+@media (prefers-reduced-motion: reduce) { .kn-tour-hole, .kn-helper-orb::after { animation: none !important; } .kn-helper-in { animation: none; } }

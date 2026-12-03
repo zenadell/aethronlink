@@ -35,7 +35,18 @@ export const ACTIONS = {
   resume_link: "Switch a paused link back on. Free.",
   request_google: "Ask the Knotfy team to send their page to Google (Pro and Business). If the page isn't complete, Knotfy shows them each missing step and sends the request by itself when it's done. Free.",
   request_featured: "Ask to be featured at the top of the knotfy.com home page for 7 days (Pro and Business). If the page isn't complete, Knotfy shows each missing step first and sends it by itself. Free.",
+  set_city: "Save their city on their page (value = the city as they said it, e.g. 'Lekki, Lagos'). Free.",
+  set_category: "Save what they sell (value = a category name like 'bags', 'beauty', 'food', 'hair', or their own words). Free.",
+  set_message: "Save the starting message buyers send when they tap Order on WhatsApp (value = written AS THE BUYER, e.g. 'Hi! I'd like to order from you'). Free.",
+  write_description: "Write a short description of their business from their page and save it (brief = anything they want mentioned, or ''). Free.",
+  set_delivery: "Save one delivery/payment detail (field = deliveryTime | deliveryAreas | paymentMethods | refundPolicy, value = their words). Free.",
+  name_product: "Give one product a name and/or price (index = its number on their page, 1 = the first photo; value = name or ''; price = price or ''). Free.",
 } as const;
+
+/** Step-by-step walk-throughs the helper can start ("Show me step by step"). */
+export const TOUR_CHOICES = { setup: "the whole page set-up, start to finish", logo: "adding a logo", photos: "adding product photos", products: "adding names and prices", bio: "writing the description", city: "adding their city", category: "choosing what they sell", promises: "delivery and payment details", social: "adding Instagram or TikTok", share: "putting their link in their bio", sale: "logging a sale", menu: "finding anything in the menu" } as const;
+type TourChoice = keyof typeof TOUR_CHOICES;
+const TourKey = z.enum([...(Object.keys(TOUR_CHOICES) as TourChoice[]), "none"]).describe("A step-by-step walk-through that would help them do it themselves (shows a 'Show me step by step' button), else 'none'");
 
 /** Places the assistant can send a seller to with a "Take me there" button (opens the exact field). */
 export const PLACES = {
@@ -79,6 +90,9 @@ const Action = z.object({
   ref: z.string().describe("log_sale buyer ref code like IG-K7Q2, or ''"),
   lang: z.enum(["english", "pidgin"]).describe("Poster/post language; pidgin only if they asked or write in pidgin"),
   tone: z.enum(["friendly", "premium", "pidgin", "urgent"]).describe("Post tone"),
+  value: z.string().describe("set_city/set_category/set_message/set_delivery/name_product: the value to save; else ''"),
+  field: z.enum(["deliveryTime", "deliveryAreas", "paymentMethods", "refundPolicy", ""]).describe("set_delivery: which detail; else ''"),
+  index: z.number().int().describe("name_product: the product's number on their page (1 = first photo); else 0"),
 });
 export type ProposedAction = z.infer<typeof Action>;
 
@@ -87,8 +101,9 @@ const Plan = z.object({
   action: Action.nullable().describe("ONE thing to do for them if they asked for it (or clearly want it), else null"),
   reply: z.string().describe("If no lookups are needed: the full answer. Else ''"),
   go: PlaceKey,
+  tour: TourKey,
 });
-const Answer = z.object({ reply: z.string().describe("Answer in plain, warm words, 1-5 short sentences (or numbered steps), citing exact facts. Use **bold** sparingly."), go: PlaceKey });
+const Answer = z.object({ reply: z.string().describe("Answer in plain, warm words, 1-5 short sentences (or numbered steps), citing exact facts. Use **bold** sparingly."), go: PlaceKey, tour: TourKey });
 
 const naira = (k: number) => "\u20a6" + (k / 100).toLocaleString("en");
 const MONTHLY_PRICE = { starter: price("starter", "monthly").amount, pro: price("pro", "monthly").amount, business: price("business", "monthly").amount };
@@ -173,8 +188,8 @@ async function runLookup(c: Ctx, name: Lookup, days: number): Promise<string> {
 
 export type Turn = { role: "user" | "assistant"; text: string };
 
-export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean; studioOn?: boolean; appOn?: boolean; reviewsOn?: boolean }) {
-  if (!aiOn()) return { reply: "The assistant isn't switched on yet. Everything is still in your dashboard menu.", action: null as ProposedAction | null, go: null as Place | null };
+export async function think(c: Ctx, message: string, history: Turn[], ctx: { photos: number; hasPoster: boolean; postersOn?: boolean; studioOn?: boolean; appOn?: boolean; reviewsOn?: boolean; path?: string; smart?: boolean }) {
+  if (!aiOn()) return { reply: "The assistant isn't switched on yet. Everything is still in your dashboard menu.", action: null as ProposedAction | null, go: null as Place | null, tour: null as TourChoice | null };
   const u = c.user;
   const today = new Date().toDateString();
   const system = `You are the Knotfy helper inside ${u.businessName ?? u.name}'s Knotfy dashboard. Today is ${today}.
@@ -183,17 +198,19 @@ ${KNOWLEDGE}${ctx.appOn ? `\n${KNOWLEDGE_APP}` : ""}${ctx.reviewsOn ? `\n${KNOWL
 You can look things up:\n${Object.entries(LOOKUPS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 You can propose ONE action, which the seller confirms before it runs:\n${Object.entries(ACTIONS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}
 Rules: only propose an action when they ask for it or clearly want it; fill only the fields you know (never invent prices, amounts or names). If something needed is missing (e.g. the amount for a sale), ask for it instead of proposing. When you propose, the reply says what will happen and what it costs. For anything you can't do, point them to the right dashboard page. Never claim something was done: actions run only after they confirm.
-${ctx.studioOn === false ? "Posts and posters (design_poster, edit_poster, write_post) are not switched on for them: never propose these; say they're coming soon. " : ""}In this chat: ${ctx.photos} photo(s) attached${ctx.hasPoster ? "; a poster is showing (edit_poster can change it)" : ""}.${ctx.postersOn === false ? " Posters are COMING SOON: never propose design_poster or edit_poster; if asked, say poster design is coming soon." : ""}`;
+${ctx.studioOn === false ? "Posts and posters (design_poster, edit_poster, write_post) are not switched on for them: never propose these; say they're coming soon. " : ""}${ctx.path ? `They are on this dashboard page right now: ${ctx.path}. ` : ""}${ctx.smart ? `You can DO small things for them (they confirm first): set_city, set_category, set_message, write_description, set_delivery, name_product. When they ask to change one of these, propose it with the exact value. When they'd rather learn to do it themselves, or ask "how", set "tour" to the matching walk-through so they get a "Show me step by step" button. ` : "Never propose set_city, set_category, set_message, write_description, set_delivery or name_product; never set a tour. "}In this chat: ${ctx.photos} photo(s) attached${ctx.hasPoster ? "; a poster is showing (edit_poster can change it)" : ""}.${ctx.postersOn === false ? " Posters are COMING SOON: never propose design_poster or edit_poster; if asked, say poster design is coming soon." : ""}`;
   const convo = history.slice(-8).map((t) => `${t.role === "user" ? "Seller" : "Assistant"}: ${t.text}`).join("\n");
   const plan = await askJSON(Plan, system, `${convo}\nSeller: ${message}`, { effort: "low", maxTokens: 1500, name: "assistant-plan" });
-  if (!plan) return { reply: "Sorry, I couldn't think that through just now. Try again in a moment.", action: null, go: null };
-  const blocked = ctx.studioOn === false ? ["design_poster", "edit_poster", "write_post"] : [];
+  if (!plan) return { reply: "Sorry, I couldn't think that through just now. Try again in a moment.", action: null, go: null, tour: null };
+  const smartOnly = ["set_city", "set_category", "set_message", "write_description", "set_delivery", "name_product"];
+  const blocked = [...(ctx.studioOn === false ? ["design_poster", "edit_poster", "write_post"] : []), ...(ctx.smart ? [] : smartOnly)];
+  const tourOf = (t: string | undefined) => (ctx.smart && t && t !== "none" ? (t as TourChoice) : null);
   const action = plan.action && !blocked.includes(plan.action.kind) && (plan.action.kind !== "edit_poster" || ctx.hasPoster) ? plan.action : null;
   const place = (g: string | undefined) => (g && g !== "none" ? (g as Place) : null);
-  if (!plan.lookups.length) return { reply: plan.reply || (action ? action.summary : "How can I help?"), action, go: place(plan.go) };
+  if (!plan.lookups.length) return { reply: plan.reply || (action ? action.summary : "How can I help?"), action, go: place(plan.go), tour: tourOf(plan.tour) };
   const data = await Promise.all(plan.lookups.slice(0, 3).map((l) => runLookup(c, l.name, Math.min(365, Math.max(1, l.days || 30)))));
   const ans = await askJSON(Answer, `${system}\nAnswer only from the data below. If it can't answer, say what's missing.`, `${convo}\nSeller: ${message}\n\nData:\n${data.join("\n\n")}${action ? `\n\nYou are also proposing: ${action.summary}` : ""}`, { effort: "low", maxTokens: 1200, name: "assistant-answer" });
-  return { reply: ans?.reply ?? data.join("\n"), action, go: place(ans?.go) ?? place(plan.go) };
+  return { reply: ans?.reply ?? data.join("\n"), action, go: place(ans?.go) ?? place(plan.go), tour: tourOf(ans?.tour) ?? tourOf(plan.tour) };
 }
 
 /** Match a channel the seller named to one of their channels (name, key or preset). */

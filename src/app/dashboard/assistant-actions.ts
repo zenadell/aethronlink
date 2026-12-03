@@ -16,13 +16,13 @@ import { PLACES, type Place } from "@/lib/assistant/brain";
 const DAILY_CAP = 150;
 const COST: Record<ActionKind, string> = {
   design_poster: "Uses 1 poster credit", edit_poster: "Uses 1 poster credit", write_post: "Uses 1 AI action",
-  create_channel: "Free", log_sale: "Free", pause_link: "Free", resume_link: "Free", request_google: "Free", request_featured: "Free",
+  create_channel: "Free", log_sale: "Free", pause_link: "Free", resume_link: "Free", request_google: "Free", request_featured: "Free", set_city: "Free", set_category: "Free", set_message: "Free", write_description: "Free", set_delivery: "Free", name_product: "Free",
 };
 
 export type Go = { label: string; href: string };
-export type AssistantReply = { ok: true; reply: string; action: (ProposedAction & { cost: string }) | null; go?: Go | null } | { ok: false; error: string };
+export type AssistantReply = { ok: true; reply: string; action: (ProposedAction & { cost: string }) | null; go?: Go | null; tour?: string | null } | { ok: false; error: string };
 
-export async function assistantSend(input: { text: string; history: Turn[]; photos: number; hasPoster: boolean }): Promise<AssistantReply> {
+export async function assistantSend(input: { text: string; history: Turn[]; photos: number; hasPoster: boolean; path?: string }): Promise<AssistantReply> {
   const user = await requireUser();
   const text = String(input.text ?? "").trim().slice(0, 1500);
   if (!text) return { ok: false, error: "Type a message." };
@@ -32,10 +32,11 @@ export async function assistantSend(input: { text: string; history: Turn[]; phot
   }
   await db.assistantMessage.create({ data: { userId: user.id, role: "user", text } });
   const history = (input.history ?? []).slice(-8).map((t) => ({ role: t.role === "assistant" ? "assistant" as const : "user" as const, text: String(t.text).slice(0, 1500) }));
-  const [postersOn, studioOn, appOn, reviewsOn] = await Promise.all([featureFor("posters", user), featureFor("assistant", user), featureFor("homeApp", user), featureFor("buyerReviews", user)]);
-  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn, studioOn, appOn, reviewsOn });
+  const [postersOn, studioOn, appOn, reviewsOn, smart] = await Promise.all([featureFor("posters", user), featureFor("assistant", user), featureFor("homeApp", user), featureFor("buyerReviews", user), featureFor("smartHelp", user)]);
+  const path = String(input.path ?? "").startsWith("/dashboard") ? String(input.path).slice(0, 80) : "";
+  const out = await think({ user }, text, history, { photos: Math.max(0, Math.min(6, Number(input.photos) || 0)), hasPoster: !!input.hasPoster, postersOn, studioOn, appOn, reviewsOn, path, smart });
   await db.assistantMessage.create({ data: { userId: user.id, role: "assistant", text: out.reply.slice(0, 4000) } });
-  return { ok: true, reply: out.reply, action: out.action ? { ...out.action, cost: COST[out.action.kind] } : null, go: out.go ? await placeLink(user.id, out.go) : null };
+  return { ok: true, reply: out.reply, action: out.action ? { ...out.action, cost: COST[out.action.kind] } : null, go: out.go ? await placeLink(user.id, out.go) : null, tour: out.tour ?? null };
 }
 
 /** A "Take me there" button: the label and the exact spot (their own page for "my_page"). */
@@ -140,6 +141,32 @@ export async function assistantRun(a: ProposedAction, ctx: { photoIds: string[];
       const r = await requestFeatured();
       if (r.error) return { ok: false, error: r.error, upgrade: r.error.includes("Pro and Business") };
       return { ok: true, kind: "text", text: r.ok ?? "Done.", go: r.go ? { label: "Show me the first step", href: r.go } : undefined };
+    }
+    // Smart helper: one careful change at a time, only after they tapped "Do it".
+    case "set_city":
+    case "set_category":
+    case "set_message":
+    case "write_description":
+    case "set_delivery":
+    case "name_product": {
+      if (!(await featureFor("smartHelp", user))) return { ok: false, error: "That isn't switched on yet. Use the button to open the right page." };
+      const ch = await import("@/lib/helper/changes");
+      let r: { ok?: string; error?: string };
+      if (a.kind === "set_city") r = await ch.setCity(link.id, link.slug, a.value);
+      else if (a.kind === "set_category") r = await ch.setCategory(link.id, link.slug, a.value);
+      else if (a.kind === "set_message") {
+        const { sellerVoice } = await import("@/lib/message-check");
+        if (sellerVoice(a.value)) return { ok: false, error: "That reads like you talking. The starting message is what the BUYER sends you, like \u201cHi! I'd like to order from you.\u201d Tell me again and I'll set it." };
+        r = await ch.setMessage(link.id, link.slug, a.value);
+      } else if (a.kind === "set_delivery") r = a.field ? await ch.setPromise(link.id, link.slug, a.field, a.value) : { error: "Tell me which detail: delivery time, where you deliver, payment, or refunds." };
+      else if (a.kind === "name_product") r = await ch.setProduct(link.id, link.slug, a.index, a.value, a.price);
+      else {
+        const { writeBio } = await import("./bio-actions");
+        const w = await writeBio({ linkId: link.id, mode: "page" });
+        r = w.bio ? await ch.setBio(link.id, link.slug, w.bio) : { error: w.error ?? "I couldn't write it just now. Try again in a moment." };
+        if (w.bio && r.ok) return { ok: true, kind: "text", text: "Done. Here's your new description, now on your page:", copy: w.bio, go: { label: "See my page", href: `/p/${link.slug}` } };
+      }
+      return r.ok ? { ok: true, kind: "text", text: r.ok, go: { label: "See my page", href: `/p/${link.slug}` } } : { ok: false, error: r.error ?? "That didn't work. Try again." };
     }
     case "pause_link":
     case "resume_link": {

@@ -364,7 +364,7 @@ export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?
         <p className="mt-2 px-1 text-[12px] leading-relaxed text-faint">Knotfy also shows facts you can&apos;t edit: time on Knotfy, how long you&apos;ve kept your number, and sales you&apos;ve logged.</p>
       </section>
       <div className={dirty || pending ? "sticky bottom-[76px] z-10 lg:bottom-4" : ""}>
-        <button disabled={pending || !dirty} className="h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.6)] transition hover:bg-black disabled:bg-transparent disabled:text-muted disabled:shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">
+        <button data-tour="save" disabled={pending || !dirty} className="h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.6)] transition hover:bg-black disabled:bg-transparent disabled:text-muted disabled:shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">
           {pending ? "Saving…" : dirty ? "Save changes" : state?.ok ? "Saved ✓" : "All changes saved"}
         </button>
       </div>
