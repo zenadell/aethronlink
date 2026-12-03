@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconChart, IconCoins, IconGear, IconGift, IconHome, IconLink, IconMegaphone, IconProfile, IconSpark, IconUsers } from "./icons";
 import { LinkPending } from "./nav-pending";
+import { NAV_GROUPS } from "./nav-groups";
 
 const items = [
   { href: "/dashboard", label: "Overview", short: "Home", Icon: IconHome, exact: true, tab: true },
@@ -32,19 +33,33 @@ const NewBadge = () => <span className="ml-auto rounded-full bg-[#00c46a] px-1.5
 
 const isActive = (path: string, href: string, exact?: boolean) => (exact ? path === href : path.startsWith(href));
 
-export function SideNav({ hide = [], fresh = [] }: { hide?: string[]; fresh?: string[] }) {
+/** Laptop sidebar: the same groups as the phone menu (nav-groups), compact, with the plain-words hint on hover. */
+export function SideNav({ hide = [], fresh = [], slug = null }: { hide?: string[]; fresh?: string[]; slug?: string | null }) {
   const path = usePathname();
   const isNew = useFresh(fresh, path);
   return (
-    <div className="space-y-0.5">
-      {items.filter((x) => !hide.includes(x.href)).map(({ href, label, Icon, exact, ai }) => {
-        const on = isActive(path, href, exact);
+    <div className="space-y-3">
+      {NAV_GROUPS.map((g) => {
+        const list = g.items.filter((it) => !hide.includes(it.href) && (it.href !== "@mypage" || slug));
+        if (!list.length) return null;
         return (
-          <Link key={href} href={href} className={`flex h-9 items-center gap-3 rounded-[11px] px-2.5 text-[13.5px] transition active:scale-[.98] ${on ? "bg-black/[.05] font-medium text-ink" : "text-ink-2 hover:bg-black/[.03] hover:text-ink"}`}>
-            <Icon className={`h-[18px] w-[18px] ${on ? "text-ink" : "text-muted"}`} /> {label}
-            {isNew(href) ? <NewBadge /> : ai && <span className="ml-auto rounded-full bg-[#efeaff] px-1.5 py-px text-[10px] font-semibold text-[#5a3fe0]">AI</span>}
-            <LinkPending dot={!ai} />
-          </Link>
+          <div key={g.key}>
+            <p className="px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted/80">{g.label}</p>
+            <div className="space-y-0.5">
+              {list.map(({ href, label, desc, Icon, exact, ai, external }) => {
+                const to = href === "@mypage" ? `/p/${slug}` : href;
+                const on = !external && isActive(path, href, exact);
+                return (
+                  <Link key={href} href={to} target={external ? "_blank" : undefined} title={desc} className={`flex h-[34px] items-center gap-3 rounded-[11px] px-2.5 text-[13.5px] transition active:scale-[.98] ${on ? "bg-black/[.05] font-medium text-ink" : "text-ink-2 hover:bg-black/[.03] hover:text-ink"}`}>
+                    <Icon className={`h-[18px] w-[18px] ${on ? "text-ink" : "text-muted"}`} /> {label}
+                    {external && <span className="text-[11px] text-muted">↗</span>}
+                    {isNew(href) ? <NewBadge /> : ai && <span className="ml-auto rounded-full bg-[#efeaff] px-1.5 py-px text-[10px] font-semibold text-[#5a3fe0]">AI</span>}
+                    <LinkPending dot={!ai} />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         );
       })}
     </div>

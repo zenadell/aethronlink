@@ -57,6 +57,13 @@ export function AssistantDock() {
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Opened from elsewhere (the menu's "Need help?"), optionally with a question to ask straight away.
+  const pendingAsk = useRef<string>("");
+  useEffect(() => {
+    const onHelp = (e: Event) => { pendingAsk.current = ((e as CustomEvent<{ text?: string }>).detail?.text ?? "").trim(); setOpen(true); };
+    window.addEventListener("kn-help", onHelp);
+    return () => window.removeEventListener("kn-help", onHelp);
+  }, []);
   const history = (): Turn[] => msgs.flatMap((m) => (m.role === "user" || m.role === "assistant" ? [{ role: m.role, text: m.text }] : []));
   const send = (raw?: string) => {
     const t = (raw ?? text).trim();
@@ -70,6 +77,12 @@ export function AssistantDock() {
       setMsgs((m) => [...m, { id: seq++, role: "assistant", text: r.reply, action: r.action, state: r.action ? "pending" : undefined, go: r.go }]);
     });
   };
+  useEffect(() => {
+    if (!open || !loaded || !pendingAsk.current) return;
+    const t = pendingAsk.current; pendingAsk.current = "";
+    const h = setTimeout(() => send(t), 250);
+    return () => clearTimeout(h);
+  }, [open, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = (id: number, a: Action) => {
     setMsgs((m) => m.map((x) => (x.id === id && x.role === "assistant" ? { ...x, state: "done" } : x)));
     startRun(async () => {

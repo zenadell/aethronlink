@@ -30,6 +30,7 @@ import { WelcomeGuide } from "@/components/welcome-guide";
 import { ProgressNudge } from "@/components/progress-nudge";
 import { CommunityPopup } from "@/components/community-popup";
 import { JourneyBar } from "@/components/journey-bar";
+import { MenuButton, MobileMenu } from "@/components/mobile-menu";
 import { InstallApp } from "@/components/install-app";
 import { resolveJourney } from "@/lib/journey";
 
@@ -116,6 +117,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const name = user.businessName ?? user.name;
   const main = links[0];
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
+  // The phone menu's header: their logo (if they've added one) and what their plan needs, if anything.
+  const menuLogo = main ? (await db.linkPhoto.findFirst({ where: { linkId: main.id, kind: "logo" }, select: { id: true } }).catch(() => null))?.id ?? null : null;
+  const planCta = acc.state === "trial" ? "Choose a plan" : acc.state === "grace" || acc.state === "expired" ? "Renew" : null;
   const shield = !main ? null : links.some((l) => l.useBackup) ? "backup" : links.some((l) => l.backupPhone) ? "ready" : "off";
 
 
@@ -145,13 +149,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <LinkButton href="/dashboard/links/new" variant="secondary" className="!h-10 w-full !text-[13.5px]"><IconPlus /> New link</LinkButton>
         </div>
 
-        <nav className="mt-6"><SideNav hide={hidden} fresh={newHrefs} /></nav>
+        <nav className="mt-5 min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:thin]"><SideNav hide={hidden} fresh={newHrefs} slug={main?.slug ?? null} /></nav>
 
-        <div className="mt-auto space-y-2 px-1">
-          <Link href="/dashboard/community" className="flex items-center gap-2.5 rounded-[14px] px-2.5 py-2.5 text-[12.5px] text-ink-2 transition hover:bg-black/[.035]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M17 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 7 18.5V20M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2.2-2.9M16 5.2a3 3 0 0 1 0 5.6M4 19v-1a3 3 0 0 1 2.2-2.9M8 5.2a3 3 0 0 0 0 5.6" /></svg>
-            Knotfy community
-          </Link>
+        <div className="space-y-2 border-t border-black/[.05] px-1 pt-2">
           {shield && (
             <Link href={main ? `/dashboard/links/${main.id}#settings` : "#"} className="flex items-center gap-2.5 rounded-[14px] px-2.5 py-2.5 text-[12.5px] transition hover:bg-black/[.035]">
               <span className={`h-2 w-2 rounded-full ${shield === "ready" ? "bg-[#00c46a]" : shield === "backup" ? "bg-[#f5a524]" : "bg-black/20"}`} />
@@ -165,7 +165,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div className="relative z-10 min-w-0 pb-28 lg:pb-12">
         <header className="sticky top-0 z-30 border-b border-black/[.06] bg-[#f7f7f5]/85 backdrop-blur-xl backdrop-saturate-150">
           <div className="mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-10">
-            <Link href="/dashboard" className="lg:hidden"><Logo size={24} /></Link>
+            <span className="flex items-center gap-2.5 lg:hidden"><MenuButton /><Link href="/dashboard" aria-label="Knotfy home"><Logo size={24} /></Link></span>
             {main ? (
               <div className="hidden items-center gap-2 lg:flex">
                 <span className="relative flex h-2 w-2"><span className="ping-soft absolute inset-0 rounded-full bg-brand" /><span className="relative h-2 w-2 rounded-full bg-brand" /></span>
@@ -190,6 +190,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
       <TabBar hide={hidden} fresh={newHrefs} />
+      <MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs }} />
       {/* The helper is for everyone, always: many sellers are new to phones and dashboards. */}
       <AssistantDock />
       {!viewing && <NoticeSheet notice={notice} />}
