@@ -21,7 +21,7 @@ const SEEN = "kn-notice-seen";
 const seenIds = (): string[] => { try { return JSON.parse(sessionStorage.getItem(SEEN) || "[]"); } catch { return []; } };
 const remember = (id: string) => { try { sessionStorage.setItem(SEEN, JSON.stringify([...seenIds(), id].slice(-50))); } catch {} };
 
-export function NoticeSheet({ notice }: { notice: { id: string; title: string; body: string; ctaLabel: string; ctaHref: string } | null }) {
+export function NoticeSheet({ notice }: { notice: { id: string; title: string; body: string; ctaLabel: string; ctaHref: string; image?: string } | null }) {
   const [want, setOpen] = useState(false);
   const open = usePopupTurn(`notice:${notice?.id ?? ""}`, want, POPUP.notice); // waits its turn behind other pop-ups
   const [showIncluded, setShowIncluded] = useState(false);
@@ -60,8 +60,11 @@ export function NoticeSheet({ notice }: { notice: { id: string; title: string; b
     <StatusSheet open={open} state="success" onClose={close} title={notice.title} body={notice.body}
       actions={[...(notice.ctaHref ? [{ label: notice.ctaLabel || "View my page", href: notice.ctaHref, primary: true }] : []), { label: "Go to my dashboard", href: "/dashboard", primary: !notice.ctaHref }, { label: "Close" }]} />
   );
+  // An announcement with a picture (e.g. a before/after of a redesign): the picture replaces the badge.
+  // eslint-disable-next-line @next/next/no-img-element
+  const pic = notice.image ? <img src={notice.image} alt="" className="w-full rounded-[18px] shadow-[0_0_0_1px_rgba(0,0,0,.06)]" /> : undefined;
   return (
-    <StatusSheet open={open} state="success" onClose={close} title={notice.title} body={notice.body}
+    <StatusSheet open={open} state="success" icon={pic} onClose={close} title={notice.title} body={notice.body}
       actions={notice.ctaHref ? [{ label: "Close" }, { label: notice.ctaLabel || "Open", href: notice.ctaHref, primary: true }] : [{ label: "Close", primary: true }]} />
   );
 }

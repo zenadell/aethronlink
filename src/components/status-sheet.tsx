@@ -80,7 +80,7 @@ export function StatusSheet({ open, state, title, body, actions = [], onClose, i
         <div className="mx-auto mb-6 h-[5px] w-10 rounded-full bg-black/[.12] sm:hidden" />
         {icon ? <div className="mx-auto max-w-[340px]">{icon}</div> : <div key={state} className="flex justify-center">{state === "working" ? <Plane /> : state === "success" ? <Badge /> : <Warning />}</div>}
         <p className="mt-5 text-[20px] font-semibold tracking-[-0.02em] text-ink">{title}</p>
-        {body && <div className={`mx-auto mt-1.5 text-[14px] leading-relaxed text-muted ${icon ? "max-w-[340px]" : "max-w-[300px]"}`}>{body}</div>}
+        {body && <div className={`mx-auto mt-1.5 whitespace-pre-line text-[14px] leading-relaxed text-muted ${icon ? "max-w-[340px]" : "max-w-[300px]"}`}>{body}</div>}
         {state === "working" ? (
           <div className="mt-6 flex justify-center"><span className="inline-flex h-11 items-center gap-2.5 rounded-full bg-ink px-5 text-[14px] font-semibold text-white">Please wait<span className="kn-spin h-4 w-4 rounded-full border-2 border-white/30 border-t-white" /></span></div>
         ) : (

@@ -648,6 +648,7 @@ model UserNotice {
   body      String
   ctaLabel  String    @default("")
   ctaHref   String    @default("")
+  image     String    @default("") // optional picture shown at the top of the pop-up (a path on knotfy.com)
   readAt    DateTime?
   createdAt DateTime  @default(now())
 

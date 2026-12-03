@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_GROUPS, TONES, isActive, type NavItem } from "./nav-groups";
 import { IconChat, IconChevron, IconClose, IconMenu, IconSearch } from "./icons";
 import { Avatar } from "./avatar";
@@ -56,6 +56,7 @@ export function MenuButton() {
 
 export function MobileMenu({ data }: { data: MenuData }) {
   const path = usePathname();
+  const wantsMenu = useSearchParams().get("menu") === "1"; // e.g. an announcement's "Open the menu" button
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [drag, setDrag] = useState(0); // px the panel is dragged left while closing with a swipe
@@ -68,6 +69,14 @@ export function MobileMenu({ data }: { data: MenuData }) {
   useEffect(() => { setMounted(true); try { setSeen(JSON.parse(localStorage.getItem("kn-seen-new") || "[]")); } catch {} }, []);
   useEffect(() => { const o = () => setOpen(true); window.addEventListener(OPEN_EVT, o); return () => window.removeEventListener(OPEN_EVT, o); }, []);
   useEffect(() => { setOpen(false); }, [path]); // tapped an item: close as the page changes
+  useEffect(() => {
+    if (!wantsMenu) return;
+    const u = new URL(window.location.href);
+    u.searchParams.delete("menu");
+    window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+    // Open now (not on a timer: tidying the address above re-runs this effect and would cancel it).
+    if (window.innerWidth < 1024) setOpen(true);
+  }, [wantsMenu]);
   useEffect(() => { if (!open) { setQ(""); setDrag(0); } }, [open]);
   useEffect(() => {
     if (!open) return;

@@ -7,7 +7,8 @@ export type EmailBlock =
   | { type: "rows"; items: { label: string; value: string; mono?: boolean }[] }
   | { type: "note"; html: string }
   | { type: "big"; label: string; value: string }
-  | { type: "list"; items: { title: string; body: string }[] };
+  | { type: "list"; items: { title: string; body: string }[] }
+  | { type: "image"; src: string; alt: string };
 
 export type EmailContent = {
   preheader: string;
@@ -39,6 +40,8 @@ function block(b: EmailBlock) {
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0">${b.items
         .map((s) => `<tr><td valign="top" style="width:26px;padding:0 0 12px"><div style="width:18px;height:18px;margin-top:2px;border-radius:9px;background:#e3f9ee;color:#05663a;font-size:11px;font-weight:700;line-height:18px;text-align:center">&#10003;</div></td><td style="padding:0 0 12px;font-size:15px;line-height:1.55;color:#424245"><b style="color:#1d1d1f">${esc(s.title)}</b> ${s.body}</td></tr>`)
         .join("")}</table>`;
+    case "image":
+      return `<img src="${esc(b.src)}" alt="${esc(b.alt)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;margin:22px 0 0;border-radius:16px;border:1px solid #ececf0" />`;
     case "steps":
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0">${b.items
         .map((s, i) => `<tr><td valign="top" style="width:34px;padding:0 0 16px"><div style="width:26px;height:26px;border-radius:13px;background:#0a9f5c;color:#fff;font-size:13px;font-weight:700;line-height:26px;text-align:center">${i + 1}</div></td><td style="padding:2px 0 16px"><div style="font-size:15px;font-weight:600;color:#1d1d1f">${esc(s.title)}</div><div style="margin-top:2px;font-size:14px;line-height:1.5;color:#6e6e73">${s.body}</div></td></tr>`)

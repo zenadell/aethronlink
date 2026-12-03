@@ -24,13 +24,19 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
       <div><h1 className="text-[34px] font-semibold leading-none tracking-[-0.04em]">Emails</h1><p className="mt-2 text-[14px] text-muted">Announcements go out as optional emails: they include an unsubscribe link and skip people who opted out ({unsub}).</p></div>
       <section className="rounded-[26px] bg-[#0b1a12] p-5 text-white sm:p-6">
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#5ee39a]">Quick send</p>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0 max-w-xl">
-            <h2 className="text-[19px] font-semibold">Link in bio reminder</h2>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-white/70">Every seller with a page ({counts.haspage ?? 0}) gets an email and a dashboard pop-up with <b className="text-white">their own link</b> (knotfy.com/their-name) and how to paste it in their Instagram and TikTok bio. You see the preview and confirm before anything is sent.</p>
-          </div>
-          <Link href="/admin/emails?preset=bio#compose" className="flex h-11 items-center rounded-full bg-white px-5 text-[14px] font-semibold text-[#0b1a12]">Preview and send</Link>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          {[
+            { k: "menu", t: "New menu announcement", d: "A before-and-after picture of the new ☰ menu, by email and dashboard pop-up. The button opens the menu on their phone." },
+            { k: "bio", t: "Link in bio reminder", d: "Each seller's own link (knotfy.com/their-name) and how to paste it in their Instagram and TikTok bio." },
+          ].map((c) => (
+            <div key={c.k} className="flex flex-col rounded-[20px] bg-white/[.06] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]">
+              <h2 className="text-[16.5px] font-semibold">{c.t}</h2>
+              <p className="mt-1 flex-1 text-[13px] leading-relaxed text-white/70">{c.d} To everyone with a page ({counts.haspage ?? 0}).</p>
+              <Link href={`/admin/emails?preset=${c.k}#compose`} className="mt-3 flex h-10 w-fit items-center rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#0b1a12]">Preview and send</Link>
+            </div>
+          ))}
         </div>
+        <p className="mt-3 text-[12px] text-white/55">You always see the preview first, can send yourself a test, and must tick the confirm box before anyone gets it.</p>
       </section>
       <div className="flex flex-wrap gap-2">
         {kinds.sort((a, b) => b._count - a._count).map((k) => <span key={k.kind} className="rounded-full bg-white px-3 py-1.5 text-[12.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">{k.kind.replace(/_/g, " ")} <b className="tabular text-ink">{k._count}</b></span>)}
@@ -86,7 +92,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Email everyone (Announcements)</h2>
         <p className="mt-1 text-[13.5px] text-muted">One message to a whole group of sellers (everyone, everyone with a page, trials…), personalised for each person, by email and, if you like, as a dashboard pop-up. Use &ldquo;Send me a test&rdquo; first.</p>
       </div>
-      <Composer counts={counts} preset={preset === "bio" ? "bio" : undefined} />
+      <Composer counts={counts} preset={preset === "bio" || preset === "menu" ? preset : undefined} />
     </div>
   );
 }

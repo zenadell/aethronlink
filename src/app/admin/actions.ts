@@ -238,12 +238,15 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
   if (!(seg in SEGMENTS)) return { error: "Choose who gets it." };
   const subject = String(fd.get("subject") ?? "").trim().slice(0, 120);
   const heading = String(fd.get("heading") ?? "").trim().slice(0, 120) || subject;
-  const body = String(fd.get("body") ?? "").trim().slice(0, 4000);
+  const body = String(fd.get("body") ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 4000); // forms send \r\n line breaks
   const cta = String(fd.get("cta") ?? "").trim().slice(0, 40) || "Open my dashboard";
   const { DESTINATIONS } = await import("@/lib/admin/segments");
   const href = String(fd.get("href") ?? "/dashboard");
   const dest = href in DESTINATIONS ? href : "/dashboard";
   const popup = fd.get("popup") === "1";
+  const { PICTURES } = await import("@/lib/admin/segments");
+  const imgIn = String(fd.get("image") ?? "");
+  const image = imgIn && imgIn in PICTURES ? imgIn : "";
   if (!subject || body.length < 10) return { error: "Add a subject and a message." };
   // "Send me a test": the exact email to the admin's own inbox and the pop-up in their own dashboard.
   const test = fd.get("mode") === "test";
@@ -270,6 +273,7 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
     const r = await deliver(u, test ? "broadcast_test" : "broadcast", key, (test ? "[Test] " : "") + fill(subject, u), {
       preheader: b.replace(/^Hi [^,\n]*,\s*/, "").slice(0, 90), heading: fill(heading, u),
       blocks: [
+        ...(image ? [{ type: "image" as const, src: `${app()}${image}`, alt: fill(heading, u) }] : []),
         ...b.split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })),
         ...(withLink && u.links[0] ? [{ type: "big" as const, label: "Your Knotfy link (copy this)", value: `${host}/${u.links[0].slug}` }] : []),
       ],
@@ -284,9 +288,10 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
     const short = (u: (typeof users)[number]) => {
       const paras = fill(body, u).split(/\n\s*\n/).filter((p) => !/^Hi [^,]*,$/.test(p.trim()));
       const linkPara = withLink ? paras.find((p) => p.includes(host)) : undefined;
-      return [paras[0], linkPara && linkPara !== paras[0] ? linkPara : ""].filter(Boolean).join(" ").slice(0, 420);
+      const second = linkPara && linkPara !== paras[0] ? linkPara : paras[1] && (paras[0].length + paras[1].length) < 420 ? paras[1] : "";
+      return [paras[0], second].filter(Boolean).join("\n\n").slice(0, 460);
     };
-    popped = (await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: fill(heading, u), body: short(u), ctaLabel: cta, ctaHref: dest })) })).count;
+    popped = (await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: fill(heading, u), body: short(u), ctaLabel: cta, ctaHref: dest, image })) })).count;
   }
   if (test) return sent ? { ok: `Test sent to ${users[0].email}${popup ? ". Open your dashboard (as yourself) to see the pop-up" : ""}. Nobody else got anything.` } : { error: `The test email to ${users[0].email} didn't go out. See Recent failures above.` };
   await audit(admin.id, "broadcast", null, `${SEGMENTS[seg]} · "${subject}" · sent ${sent}, skipped ${skipped}`);

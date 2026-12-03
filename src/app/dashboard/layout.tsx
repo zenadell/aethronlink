@@ -50,7 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     impersonating(),
     // A message from the Knotfy team (e.g. "You've been upgraded to Pro"), shown once.
     // New-feature news ("New: …") waits until the seller has a link; before that, those pages can't be used.
-    db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...((await db.link.count({ where: { userId: uid } })) ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true } }),
+    db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...((await db.link.count({ where: { userId: uid } })) ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true, image: true } }),
     featureOn("referrals"),
   ]);
   // An unfinished page: the next step as a return pop-up (unless they came from that step's email lately).
@@ -190,7 +190,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
       <TabBar hide={hidden} fresh={newHrefs} />
-      <MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs }} />
+      <Suspense><MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs }} /></Suspense>
       {/* The helper is for everyone, always: many sellers are new to phones and dashboards. */}
       <AssistantDock />
       {!viewing && <NoticeSheet notice={notice} />}
