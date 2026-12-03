@@ -6,8 +6,8 @@ import { founder, team } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
-export default async function Emails({ searchParams }: { searchParams: Promise<{ test?: string; to?: string }> }) {
-  const { test, to } = await searchParams;
+export default async function Emails({ searchParams }: { searchParams: Promise<{ test?: string; to?: string; preset?: string }> }) {
+  const { test, to, preset } = await searchParams;
   const [counts, kinds, failures, missedWelcome, sent] = await Promise.all([
     segmentCounts(),
     db.emailLog.groupBy({ by: ["kind"], where: { sentAt: { gte: new Date(Date.now() - 30 * 864e5) } }, _count: true }),
@@ -21,6 +21,16 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
   return (
     <div className="space-y-5">
       <div><h1 className="text-[34px] font-semibold leading-none tracking-[-0.04em]">Emails</h1><p className="mt-2 text-[14px] text-muted">Announcements go out as optional emails: they include an unsubscribe link and skip people who opted out ({unsub}).</p></div>
+      <section className="rounded-[26px] bg-[#0b1a12] p-5 text-white sm:p-6">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#5ee39a]">Quick send</p>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0 max-w-xl">
+            <h2 className="text-[19px] font-semibold">Link in bio reminder</h2>
+            <p className="mt-1 text-[13.5px] leading-relaxed text-white/70">Every seller with a page ({counts.haspage ?? 0}) gets an email and a dashboard pop-up with <b className="text-white">their own link</b> (knotfy.com/their-name) and how to paste it in their Instagram and TikTok bio. You see the preview and confirm before anything is sent.</p>
+          </div>
+          <a href="/admin/emails?preset=bio#compose" className="flex h-11 items-center rounded-full bg-white px-5 text-[14px] font-semibold text-[#0b1a12]">Preview and send</a>
+        </div>
+      </section>
       <div className="flex flex-wrap gap-2">
         {kinds.sort((a, b) => b._count - a._count).map((k) => <span key={k.kind} className="rounded-full bg-white px-3 py-1.5 text-[12.5px] text-ink-2 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">{k.kind.replace(/_/g, " ")} <b className="tabular text-ink">{k._count}</b></span>)}
         {!kinds.length && <span className="text-[13px] text-muted">No emails sent in the last 30 days.</span>}
@@ -72,7 +82,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
       </section>
 
       <h2 className="pt-3 text-[20px] font-semibold tracking-[-0.02em]">Announcements</h2>
-      <Composer counts={counts} />
+      <Composer counts={counts} preset={preset === "bio" ? "bio" : undefined} />
     </div>
   );
 }

@@ -1,12 +1,12 @@
 "use client";
-import { useActionState, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { draftBroadcast, sendBroadcast, type AdminState } from "@/app/admin/actions";
-import { DESTINATIONS, PRESETS, SEGMENTS } from "@/lib/admin/segments";
+import { DESTINATIONS, PLACEHOLDERS, PRESETS, SEGMENTS } from "@/lib/admin/segments";
 import { renderEmail } from "@/lib/mail/template";
 
 const field = "w-full rounded-[14px] bg-white px-4 text-[14.5px] shadow-[0_0_0_1px_rgba(0,0,0,.1)] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)]";
 
-export function Composer({ counts }: { counts: Record<string, number> }) {
+export function Composer({ counts, preset }: { counts: Record<string, number>; preset?: keyof typeof PRESETS }) {
   const [state, action, pending] = useActionState<AdminState, FormData>(sendBroadcast, undefined);
   const [segment, setSegment] = useState("all");
   const [brief, setBrief] = useState("");
@@ -16,14 +16,17 @@ export function Composer({ counts }: { counts: Record<string, number> }) {
   const [cta, setCta] = useState("Open my dashboard");
   const [href, setHref] = useState("/dashboard");
   const [popup, setPopup] = useState(true);
+  // Preview with a sample seller so {first} and {link} read naturally.
+  const sample = (t: string) => t.replaceAll("{first}", "Chioma").replaceAll("{business}", "Chioma's Closet").replaceAll("{link}", "knotfy.com/chiomascloset");
   const loadPreset = (k: keyof typeof PRESETS) => { const p = PRESETS[k]; setSegment(p.segment); setSubject(p.subject); setHeading(p.heading); setBody(p.body); setCta(p.cta); setHref(p.href); };
   const [drafting, start] = useTransition();
+  useEffect(() => { if (!preset || !PRESETS[preset]) return; loadPreset(preset); setTimeout(() => document.getElementById("compose")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300); }, [preset]); // eslint-disable-line react-hooks/exhaustive-deps
   const esc = (s: string) => s.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x]!);
-  const html = useMemo(() => renderEmail({ preheader: body.slice(0, 90), heading: heading || subject || "Your heading", blocks: (body || "Your message…").split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })), cta: { label: cta || "Open my dashboard", url: "#" }, unsubscribeUrl: "#" }), [body, heading, subject, cta]);
+  const html = useMemo(() => renderEmail({ preheader: sample(body).slice(0, 90), heading: sample(heading || subject || "Your heading"), blocks: [...sample(body || "Your message…").split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })), ...(body.includes("{link}") ? [{ type: "big" as const, label: "Your Knotfy link (copy this)", value: "knotfy.com/chiomascloset" }] : [])], cta: { label: cta || "Open my dashboard", url: "#" }, unsubscribeUrl: "#" }), [body, heading, subject, cta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_520px]">
-      <form action={action} className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
+      <form id="compose" action={action} className="glass-card scroll-mt-24 space-y-4 rounded-[26px] p-5 sm:p-6">
         <div>
           <p className="mb-2 text-[13px] font-medium text-ink-2">Send to</p>
           <div className="flex flex-wrap gap-2">
@@ -44,7 +47,8 @@ export function Composer({ counts }: { counts: Record<string, number> }) {
         </div>
         <div><label htmlFor="s" className="mb-1.5 block text-[13px] font-medium text-ink-2">Subject</label><input id="s" name="subject" value={subject} onChange={(e) => setSubject(e.target.value)} className={`${field} h-11`} /></div>
         <div><label htmlFor="h" className="mb-1.5 block text-[13px] font-medium text-ink-2">Heading</label><input id="h" name="heading" value={heading} onChange={(e) => setHeading(e.target.value)} className={`${field} h-11`} /></div>
-        <div><label htmlFor="b" className="mb-1.5 block text-[13px] font-medium text-ink-2">Message (blank line = new paragraph)</label><textarea id="b" name="body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} className={`${field} resize-none py-3`} /></div>
+        <div><label htmlFor="b" className="mb-1.5 block text-[13px] font-medium text-ink-2">Message (blank line = new paragraph)</label><textarea id="b" name="body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} className={`${field} resize-none py-3`} />
+          <p className="mt-1.5 text-[12px] text-muted">Personal for each person: {Object.entries(PLACEHOLDERS).map(([k, v], i) => <span key={k}>{i ? " · " : ""}<code className="rounded bg-black/[.05] px-1">{k}</code> {v}</span>)}. The preview shows a sample seller.</p></div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div><label htmlFor="c" className="mb-1.5 block text-[13px] font-medium text-ink-2">Button</label><input id="c" name="cta" value={cta} onChange={(e) => setCta(e.target.value)} className={`${field} h-11`} /></div>
           <div><label htmlFor="hr" className="mb-1.5 block text-[13px] font-medium text-ink-2">Button opens</label>

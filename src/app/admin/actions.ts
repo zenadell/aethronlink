@@ -210,7 +210,7 @@ export async function updateBoost(fd: FormData) {
 
 
 async function segmentUsers(seg: Segment) {
-  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true, email: true, name: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, _count: { select: { links: true } } } });
+  const users = await db.user.findMany({ where: { suspendedAt: null }, select: { id: true, email: true, name: true, businessName: true, emailTips: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, _count: { select: { links: true } }, links: { select: { slug: true, title: true }, orderBy: { createdAt: "asc" }, take: 1 } } });
   return seg === "all" ? users : seg === "haspage" ? users.filter((u) => u._count.links > 0) : users.filter((u) => access(u).state === seg);
 }
 
@@ -249,11 +249,22 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
   const users = await segmentUsers(seg);
   const key = `bc_${Date.now()}`;
   const esc = (s: string) => s.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x]!);
+  // Each person gets their own name, business and link in place of {first}, {business} and {link}.
+  const host = app().replace(/^https?:\/\//, "");
+  const fill = (t: string, u: (typeof users)[number]) => t
+    .replaceAll("{first}", u.name.split(" ")[0] || "there")
+    .replaceAll("{business}", u.links[0]?.title ?? u.businessName ?? "your business")
+    .replaceAll("{link}", u.links[0] ? `${host}/${u.links[0].slug}` : `${host}/yourname`);
+  const withLink = /\{link\}/.test(body);
   let sent = 0, skipped = 0;
   for (const u of users) {
-    const r = await deliver(u, "broadcast", key, subject, {
-      preheader: body.slice(0, 90), heading,
-      blocks: body.split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })),
+    const b = fill(body, u);
+    const r = await deliver(u, "broadcast", key, fill(subject, u), {
+      preheader: b.replace(/^Hi [^,\n]*,\s*/, "").slice(0, 90), heading: fill(heading, u),
+      blocks: [
+        ...b.split(/\n\s*\n/).map((p) => ({ type: "p" as const, html: esc(p).replace(/\n/g, "<br>") })),
+        ...(withLink && u.links[0] ? [{ type: "big" as const, label: "Your Knotfy link (copy this)", value: `${host}/${u.links[0].slug}` }] : []),
+      ],
       cta: { label: cta, url: `${app()}${dest}` },
     }, { tips: true });
     if ("sent" in r && r.sent) sent++; else skipped++;
@@ -261,8 +272,13 @@ export async function sendBroadcast(_: AdminState, fd: FormData): Promise<AdminS
   // Also a one-time pop-up in their dashboard (everyone in the audience, unsubscribed or not: it isn't an email).
   let popped = 0;
   if (popup && users.length) {
-    const short = body.split(/\n\s*\n/).slice(0, 2).join(" ").slice(0, 420);
-    popped = (await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: heading, body: short, ctaLabel: cta, ctaHref: dest })) })).count;
+    // The pop-up keeps it short: the first paragraph that isn't just "Hi …," plus their link when used.
+    const short = (u: (typeof users)[number]) => {
+      const paras = fill(body, u).split(/\n\s*\n/).filter((p) => !/^Hi [^,]*,$/.test(p.trim()));
+      const linkPara = withLink ? paras.find((p) => p.includes(host)) : undefined;
+      return [paras[0], linkPara && linkPara !== paras[0] ? linkPara : ""].filter(Boolean).join(" ").slice(0, 420);
+    };
+    popped = (await db.userNotice.createMany({ data: users.map((u) => ({ userId: u.id, title: fill(heading, u), body: short(u), ctaLabel: cta, ctaHref: dest })) })).count;
   }
   await audit(admin.id, "broadcast", null, `${SEGMENTS[seg]} · "${subject}" · sent ${sent}, skipped ${skipped}`);
   revalidatePath("/admin/emails");
