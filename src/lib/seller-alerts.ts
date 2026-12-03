@@ -49,7 +49,8 @@ export async function tellBrokenSocial(linkId: string, p: SocialKey, h: string, 
   if (await db.setting.findUnique({ where: { key } })) return { error: "Already told about this link." };
   const P = PLATFORMS[p];
   const shown = P.show(h);
-  const body = `Buyers who tap ${P.name} on your page don't reach your account: ${shown} doesn't open a real ${P.name} page${how === "checked" ? " (we checked)" : ""}. It's usually one wrong letter. Fix it in 30 seconds so buyers can see your posts and trust you.`;
+  const why = p === "tiktok" ? "It's usually one wrong letter, or the account is set to private." : "It's usually one wrong letter.";
+  const body = `Buyers who tap ${P.name} on your page don't reach your account: ${shown} doesn't open a ${p === "tiktok" ? "public" : "real"} ${P.name} page${how === "checked" ? " (we checked)" : ""}. ${why} Fix it in 30 seconds so buyers can see your posts and trust you.`;
   await db.userNotice.create({ data: { userId: link.user.id, title: `Your ${P.name} link doesn't open`, body, ctaLabel: "Fix my link", ctaHref: "/dashboard/profile?guide=social" } });
   const { deliver } = await import("./mail");
   const { esc } = await import("./mail/template");
@@ -59,7 +60,7 @@ export async function tellBrokenSocial(linkId: string, p: SocialKey, h: string, 
     blocks: [
       { type: "p", html: `Before they pay, many buyers tap your ${esc(P.name)} to see your posts and followers. On ${esc(link.title)}'s page, that link leads to a page that doesn't exist.` },
       { type: "big", label: `${P.name} on your page now`, value: shown },
-      { type: "p", html: "Check the spelling against your real account (copy it from your profile if you can), tap Save, then tap “Check it opens” to make sure it lands on your page." },
+      { type: "p", html: `Check the spelling against your real account (copy it from your profile if you can)${p === "tiktok" ? " and make sure the account is public" : ""}, tap Save, then tap “Check it opens” to make sure it lands on your page.` },
     ],
     cta: { label: "Fix my link", url: `${APP()}/dashboard/profile?guide=social` },
   }).catch(() => null);

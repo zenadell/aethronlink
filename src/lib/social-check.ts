@@ -21,10 +21,18 @@ async function once(p: SocialKey, h: string): Promise<CheckResult> {
   const lower = h.toLowerCase();
   switch (p) {
     case "instagram":
-    case "tiktok":
-      // Tested: both show the same page for real and made-up accounts unless logged in, so they can't be
-      // checked from outside. Never guess; the seller confirms these with "Check it opens" instead.
+      // Instagram shows a login wall for real and made-up accounts alike, so it can't be checked from
+      // outside. Never guess: the seller confirms it with "Check it opens", or the team in Admin → Social checks.
       return "unknown";
+    case "tiktok": {
+      // TikTok's official embed service (no login): 200 = the profile exists and is public, 400 = no such
+      // public profile (misspelled, deleted, banned or private). Tested on real and made-up accounts.
+      const r = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(`https://www.tiktok.com/@${h}`)}`);
+      if (!r) return "unknown";
+      if (r.status === 200 && /Creator Profile/.test(r.body)) return "ok";
+      if (r.status === 400) return "missing";
+      return "unknown";
+    }
     case "youtube": {
       const r = await get(`https://www.youtube.com/@${encodeURIComponent(h)}`);
       if (!r) return "unknown";
@@ -75,4 +83,12 @@ export function handleProblem(p: SocialKey, h: string): string | null {
 }
 
 /** Platforms we can really check from outside. The rest are confirmed by the seller tapping "Check it opens". */
-export const VERIFIABLE: SocialKey[] = ["youtube", "telegram", "website"];
+export const VERIFIABLE: SocialKey[] = ["tiktok", "youtube", "telegram", "website"];
+
+/** Whose account a link opens (TikTok only: its embed service returns the display name), so the team can spot "real, but not theirs". */
+export async function socialName(p: SocialKey, h: string): Promise<string | null> {
+  if (p !== "tiktok") return null;
+  const r = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(`https://www.tiktok.com/@${h}`)}`);
+  if (!r || r.status !== 200) return null;
+  try { return (JSON.parse(r.body) as { author_name?: string }).author_name ?? null; } catch { return null; }
+}

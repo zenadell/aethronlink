@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/launch", label: "Launch", icon: I("M5 15c-1 1-1.5 4-1.5 4s3-.5 4-1.5M9 15l-3-3a12 12 0 0 1 10-8c1 0 2 1 2 2a12 12 0 0 1-8 10zM14.5 9.5h.01") },
   { href: "/admin/campaigns", label: "Campaigns", icon: I("M4 12h3l8-6v12l-8-6M7 12v6M18 9a4 4 0 0 1 0 6") },
   { href: "/admin/google", label: "Google", icon: I("M12 3a9 9 0 1 0 8.5 12H12v-3.5h8.8M3 12h4") },
+  { href: "/admin/socials", label: "Social checks", icon: I("M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z") },
   { href: "/admin/featured", label: "Featured", icon: I("M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7zM4 21h16") },
   { href: "/admin/community", label: "Community", icon: I("M17 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-3A3.5 3.5 0 0 0 7 18.5V20M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2.2-2.9M16 5.2a3 3 0 0 1 0 5.6M4 19v-1a3 3 0 0 1 2.2-2.9M8 5.2a3 3 0 0 0 0 5.6") },
   { href: "/admin/outreach", label: "Outreach", icon: I("M4 6h16v12H4zM4 7l8 6 8-6") },
