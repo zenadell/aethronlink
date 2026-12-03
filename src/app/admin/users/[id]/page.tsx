@@ -8,6 +8,8 @@ import { StateBadge } from "@/components/admin/state-badge";
 import { adjustGiftQuietly, deleteUserForever, sendNextTipNow, endAccess, endGift, extendTrial, grantPro, resendVerifyFor, setPlanTier, setRole, suspendUser, unsuspendUser, viewAsUser } from "../../actions";
 import { Avatar } from "@/components/avatar";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { flagBrokenSocial } from "../../alert-actions";
+import { PLATFORMS, readSocials } from "@/lib/socials";
 
 export const dynamic = "force-dynamic";
 const fmt = (d: Date | null | undefined) => (d ? d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "–");
@@ -32,6 +34,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
   if (!u) notFound();
   const { pageProgress, PROGRESS } = await import("@/lib/page-progress");
   const prog = u.links[0] ? await pageProgress(u.links[0].id).catch(() => null) : null;
+  const flagged = u.links[0] ? await db.setting.findMany({ where: { key: { startsWith: `socialbad:${u.links[0].id}:` } } }) : [];
   const tipLogs = await db.emailLog.findMany({ where: { userId: u.id, kind: { startsWith: "progress_" } }, orderBy: { sentAt: "desc" }, take: 5 });
   const a = access(u);
   const [gmv, history, sameNumber] = await Promise.all([
@@ -173,6 +176,32 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           </div>
         </section>
       )}
+
+      {u.links[0] && (() => {
+        const l = u.links[0];
+        const socials = readSocials(l.socials, { instagram: l.instagram ?? undefined, tiktok: l.tiktok ?? undefined });
+        return (
+          <section className="glass-card rounded-[24px] p-5">
+            <h2 className="text-[15px] font-semibold">Social links on their page</h2>
+            <p className="mt-0.5 text-[13px] text-muted">Open each one. If it shows &ldquo;page isn&apos;t available&rdquo; (or isn&apos;t theirs), press <b>Tell them it&apos;s broken</b>: they get a pop-up and an email naming the link, with a button to fix it. Instagram and TikTok can&apos;t be checked automatically; YouTube, Telegram and websites are checked every day.</p>
+            <ul className="mt-2 divide-y divide-black/[.05]">
+              {socials.map((s) => (
+                <li key={`${s.p}:${s.h}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span className="text-[14px]"><b>{PLATFORMS[s.p].name}</b> <span className="text-muted">{PLATFORMS[s.p].show(s.h)}</span></span>
+                  <div className="flex gap-2">
+                    <a href={PLATFORMS[s.p].url(s.h)} target="_blank" rel="noreferrer" className={`${btn} flex items-center bg-black/[.05]`}>Open ↗</a>
+                    {(() => { const f = flagged.find((x) => x.key === `socialbad:${l.id}:${s.p}:${s.h.toLowerCase()}`); return f
+                      ? <span className="flex h-9 items-center rounded-full bg-[#fff4d6] px-3 text-[12.5px] font-medium text-[#8a5a00]">Told {new Date(f.value).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                      : <form action={flagBrokenSocial}><input type="hidden" name="linkId" value={l.id} /><input type="hidden" name="userId" value={u.id} /><input type="hidden" name="p" value={s.p} /><input type="hidden" name="h" value={s.h} />
+                          <SubmitButton className={`${btn} bg-ink text-white`} pendingText="Telling…">Tell them it&apos;s broken</SubmitButton></form>; })()}
+                  </div>
+                </li>
+              ))}
+              {!socials.length && <li className="py-3 text-[13px] text-muted">No social links yet.</li>}
+            </ul>
+          </section>
+        );
+      })()}
 
       {u.role !== "admin" && (
         <details className="rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(220,38,38,.25)]">

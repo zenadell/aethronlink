@@ -17,9 +17,11 @@ export async function GET(req: NextRequest) {
   const progressSent = await (await import("@/lib/page-progress")).sendProgressNudges().catch(() => 0);
   const communitySent = await (await import("@/lib/community")).sendCommunityInvites().catch(() => 0);
   const comebacks = await (await import("@/lib/comeback")).sendComebacks().catch(() => 0);
+  // Social links we can verify from outside (YouTube, Telegram, websites): tell sellers about dead ones.
+  const socials = await (await import("@/lib/seller-alerts")).checkSellerSocials().catch(() => ({ checked: 0, told: 0 }));
   // Keep Admin → Logs to the last 14 days, and finished background jobs to the last 3.
   const { db } = await import("@/lib/db");
   const logsCleared = await db.sysLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 14 * 864e5) } } }).then((r) => r.count).catch(() => 0);
   await db.aiJob.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 3 * 864e5) } } }).catch(() => null);
-  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned, progressSent, communitySent, comebacks });
+  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned, progressSent, communitySent, comebacks, socials });
 }
