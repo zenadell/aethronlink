@@ -31,6 +31,7 @@ import { ProgressNudge } from "@/components/progress-nudge";
 import { CommunityPopup } from "@/components/community-popup";
 import { JourneyBar } from "@/components/journey-bar";
 import { MenuButton, MobileMenu } from "@/components/mobile-menu";
+import { seasonFor } from "@/lib/season";
 import { InstallApp } from "@/components/install-app";
 import { resolveJourney } from "@/lib/journey";
 
@@ -190,7 +191,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
       </div>
       <TabBar hide={hidden} fresh={newHrefs} />
-      <Suspense><MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs }} /></Suspense>
+      <Suspense><MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs, season: isAdmin || fs.seasonal ? seasonFor() : null }} /></Suspense>
       {/* The helper is for everyone, always: many sellers are new to phones and dashboards. */}
       <AssistantDock />
       {!viewing && <NoticeSheet notice={notice} />}

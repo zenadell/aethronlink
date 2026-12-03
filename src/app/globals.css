@@ -304,3 +304,20 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 /* "Guide me": the field a seller was sent to glows for a few seconds. */
 .kn-guide-glow { border-radius: 20px; box-shadow: 0 0 0 3px rgba(10,159,92,.55), 0 0 0 9px rgba(10,159,92,.14); transition: box-shadow .4s; animation: kn-guide-pulse 1.6s ease-in-out 3; }
 @keyframes kn-guide-pulse { 50% { box-shadow: 0 0 0 3px rgba(10,159,92,.9), 0 0 0 14px rgba(10,159,92,.08); } }
+
+/* ── Liquid light (dark green cards): slow neon light drifting like liquid ── */
+.kn-liquid { position: absolute; border-radius: 9999px; filter: blur(38px); mix-blend-mode: screen; will-change: transform; }
+.kn-liquid-a { width: 58%; aspect-ratio: 1; left: 55%; top: -42%; background: radial-gradient(circle at 40% 40%, #1cf08f 0%, rgba(0,196,106,.8) 34%, transparent 70%); animation: kn-liquid-a 16s ease-in-out infinite alternate; }
+.kn-liquid-b { width: 46%; aspect-ratio: 1; left: -18%; top: 46%; background: radial-gradient(circle, rgba(94,227,154,.95) 0%, rgba(46,227,138,.45) 40%, transparent 70%); animation: kn-liquid-b 21s ease-in-out infinite alternate; }
+.kn-liquid-c { width: 50%; aspect-ratio: 1; left: 34%; top: 62%; background: radial-gradient(circle, rgba(10,159,92,.85) 0%, rgba(0,120,70,.45) 45%, transparent 72%); animation: kn-liquid-c 26s ease-in-out infinite alternate; }
+.kn-liquid-sheen { position: absolute; inset: -40%; background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(94,227,154,.10) 60deg, transparent 120deg, rgba(0,196,106,.08) 220deg, transparent 300deg); animation: kn-liquid-spin 40s linear infinite; mix-blend-mode: screen; }
+@keyframes kn-liquid-a { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-28%,22%,0) scale(1.15); } 100% { transform: translate3d(-48%,6%,0) scale(.92); } }
+@keyframes kn-liquid-b { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(40%,-18%,0) scale(1.2); } 100% { transform: translate3d(70%,10%,0) scale(.95); } }
+@keyframes kn-liquid-c { 0% { transform: translate3d(0,0,0) scale(1.05); } 50% { transform: translate3d(-30%,-35%,0) scale(.9); } 100% { transform: translate3d(25%,-20%,0) scale(1.1); } }
+@keyframes kn-liquid-spin { to { transform: rotate(360deg); } }
+/* Christmas: soft falling light. New Year: twinkling sparkles. */
+.kn-flake { position: absolute; top: -6%; border-radius: 9999px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.8); opacity: .7; animation: kn-flake linear infinite; }
+@keyframes kn-flake { 0% { transform: translate3d(0,0,0); opacity: 0; } 10% { opacity: .75; } 50% { transform: translate3d(var(--drift),60%,0); } 90% { opacity: .6; } 100% { transform: translate3d(0,var(--fall,320px),0); opacity: 0; } }
+.kn-spark { position: absolute; opacity: 0; filter: drop-shadow(0 0 4px rgba(158,240,198,.9)); animation: kn-spark ease-in-out infinite; }
+@keyframes kn-spark { 0%, 100% { transform: scale(.2) rotate(0deg); opacity: 0; } 45% { transform: scale(1) rotate(20deg); opacity: .95; } 70% { transform: scale(.6) rotate(35deg); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .kn-liquid, .kn-liquid-sheen, .kn-flake, .kn-spark { animation: none !important; } .kn-flake { display: none; } }

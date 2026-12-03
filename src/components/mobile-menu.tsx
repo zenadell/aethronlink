@@ -7,6 +7,7 @@ import { NAV_GROUPS, TONES, isActive, type NavItem } from "./nav-groups";
 import { IconChat, IconChevron, IconClose, IconMenu, IconSearch } from "./icons";
 import { Avatar } from "./avatar";
 import { LinkPending } from "./nav-pending";
+import { LiquidLight, type Season } from "./liquid-light";
 
 /**
  * The phone menu: everything in Knotfy in one place, grouped, each item explained in a few plain words.
@@ -17,7 +18,7 @@ import { LinkPending } from "./nav-pending";
 export type MenuData = {
   name: string; planLabel: string; planCta: string | null;
   slug: string | null; host: string; logo: string | null;
-  hide: string[]; fresh: string[];
+  hide: string[]; fresh: string[]; season?: Season;
 };
 
 const OPEN_EVT = "kn-menu-open";
@@ -151,8 +152,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
 
         {/* Your business, at a glance */}
         <div className="relative shrink-0 overflow-hidden bg-[#0b1a12] px-5 pb-5 pt-[calc(env(safe-area-inset-top)+18px)] text-white">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(0,196,106,.45),transparent_65%)]" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(94,227,154,.18),transparent_65%)]" />
+          <LiquidLight season={data.season ?? null} fall={240} />
           <div className="relative flex items-start gap-3">
             {data.logo
               ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${data.logo}`} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover shadow-[0_0_0_2px_rgba(255,255,255,.9)]" />

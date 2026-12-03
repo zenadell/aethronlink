@@ -17,6 +17,9 @@ import { access, googleListed, price } from "@/lib/plans";
 import { UpgradeNudge, type NudgeData } from "@/components/upgrade-nudge";
 import { GoogleFaster } from "@/components/google-faster";
 import { Celebrate } from "@/components/celebrate";
+import { LiquidLight, SeasonChip } from "@/components/liquid-light";
+import { seasonFor } from "@/lib/season";
+import { featureFor } from "@/lib/features";
 import { GettingStarted, type Step } from "@/components/getting-started";
 import { readSocials } from "@/lib/socials";
 import { categoryName } from "@/lib/categories";
@@ -175,25 +178,33 @@ export default async function Overview() {
   const doneCount = steps.filter((x) => x.done).length;
   // Ask for a review once they've really used it: 3+ days in, and some chats or a sale.
   const snoozed = !!jar.get("kn_review_snooze");
+  const season = (await featureFor("seasonal", user).catch(() => false)) ? seasonFor() : null;
   const showReviewAsk = !hasReview && !snoozed && Date.now() - user.createdAt.getTime() > 3 * 864e5 && (allChats >= 5 || allSales >= 1);
 
   return (
     <div className="space-y-5">
-      {/* Heading */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="rise">
-          <p className="text-[13.5px] text-muted">{greeting()}, {user.name.split(" ")[0]}</p>
-          <h1 className="mt-1 text-ink">Here&apos;s your money</h1>
+      {/* Heading: Knotfy's liquid light, the seller's moment */}
+      <section className="rise relative overflow-hidden rounded-[28px] px-5 pb-5 pt-5 text-white shadow-[0_28px_60px_-32px_rgba(4,40,22,.75)] sm:px-7 sm:pb-6 sm:pt-6">
+        <LiquidLight season={season} fall={210} />
+        <div className="relative">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[13.5px] text-white/70">{greeting()}, {user.name.split(" ")[0]}</p>
+            <SeasonChip season={season} />
+          </div>
+          <h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[34px]">Here&apos;s your money</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="flex h-8 items-center gap-2 rounded-full bg-white/10 px-3 text-[12.5px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.12)] backdrop-blur">
+              <span className="relative flex h-2 w-2"><span className="ping-soft absolute inset-0 rounded-full bg-[#5ee39a]" /><span className="relative h-2 w-2 rounded-full bg-[#5ee39a]" /></span>
+              {totals.handoffs} {totals.handoffs === 1 ? "chat" : "chats"} in the last 30 days
+            </span>
+            {a.state === "trial" && (
+              <Link href="/dashboard/billing" className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-semibold text-[#0b1a12] transition active:scale-95">
+                Trial · {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="rise rise-2 flex flex-wrap items-center gap-2">
-          {a.state === "trial" && (
-            <Link href="/dashboard/billing" className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08)] transition hover:shadow-[0_0_0_1px_rgba(0,0,0,.16)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#00c46a]" /> Trial · {a.daysLeft} day{a.daysLeft === 1 ? "" : "s"} left
-            </Link>
-          )}
-          <span className="flex h-8 items-center rounded-full bg-black/[.04] px-3 text-[12.5px] font-medium text-ink-2">Last 30 days</span>
-        </div>
-      </div>
+      </section>
 
       {startSteps && <GettingStarted steps={startSteps} />}
       {party && <Celebrate title={party.title} body={party.body} />}
