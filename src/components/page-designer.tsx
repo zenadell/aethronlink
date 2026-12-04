@@ -1,5 +1,5 @@
 "use client";
-import { LIQUID_COLORS, type LiquidColor } from "./page-liquid";
+import { LIQUID_COLORS, LiquidCanvas, liquidFrom, type LiquidColor } from "./page-liquid";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -146,6 +146,14 @@ export function PageDesigner({ linkId, initial, tier, previewHref, hideSections 
               </div>
               {d.liquidOn && (
                 <>
+                  {/* Live preview: every change shows here straight away. */}
+                  <div className={`relative h-40 overflow-hidden rounded-[20px] shadow-[inset_0_0_0_1px_rgba(0,0,0,.06)] ${d.mode === "dark" ? "bg-[#0c100e]" : "bg-[#fbfbf9]"}`}>
+                    <LiquidCanvas s={liquidFrom(d)} className="absolute inset-0" />
+                    <div className={`absolute inset-x-6 bottom-5 rounded-[16px] px-4 py-3 backdrop-blur-sm ${d.mode === "dark" ? "bg-white/10 text-white" : "bg-white/70 text-ink"}`}>
+                      <p className="text-[13.5px] font-semibold">Your page</p>
+                      <p className={`text-[12px] ${d.mode === "dark" ? "text-white/60" : "text-muted"}`}>This is how the light moves behind it</p>
+                    </div>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {(Object.keys(LIQUID_COLORS) as LiquidColor[]).map((k) => (
                       <button key={k} type="button" onClick={() => set("liquidColor", k)} aria-label={LIQUID_COLORS[k].name} aria-pressed={d.liquidColor === k} title={LIQUID_COLORS[k].name}
@@ -155,7 +163,7 @@ export function PageDesigner({ linkId, initial, tier, previewHref, hideSections 
                   <div className="flex flex-wrap gap-1.5">
                     {([["drift", "Drift"], ["rise", "Rise"], ["swirl", "Swirl"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => set("liquidFlow", k)} className={chip(d.liquidFlow === k)}>{l}</button>)}
                   </div>
-                  {([["liquidSpeed", "Speed", 0.4, 2.5, 0.1, "Slow", "Fast"], ["liquidStrength", "How noticeable", 0.1, 1, 0.05, "Subtle", "Bold"], ["liquidSoft", "How liquid", 20, 120, 5, "Crisp", "Dreamy"]] as const).map(([k, l, lo, hi, st, a, b]) => (
+                  {([["liquidSpeed", "Speed", 0.4, 2.5, 0.1, "Slow", "Fast"], ["liquidStrength", "How noticeable", 0.1, 1, 0.05, "Subtle", "Bold"], ["liquidSoft", "How liquid", 20, 120, 5, "Calm", "Swirly"]] as const).map(([k, l, lo, hi, st, a, b]) => (
                     <label key={k} className="block">
                       <span className="flex justify-between text-[12.5px] text-muted"><span className="font-medium text-ink-2">{l}</span><span>{a} · {b}</span></span>
                       <input type="range" min={lo} max={hi} step={st} value={d[k]} onChange={(e) => set(k, Number(e.target.value))} className="mt-1 w-full accent-[var(--brand)]" />
