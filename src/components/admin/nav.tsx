@@ -21,6 +21,7 @@ const ITEMS = [
   { href: "/admin/money", label: "Money", icon: I("M12 3v18M16.5 7.5c-1-1.3-2.6-2-4.5-2-2.5 0-4.5 1.3-4.5 3.2 0 4.6 9 2.4 9 7 0 1.9-2 3.3-4.5 3.3-2 0-3.7-.8-4.6-2.2") },
   { href: "/admin/moderation", label: "Moderation", icon: I("M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6zM9 12l2 2 4-4"), badge: "mod" },
   { href: "/admin/boosts", label: "Boosts", icon: I("M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1zM14 8a5 5 0 0 1 0 8M17 5a9 9 0 0 1 0 14"), badge: "boost" },
+  { href: "/admin/ads", label: "Ad posters", icon: I("M4 5h16v14H4zM8 9h8M8 12.5h5M15.5 16h.01M4 15l4-3 3 2.5") },
   { href: "/admin/posters", label: "Posters", icon: I("M5 3h14v18H5zM8 7h8M8 11h5M8 17l2.5-3 2 2L15 13l2 4") },
   { href: "/admin/referrals", label: "Referrals", icon: I("M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0M19 3v4M17 5h4") },
   { href: "/admin/reviews", label: "Reviews", icon: I("M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7z") },

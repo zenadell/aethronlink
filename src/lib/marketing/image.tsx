@@ -12,7 +12,10 @@ import type { Layout, PostCopy } from "./writer";
  * Used for Knotfy's own posts and, with the seller's brand, for sellers' posters.
  */
 
-const W = 1080, H = 1350;
+const W = 1080;
+/** Output sizes: 4:5 is the design size; square tightens the photo frames; Story adds safe space top and bottom for the app's own buttons. */
+export const POST_SIZES = { square: 1080, portrait: 1350, story: 1920 } as const;
+export type PostSize = keyof typeof POST_SIZES;
 const SOFT = "rgba(255,255,255,.7)";
 export const ACCENTS = {
   emerald: { accent: "#00c46a", bg: "#06140c", on: "#06140c" },
@@ -105,7 +108,7 @@ const Img = ({ src, w, h, style }: { src: string; w: number; h: number; style?: 
 const Empty = ({ w, h, r }: { w: number; h: number; r: number }) => <div style={{ display: "flex", width: w, height: h, borderRadius: r, background: "rgba(255,255,255,.07)" }} />;
 
 /* ── Background pattern: subtle, behind everything ── */
-function PatternLayer({ p, t }: { p: Pattern; t: Theme }) {
+function PatternLayer({ p, t, H }: { p: Pattern; t: Theme; H: number }) {
   const line = "rgba(255,255,255,.07)";
   if (p === "dots") return <div style={{ position: "absolute", top: 0, left: 0, width: W, height: H, display: "flex", backgroundImage: `radial-gradient(circle, rgba(255,255,255,.13) 2.2px, transparent 2.6px)`, backgroundSize: "34px 34px" }} />;
   if (p === "grid") return <div style={{ position: "absolute", top: 0, left: 0, width: W, height: H, display: "flex", backgroundImage: `linear-gradient(${line} 1.5px, transparent 1.5px), linear-gradient(90deg, ${line} 1.5px, transparent 1.5px)`, backgroundSize: "72px 72px" }} />;
@@ -132,8 +135,8 @@ function KnotfyMark({ size, t }: { size: number; t: Theme }) {
     </svg>
   );
 }
-function Header({ brand, t, center }: { brand: Brand | null; t: Theme; center?: boolean }) {
-  const wrap = { display: "flex", alignItems: "center", justifyContent: center ? "center" : "flex-start", gap: 20, padding: "72px 80px 0", position: "relative" } as const;
+function Header({ brand, t, center, safe = 0 }: { brand: Brand | null; t: Theme; center?: boolean; safe?: number }) {
+  const wrap = { display: "flex", alignItems: "center", justifyContent: center ? "center" : "flex-start", gap: 20, padding: `${72 + safe * 170}px 80px 0`, position: "relative" } as const;
   if (!brand) return <div style={wrap}><KnotfyMark size={64} t={t} /><div style={{ display: "flex", fontSize: 50, fontWeight: 800, letterSpacing: -2 }}>knotfy</div></div>;
   const initials = brand.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "★";
   return (
@@ -145,17 +148,21 @@ function Header({ brand, t, center }: { brand: Brand | null; t: Theme; center?: 
     </div>
   );
 }
-function Footer({ cta, link, t, overlay, center }: { cta: string; link: string; t: Theme; overlay?: boolean; center?: boolean }) {
+function Footer({ cta, link, t, overlay, center, safe = 0 }: { cta: string; link: string; t: Theme; overlay?: boolean; center?: boolean; safe?: number }) {
+  const bottom = 80 + safe * 250;
   const url = <div style={{ display: "flex", flexShrink: 1, marginRight: 24, fontSize: link.length > 30 ? 26 : link.length > 22 ? 30 : 34, fontWeight: 600, color: SOFT }}>{link}</div>;
   const btn = <div style={{ display: "flex", alignItems: "center", height: 84, padding: "0 40px", borderRadius: 84, background: t.accent, color: t.on, fontSize: 32, fontWeight: 800, gap: 14 }}>{cta || "Order now"}<svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke={t.on} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></div>;
-  if (center) return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, padding: "0 80px 70px", position: "relative" }}>{btn}{url}</div>;
+  if (center) return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, padding: `0 80px ${bottom - 10}px`, position: "relative" }}>{btn}{url}</div>;
   // url and button as direct children (a fragment here stops the renderer spacing them apart).
-  if (!overlay) return <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: W, padding: "0 80px 80px", position: "relative" }}>{url}{btn}</div>;
-  return <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 330, background: `linear-gradient(180deg, ${t.bg}00 0%, ${t.bg}eb 55%, ${t.bg} 100%)`, display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "0 80px 80px" }}>{url}{btn}</div>;
+  if (!overlay) return <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: W, padding: `0 80px ${bottom}px`, position: "relative" }}>{url}{btn}</div>;
+  return <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 330, background: `linear-gradient(180deg, ${t.bg}00 0%, ${t.bg}eb 55%, ${t.bg} 100%)`, display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: `0 80px ${bottom}px` }}>{url}{btn}</div>;
 }
 
 /* ── Layouts ── */
-type P = { c: SignatureCopy; s: S; photos: string[] };
+/** v: photo-frame height scale (square posters have less height); mid: centre the content vertically (Story). */
+type P = { c: SignatureCopy; s: S; photos: string[]; H: number; v: number; mid: boolean };
+const px = (n: number, v: number) => Math.round(n * v);
+const midStyle = (mid: boolean): React.CSSProperties => (mid ? { justifyContent: "center" } : {});
 const col = (gap: number, extra?: React.CSSProperties): React.CSSProperties => ({ display: "flex", flexDirection: "column", gap, ...extra });
 
 /** Big words. */
@@ -202,10 +209,10 @@ const Stat = ({ c, s }: P) => (
   </div>
 );
 /** Product photo in a big rounded card, price tag over its corner. */
-const Product = ({ c, s, photos }: P) => (
-  <div style={col(0, { flex: 1, paddingTop: 44 })}>
-    <div style={{ display: "flex", position: "relative", width: 920, height: 640 }}>
-      <div style={{ display: "flex", width: 920, height: 640, borderRadius: 48, overflow: "hidden", border: "2px solid rgba(255,255,255,.09)" }}>{photos[0] ? <Img src={photos[0]} w={920} h={640} /> : <Empty w={920} h={640} r={48} />}</div>
+const Product = ({ c, s, photos, v, mid }: P) => (
+  <div style={col(0, { flex: 1, paddingTop: 44, ...midStyle(mid) })}>
+    <div style={{ display: "flex", position: "relative", width: 920, height: px(640, v) }}>
+      <div style={{ display: "flex", width: 920, height: px(640, v), borderRadius: 48, overflow: "hidden", border: "2px solid rgba(255,255,255,.09)" }}>{photos[0] ? <Img src={photos[0]} w={920} h={px(640, v)} /> : <Empty w={920} h={px(640, v)} r={48} />}</div>
       {c.price ? (
         <div style={{ position: "absolute", right: 28, bottom: -38, display: "flex", flexDirection: "column", alignItems: "flex-end", padding: "18px 34px", borderRadius: 32, background: s.t.accent, color: s.t.on, boxShadow: "0 20px 50px rgba(0,0,0,.45)" }}>
           {c.oldPrice ? <div style={{ display: "flex", fontSize: 28, fontWeight: 600, textDecoration: "line-through", opacity: 0.7 }}>{c.oldPrice}</div> : null}
@@ -213,7 +220,7 @@ const Product = ({ c, s, photos }: P) => (
         </div>
       ) : null}
     </div>
-    <div style={col(18, { marginTop: 64 })}>
+    <div style={col(18, { marginTop: px(64, Math.sqrt(v)) })}>
       <Kicker s={s} text={c.kicker} />
       <Head s={s} text={c.headline} size={fit(c.headline, 78, 64, 28)} />
       <Sub text={c.sub} size={34} />
@@ -221,14 +228,14 @@ const Product = ({ c, s, photos }: P) => (
   </div>
 );
 /** Magazine cover: the photo fills the top and fades into the colour; words sit on the fade. */
-const Magazine = ({ c, s, photos }: P) => (
+const Magazine = ({ c, s, photos, H }: P) => (
   <div style={{ position: "absolute", top: 0, left: 0, width: W, height: H, display: "flex", flexDirection: "column", background: s.t.bg }}>
     {/* Solid base: the photo fades into one even colour, even on gradient themes */}
-    <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width: W, height: 900 }}>
-      {photos[0] ? <Img src={photos[0]} w={W} h={900} /> : <Empty w={W} h={900} r={0} />}
-      <div style={{ position: "absolute", top: 0, left: 0, width: W, height: 900, display: "flex", background: `linear-gradient(180deg, ${s.t.bg}99 0%, ${s.t.bg}00 22%, ${s.t.bg}00 50%, ${s.t.bg} 100%)` }} />
+    <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width: W, height: Math.round(H * (2 / 3)) }}>
+      {photos[0] ? <Img src={photos[0]} w={W} h={Math.round(H * (2 / 3))} /> : <Empty w={W} h={Math.round(H * (2 / 3))} r={0} />}
+      <div style={{ position: "absolute", top: 0, left: 0, width: W, height: Math.round(H * (2 / 3)), display: "flex", background: `linear-gradient(180deg, ${s.t.bg}99 0%, ${s.t.bg}00 22%, ${s.t.bg}00 50%, ${s.t.bg} 100%)` }} />
     </div>
-    <div style={col(18, { position: "absolute", left: 80, right: 80, bottom: 200 })}>
+    <div style={col(18, { position: "absolute", left: 80, right: 80, bottom: H > 1500 ? 200 + 240 : 200 })}>
       <Kicker s={s} text={c.kicker} />
       <Head s={s} text={c.headline} size={fit(c.headline, 96, 80, 26)} />
       <div style={{ display: "flex", alignItems: "center", gap: 30 }}><Price c={c} s={s} size={72} /></div>
@@ -237,19 +244,19 @@ const Magazine = ({ c, s, photos }: P) => (
   </div>
 );
 /** Arch: the photo in a tall arched frame, centred, elegant. */
-const Arch = ({ c, s, photos }: P) => (
-  <div style={col(26, { flex: 1, alignItems: "center", paddingTop: 36 })}>
-    <div style={{ display: "flex", width: 560, height: 640, borderRadius: "280px 280px 36px 36px", overflow: "hidden", border: `4px solid ${s.t.accent}` }}>{photos[0] ? <Img src={photos[0]} w={560} h={640} /> : <Empty w={560} h={640} r={0} />}</div>
+const Arch = ({ c, s, photos, v, mid }: P) => (
+  <div style={col(26, { flex: 1, alignItems: "center", paddingTop: 36, ...midStyle(mid) })}>
+    <div style={{ display: "flex", width: px(560, v), height: px(640, v), borderRadius: `${px(280, v)}px ${px(280, v)}px 36px 36px`, overflow: "hidden", border: `4px solid ${s.t.accent}` }}>{photos[0] ? <Img src={photos[0]} w={px(560, v)} h={px(640, v)} /> : <Empty w={px(560, v)} h={px(640, v)} r={0} />}</div>
     <Kicker s={s} text={c.kicker} center />
     <Head s={s} text={c.headline} size={fit(c.headline, 72, 60, 26)} center max={900} />
     <Price c={c} s={s} center size={64} />
   </div>
 );
 /** Two photos side by side (or one photo twice as wide). */
-const Duo = ({ c, s, photos }: P) => (
-  <div style={col(26, { flex: 1, paddingTop: 40 })}>
+const Duo = ({ c, s, photos, v, mid }: P) => (
+  <div style={col(26, { flex: 1, paddingTop: 40, ...midStyle(mid) })}>
     <div style={{ display: "flex", gap: 20 }}>
-      {[0, 1].map((i) => <div key={i} style={{ display: "flex", width: 450, height: 600, borderRadius: 40, overflow: "hidden", marginTop: i ? 60 : 0 }}>{photos[i] ?? photos[0] ? <Img src={(photos[i] ?? photos[0])!} w={450} h={600} /> : <Empty w={450} h={600} r={40} />}</div>)}
+      {[0, 1].map((i) => <div key={i} style={{ display: "flex", width: 450, height: px(600, v), borderRadius: 40, overflow: "hidden", marginTop: i ? px(60, v) : 0 }}>{photos[i] ?? photos[0] ? <Img src={(photos[i] ?? photos[0])!} w={450} h={px(600, v)} /> : <Empty w={450} h={px(600, v)} r={40} />}</div>)}
     </div>
     <Kicker s={s} text={c.kicker} />
     <Head s={s} text={c.headline} size={fit(c.headline, 74, 62, 26)} />
@@ -257,10 +264,10 @@ const Duo = ({ c, s, photos }: P) => (
   </div>
 );
 /** Round photo with a big circular price badge. */
-const Badge = ({ c, s, photos }: P) => (
-  <div style={col(30, { flex: 1, alignItems: "center", paddingTop: 30 })}>
-    <div style={{ display: "flex", position: "relative", width: 640, height: 640 }}>
-      <div style={{ display: "flex", width: 640, height: 640, borderRadius: 640, overflow: "hidden", border: "2px solid rgba(255,255,255,.12)" }}>{photos[0] ? <Img src={photos[0]} w={640} h={640} /> : <Empty w={640} h={640} r={640} />}</div>
+const Badge = ({ c, s, photos, v, mid }: P) => (
+  <div style={col(30, { flex: 1, alignItems: "center", paddingTop: 30, ...midStyle(mid) })}>
+    <div style={{ display: "flex", position: "relative", width: px(640, v), height: px(640, v) }}>
+      <div style={{ display: "flex", width: px(640, v), height: px(640, v), borderRadius: 640, overflow: "hidden", border: "2px solid rgba(255,255,255,.12)" }}>{photos[0] ? <Img src={photos[0]} w={px(640, v)} h={px(640, v)} /> : <Empty w={px(640, v)} h={px(640, v)} r={640} />}</div>
       <div style={{ position: "absolute", right: -40, top: -10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: 270, height: 270, borderRadius: 270, background: s.t.accent, color: s.t.on, boxShadow: "0 24px 60px rgba(0,0,0,.45)", transform: "rotate(-8deg)" }}>
         {c.stat ? <div style={{ display: "flex", fontSize: c.stat.length > 6 ? 54 : 70, fontWeight: 800, letterSpacing: -2, lineHeight: 1 }}>{c.stat}</div> : null}
         {c.price ? <div style={{ display: "flex", fontSize: c.stat ? 34 : 54, fontWeight: 800, letterSpacing: -1 }}>{c.price}</div> : null}
@@ -321,7 +328,9 @@ const BODIES: Record<SignatureLayout, (p: P) => React.ReactElement> = { statemen
 /** Layouts that show the seller's product photo (they need one). */
 export const PHOTO_LAYOUTS: SignatureLayout[] = ["product", "magazine", "arch", "duo", "badge"];
 
-export async function renderPost(o: { layout: SignatureLayout; copy: SignatureCopy; screenshot?: string | null; photos?: string[]; brand?: Brand | null; accent?: Accent; type?: TypeStyle; pattern?: Pattern; headers?: Record<string, string> }) {
+export async function renderPost(o: { layout: SignatureLayout; copy: SignatureCopy; screenshot?: string | null; photos?: string[]; brand?: Brand | null; accent?: Accent; type?: TypeStyle; pattern?: Pattern; headers?: Record<string, string>; size?: PostSize }) {
+  const H = POST_SIZES[o.size ?? "portrait"];
+  const v = H < 1350 ? 0.62 : 1, mid = H > 1350, safe = H > 1350 ? 1 : 0;
   const t: Theme = ACCENTS[o.accent ?? "emerald"];
   const type: TypeStyle = o.type ?? "modern";
   const s: S = { t, ty: TYPES[type] };
@@ -335,11 +344,11 @@ export async function renderPost(o: { layout: SignatureLayout; copy: SignatureCo
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: t.gradient ?? t.bg, color: "#fff", fontFamily: fam("Inter"), position: "relative", overflow: "hidden" }}>
       <div style={{ position: "absolute", top: -320, right: -260, width: 900, height: 900, borderRadius: 900, background: `radial-gradient(circle, ${glow(t.accent, 0.28)} 0%, ${glow(t.accent, 0)} 65%)` }} />
       <div style={{ position: "absolute", bottom: -380, left: -300, width: 900, height: 900, borderRadius: 900, background: `radial-gradient(circle, ${glow(t.accent, 0.14)} 0%, ${glow(t.accent, 0)} 65%)` }} />
-      <PatternLayer p={o.pattern ?? "none"} t={t} />
-      {fullBleed ? <Body c={o.copy} s={s} photos={photos} /> : null}
-      <Header brand={brand} t={t} center={centered} />
-      {fullBleed ? <div style={{ display: "flex", flex: 1 }} /> : <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "0 80px", position: "relative" }}><Body c={o.copy} s={s} photos={photos} /></div>}
-      <Footer cta={o.copy.cta} link={link} t={t} overlay={o.layout === "phone"} center={centered} />
+      <PatternLayer p={o.pattern ?? "none"} t={t} H={H} />
+      {fullBleed ? <Body c={o.copy} s={s} photos={photos} H={H} v={v} mid={mid} /> : null}
+      <Header brand={brand} t={t} center={centered} safe={safe} />
+      {fullBleed ? <div style={{ display: "flex", flex: 1 }} /> : <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "0 80px", position: "relative" }}><Body c={o.copy} s={s} photos={photos} H={H} v={v} mid={mid} /></div>}
+      <Footer cta={o.copy.cta} link={link} t={t} overlay={o.layout === "phone"} center={centered} safe={safe} />
     </div>
   );
   return new ImageResponse(tree, { width: W, height: H, fonts: await fontsFor(type), headers: o.headers });

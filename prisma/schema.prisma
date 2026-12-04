@@ -888,3 +888,21 @@ model CallLog {
 
   @@index([userId, startedAt])
 }
+
+/// Knotfy's own ad posters (admin → Ad posters): not sellers'. kind "signature" = our design system,
+/// kind "swap" = a finished poster (Pinterest-style) with only its words changed.
+model AdPoster {
+  id          String   @id @default(cuid())
+  kind        String   // signature | swap
+  name        String   @default("")
+  templateId  String?  // swap: the library/licensed design it came from, if picked rather than uploaded
+  sourceImage Bytes?   // swap: the poster as uploaded
+  cleanImage  Bytes?   // swap: the same poster with every line of words erased (LaMa clean plate)
+  data        String   @default("{}") // swap: measured lines (SwapData); signature: nothing
+  state       String   @default("{}") // the admin's words and choices (edits, size, fit / layout, colour, copy)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
+}

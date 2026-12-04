@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   // Pages whose server actions draw posters (fonts) or make the Knotfy showcase (app screenshot + logo) need
   // those files bundled with them. The assistant draws posters from any dashboard page.
   outputFileTracingIncludes: {
-    "/api/poster": POSTER_FONTS, "/api/poster/[id]": POSTER_FONTS, "/api/marketing/[id]": POSTER_FONTS, "/api/poster/signature/[id]": POSTER_FONTS,
+    "/api/poster": POSTER_FONTS, "/api/poster/[id]": POSTER_FONTS, "/api/marketing/[id]": POSTER_FONTS, "/api/poster/signature/[id]": POSTER_FONTS, "/api/admin/ads/render": POSTER_FONTS,
     "/dashboard": POSTER_FONTS, "/dashboard/**/*": POSTER_FONTS,
     "/admin/**/*": [...POSTER_FONTS, ...SHOWCASE_FILES],
   },
