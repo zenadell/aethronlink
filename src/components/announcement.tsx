@@ -10,7 +10,7 @@ const Megaphone = ({ size = 16 }: { size?: number }) => (
  * message. "popup": the message greets buyers once when they arrive (once per announcement, per buyer),
  * and the bar stays so they can open it again. In the dashboard preview it always shows.
  */
-export function Announcement({ text, title, style, seller, logo, cta, chatHref, preview }: { text: string; title: string; style: "bar" | "popup"; seller: string; logo: string | null; cta: string; chatHref: string; preview: boolean }) {
+export function Announcement({ text, title, style, seller, logo, cta, chatHref, external, preview }: { text: string; title: string; style: "bar" | "popup"; seller: string; logo: string | null; cta: string; chatHref: string; external?: boolean; preview: boolean }) {
   const [open, setOpen] = useState(false);
   const key = `kn-ann:${seller}:${title}:${text}`.slice(0, 200);
   useEffect(() => {
@@ -52,7 +52,7 @@ export function Announcement({ text, title, style, seller, logo, cta, chatHref, 
             <p className="mt-3 text-[11.5px] font-semibold uppercase tracking-[.14em] text-[var(--pg-accent-ink)]">{seller}</p>
             <h2 className="mt-1.5 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--pg-ink)]">{title || "Announcement"}</h2>
             <p className="mx-auto mt-2 max-w-[300px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)]">{text}</p>
-            <a href={chatHref} className="mt-5 flex h-12 w-full items-center justify-center rounded-[var(--pg-radius)] text-[15px] font-semibold shadow-[var(--pg-btn-shadow)] transition active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)" }}>{cta}</a>
+            <a href={chatHref} {...(external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})} className="mt-5 flex h-12 w-full items-center justify-center rounded-[var(--pg-radius)] text-[15px] font-semibold shadow-[var(--pg-btn-shadow)] transition active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)" }}>{cta}</a>
             <button type="button" onClick={() => setOpen(false)} className="mt-2 h-10 w-full text-[13.5px] font-medium text-[var(--pg-muted)]">Maybe later</button>
           </div>
         </div>

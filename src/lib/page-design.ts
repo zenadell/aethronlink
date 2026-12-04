@@ -35,12 +35,25 @@ export type PageDesign = {
   theme: PageTheme; mode: "light" | "dark"; font: PageFont; button: ButtonStyle;
   cta: string; announcement: string; cover: "photo" | "plain"; stats: boolean;
   announceStyle: "bar" | "popup"; announceTitle: string;
+  // The announcement's own button: its text, and where it goes (empty = the seller's WhatsApp).
+  announceCta: string; announceLink: string;
   order: Section[]; hidden: Section[];
   // Business only
   hideBranding: boolean; gradientBg: boolean;
 };
 
-export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
+export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
+
+/** A web address for the announcement button: https only (http upgraded, bare domains accepted), else "". */
+export function cleanLink(v: unknown): string {
+  let t = String(v ?? "").trim().slice(0, 300);
+  if (!t) return "";
+  if (!/^[a-z]+:\/\//i.test(t)) t = `https://${t}`;
+  try {
+    const u = new URL(t.replace(/^http:\/\//i, "https://"));
+    return u.protocol === "https:" && u.hostname.includes(".") ? u.toString() : "";
+  } catch { return ""; }
+}
 
 const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 
@@ -58,6 +71,8 @@ export function parseDesign(raw: string | null | undefined): PageDesign {
     announcement: String(j.announcement ?? "").slice(0, 160),
     announceStyle: j.announceStyle === "popup" ? "popup" : "bar",
     announceTitle: String(j.announceTitle ?? "").slice(0, 40),
+    announceCta: String(j.announceCta ?? "").slice(0, 28),
+    announceLink: cleanLink(j.announceLink),
     cover: j.cover === "plain" ? "plain" : "photo",
     stats: j.stats !== false,
     // Sections added later slot in where they belong (Reviews right after Photos), not at the very bottom.

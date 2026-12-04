@@ -291,7 +291,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
         </div>
       )}
       <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"} ${wide ? "lg:max-w-[1180px] lg:px-8 lg:pt-6" : ""}`}>
-        {d.announcement && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.cta || "Chat on WhatsApp"} chatHref={chatHref} preview={!!draft} />}
+        {d.announcement && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={d.announceLink || chatHref} external={!!d.announceLink} preview={!!draft} />}
         {wide && (
           /* Laptop: a calm, premium header. Wide cover, the profile picture overlapping it, the name large,
              details quiet, one clear way to order. */
