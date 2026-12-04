@@ -356,7 +356,7 @@ export async function compositePixelLockedRegions(params: {
   // 5. Composite ONLY the safe unoccluded patch onto the UNTOUCHED base poster!
   const compositeBuffer = await sharp(baseBuffer)
     .composite([{ input: maskedPatchPng, blend: "over" }])
-    .jpeg({ quality: 95, mozjpeg: true })
+    .jpeg({ quality: 95, mozjpeg: true, chromaSubsampling: "4:4:4" })
     .toBuffer();
 
   return {

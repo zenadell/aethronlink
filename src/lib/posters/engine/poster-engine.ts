@@ -916,7 +916,7 @@ export async function runSystemControlledPosterPipeline(params: {
       activeModel = "gpt-image-2.6-sunburst";
     }
 
-    const execResult = await executePosterEditWithFlashLite({
+    let execResult = await executePosterEditWithFlashLite({
       template,
       compiledPrompt: activePrompt,
       imageSize: request.imageSize || "1K",
@@ -926,6 +926,12 @@ export async function runSystemControlledPosterPipeline(params: {
       apiKey,
       openaiApiKey,
     });
+    if (request.finishImage) {
+      // Knotfy: our own code finishes the painting (kept elements, real screens) before the check.
+      const finished = await request.finishImage(execResult.buffer);
+      const saved = saveGeneratedPosterFile(finished.toString("base64"), "image/jpeg");
+      execResult = { ...execResult, buffer: finished, base64: finished.toString("base64"), mimeType: "image/jpeg", publicUrl: saved.publicUrl };
+    }
 
     cumulativeUsage = addTokenUsages(cumulativeUsage, execResult.usage);
     cumulativeImageCostUsd += execResult.imageModelCostUsd;
@@ -1092,6 +1098,7 @@ export async function runSystemControlledPosterPipeline(params: {
       brandProfile,
       referenceAssetBase64: undefined,
       brandLogoBase64: undefined,
+      finishImage: undefined,
     },
     brandProfile,
     plan: finalPlan,

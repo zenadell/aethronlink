@@ -602,6 +602,9 @@ model Showcase {
   error          String   @default("")
   proImageId     String   @default("") // PosterAiImage (served at /api/poster-ai/<id>)
   starterImageId String   @default("") // PosterAiImage
+  generationId   String   @default("") // PosterAiGeneration: the engine record, so single areas can be fixed later
+  fixState       String   @default("") // "" | working | failed: <why>  (an AI area fix running in the background)
+  fixStarted     DateTime?
   published      Boolean  @default(false)
   costUsd        Float    @default(0)
   createdAt      DateTime @default(now())

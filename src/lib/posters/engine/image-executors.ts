@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import sharp from "sharp";
 import { pooledGeminiClient } from "../../ai-keys";
 import { errInfo, log } from "../../syslog";
 import {
@@ -124,6 +125,52 @@ function mapAspectRatioToOpenAISize(
     return "1536x1024";
   }
   return "auto";
+}
+
+type CanvasFit = { bytes: Buffer; mime: "image/png" | "image/jpeg"; ext: "png" | "jpg"; padded: boolean; sides: string; crop: { left: number; top: number; width: number; height: number }; canvas: { w: number; h: number }; orig: { w: number; h: number } };
+
+/** Puts the whole design on GPT's canvas (no squashing, no cropping), filling the rest by stretching its edges. */
+async function fitOnCanvas(input: Buffer, size: string): Promise<CanvasFit> {
+  const meta = await sharp(input).metadata();
+  const ow = meta.width || 1024;
+  const oh = meta.height || 1024;
+  const m = /^(\d+)x(\d+)$/.exec(size);
+  const cw = m ? Number(m[1]) : ow;
+  const ch = m ? Number(m[2]) : oh;
+  const s = Math.min(cw / ow, ch / oh);
+  const w = Math.min(cw, Math.round(ow * s));
+  const h = Math.min(ch, Math.round(oh * s));
+  const left = Math.floor((cw - w) / 2);
+  const top = Math.floor((ch - h) / 2);
+  const padded = cw - w > 4 || ch - h > 4;
+  if (!m || !padded) {
+    return { bytes: input, mime: meta.format === "png" ? "image/png" : "image/jpeg", ext: meta.format === "png" ? "png" : "jpg", padded: false, sides: "", crop: { left: 0, top: 0, width: cw, height: ch }, canvas: { w: cw, h: ch }, orig: { w: ow, h: oh } };
+  }
+  const bytes = await sharp(input)
+    .removeAlpha()
+    .resize(w, h, { fit: "fill" })
+    .extend({ left, right: cw - w - left, top, bottom: ch - h - top, extendWith: "copy" })
+    .png()
+    .toBuffer();
+  return { bytes, mime: "image/png", ext: "png", padded: true, sides: ch - h > cw - w ? "above and below" : "left and right", crop: { left, top, width: w, height: h }, canvas: { w: cw, h: ch }, orig: { w: ow, h: oh } };
+}
+
+/** Cuts the design's area back out of GPT's result, at the design's own size. */
+async function cutBack(out: Buffer, fit: CanvasFit): Promise<Buffer> {
+  const meta = await sharp(out).metadata();
+  const W = meta.width || fit.canvas.w;
+  const H = meta.height || fit.canvas.h;
+  const sx = W / fit.canvas.w;
+  const sy = H / fit.canvas.h;
+  const left = Math.max(0, Math.round(fit.crop.left * sx));
+  const top = Math.max(0, Math.round(fit.crop.top * sy));
+  const width = Math.min(W - left, Math.round(fit.crop.width * sx));
+  const height = Math.min(H - top, Math.round(fit.crop.height * sy));
+  return sharp(out)
+    .extract({ left, top, width, height })
+    .resize(fit.orig.w, fit.orig.h, { fit: "fill", kernel: "lanczos3" })
+    .jpeg({ quality: 95, mozjpeg: true, chromaSubsampling: "4:4:4" })
+    .toBuffer();
 }
 
 export interface ImageExecutionResult {
@@ -333,15 +380,16 @@ async function paintImage(params: {
     );
   }
 
-  const normalizedMime = normalizeMime(baseImageMimeType);
-  const ext =
-    normalizedMime === "image/jpeg"
-      ? "jpg"
-      : normalizedMime === "image/webp"
-      ? "webp"
-      : "png";
-
-  const imageBytes = Buffer.from(baseImageBase64, "base64");
+  // GPT Image only paints on 1024x1024, 1024x1536 or 1536x1024. A 4:5 design sent as-is comes back
+  // re-laid-out on a 2:3 canvas, so nothing lines up with the original any more. Instead the design is
+  // placed on the canvas whole (edges stretched outward to fill), and the same area is cut back out of
+  // the result: the output has the design's exact shape and layout.
+  const size = mapAspectRatioToOpenAISize(aspectRatio);
+  const fit = await fitOnCanvas(Buffer.from(baseImageBase64, "base64"), size);
+  const imageBytes = fit.bytes;
+  const promptToSend = fit.padded
+    ? `${compiledPrompt}\n\nCANVAS NOTE: plain margins were added ${fit.sides} of the design only to fit the canvas; they are cut off afterwards. Keep every element of the design exactly where it is, at the same size. Do not move anything into the margins.`
+    : compiledPrompt;
   const form = new FormData();
   form.append("model", imageModel);
   if (referenceAssetBase64) {
@@ -356,8 +404,8 @@ async function paintImage(params: {
     const refBytes = Buffer.from(referenceAssetBase64, "base64");
     form.append(
       "image[]",
-      new Blob([imageBytes], { type: normalizedMime }),
-      `base_poster.${ext}`
+      new Blob([new Uint8Array(imageBytes)], { type: fit.mime }),
+      `base_poster.${fit.ext}`
     );
     form.append(
       "image[]",
@@ -367,12 +415,12 @@ async function paintImage(params: {
   } else {
     form.append(
       "image",
-      new Blob([imageBytes], { type: normalizedMime }),
-      `reference.${ext}`
+      new Blob([new Uint8Array(imageBytes)], { type: fit.mime }),
+      `reference.${fit.ext}`
     );
   }
-  form.append("prompt", compiledPrompt);
-  form.append("size", mapAspectRatioToOpenAISize(aspectRatio));
+  form.append("prompt", promptToSend);
+  form.append("size", size);
   form.append("quality", imageSize === "2K" ? "high" : "medium");
   form.append("output_format", "jpeg");
 
@@ -423,6 +471,7 @@ async function paintImage(params: {
   if (!outBase64) {
     throw new Error(`OpenAI ${imageModel} returned no image data.`);
   }
+  outBase64 = (await cutBack(Buffer.from(outBase64, "base64"), fit)).toString("base64");
 
   let textIn = 0;
   let imageIn = 0;

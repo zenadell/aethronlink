@@ -18,7 +18,7 @@ export default async function ShowcasePage() {
       <div>
         <Link href="/admin/posters" className="text-[14px] text-muted">← Poster templates</Link>
         <h1 className="mt-1 text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]">Showcase</h1>
-        <p className="mt-3 max-w-2xl text-[14px] text-ink-2">Make the example in the upgrade pop-up. Pick a design from the library and press Generate: the full AI redesign remakes it for Knotfy (logo, knotfy.com, and the Knotfy app on any phone or laptop screen), and a Signature version with the same message is made for the Starter side. Every pair is saved; publish one with a click and change it any time.</p>
+        <p className="mt-3 max-w-2xl text-[14px] text-ink-2">Make the example in the upgrade pop-up. Pick a design from the library and press Generate: the full AI redesign remakes it for Knotfy (logo, knotfy.com, and the real Knotfy page on any phone or laptop screen, drawn in by our own code). Everything the design should keep, like icons and tick boxes, is put back from the original. Then fix any single area without repainting the rest, and a Signature version with the same message is made for the Starter side. Every pair is saved; publish one with a click and change it any time.</p>
       </div>
       <ShowcaseStudio designs={designs.map((d) => ({ id: d.id, name: d.name, preview: d.status === "library" ? `/api/poster/thumb/${d.id}` : `/api/poster/source/${d.id}` }))} saved={saved} />
     </div>

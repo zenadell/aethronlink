@@ -3,6 +3,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { publishShowcase, removeShowcase, showcaseStatus, startShowcase, unpublishShowcase } from "@/app/admin/posters/showcase/actions";
 import { StatusSheet } from "../status-sheet";
+import { ShowcaseFixer } from "./showcase-fixer";
 
 export type Saved = { id: string; note: string; painter: string; pro: string; starter: string; published: boolean; costUsd: number; createdAt: string; design: string };
 type Design = { id: string; name: string; preview: string };
@@ -23,6 +24,7 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
   const list = useMemo(() => designs.filter((d) => !q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase())), [designs, q]);
   const live = saved.find((s) => s.published);
   const [working, setWorking] = useState(false);
+  const [fixing, setFixing] = useState<string | null>(null);
   const go = async () => {
     if (!pick || working) return;
     setWorking(true); setSheet({ state: "working" });
@@ -69,7 +71,7 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
         </div>
 
         <h2 className="mt-6 text-[17px] font-semibold">2 · What should it say? <span className="text-[13px] font-normal text-muted">optional</span></h2>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} placeholder="e.g. Headline 'Sell more on WhatsApp', ribbon 'Free 7 days', and mention the AI agent" className="mt-3 w-full resize-none rounded-2xl bg-[#f5f5f2] px-4 py-3 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} placeholder="e.g. Headline 'Sell more on WhatsApp', ribbon '7-day free trial', and mention the AI poster maker" className="mt-3 w-full resize-none rounded-2xl bg-[#f5f5f2] px-4 py-3 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
 
         <h2 className="mt-5 text-[17px] font-semibold">3 · Painter</h2>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -90,10 +92,11 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
           <ul className="mt-4 space-y-4">
             {saved.map((s) => (
               <li key={s.id} className="rounded-[22px] bg-white p-4 shadow-[0_0_0_1px_rgba(17,24,20,.07)]">
-                <Pair s={s} />
+                {fixing === s.id ? <ShowcaseFixer id={s.id} onClose={() => { setFixing(null); router.refresh(); }} /> : <Pair s={s} />}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[12px] text-muted">{s.design} · {s.painter.startsWith("gpt") ? "GPT Image" : "Gemini Flash-Lite"} · ${s.costUsd.toFixed(3)} · {new Date(s.createdAt).toLocaleDateString("en-GB")}{s.note ? ` · “${s.note.slice(0, 60)}”` : ""}</p>
                   <div className="flex gap-2">
+                    {fixing !== s.id && <button type="button" onClick={() => setFixing(s.id)} className="h-9 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_0_0_1px_rgba(17,24,20,.14)]">Fix an area</button>}
                     {s.published ? <span className="rounded-full bg-brand-soft px-3 py-1.5 text-[12.5px] font-semibold text-brand">● In the pop-up</span>
                       : <button type="button" onClick={() => act(() => publishShowcase(s.id))} className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Publish</button>}
                     <button type="button" onClick={() => { if (confirm("Remove this pair from the list?")) act(() => removeShowcase(s.id)); }} className="h-9 rounded-full px-3 text-[13px] font-medium text-danger">Remove</button>

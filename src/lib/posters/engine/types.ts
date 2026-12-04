@@ -174,6 +174,11 @@ export interface UserPosterRequest {
   brandLogoMimeType?: string;
   /** Optional auto-generated scannable QR code badge linking to website */
   includeQrBadge?: boolean;
+  /**
+   * Knotfy: finishes each painted attempt with our own code before it is checked (puts kept elements
+   * back from the original, draws the real page into screens). Not saved with the record.
+   */
+  finishImage?: (painted: Buffer) => Promise<Buffer>;
 }
 
 export interface PlannedSlotEdit {

@@ -4,7 +4,7 @@ import { db } from "../db";
 import { runStrictSurgicalRevision, runSystemControlledPosterPipeline } from "./engine/poster-engine";
 import { flush, forget, imageUrl, prime, setOwner, templateUrl } from "./engine/storage";
 import { errInfo, log } from "../syslog";
-import { z } from "zod";
+import { applyDesignMap, designMap, type Box, type DesignMap } from "./design-map";
 import type { LearnedBrandProfile, PosterGenerationRecord, PosterTemplate, TemplateBlueprint } from "./engine/types";
 
 /**
@@ -56,6 +56,24 @@ const placeholder = (w: number, h: number): TemplateBlueprint => ({
   category: "general", originalTheme: "Uploaded Graphic Design Template", aspectRatio: "4:5", width: w, height: h,
   dominantPalette: [], visualStyleSummary: "", textSlots: [], immutableElements: [], graphicMotifNotes: "",
 });
+
+/** The design's original upload (what kept elements are put back from). */
+async function sourceOf(templateId: string): Promise<Buffer | null> {
+  const t = await db.posterTemplate.findUnique({ where: { id: templateId }, select: { sourceImage: true } });
+  return t?.sourceImage ? Buffer.from(t.sourceImage) : null;
+}
+
+const spot = (b: Box) => `${Math.round((b[1] + b[3]) / 20)}% from the left, ${Math.round((b[0] + b[2]) / 20)}% from the top`;
+/** What the painter is told about the elements our code protects. */
+function mapRules(map: DesignMap, o: { screens: boolean }) {
+  const keep = map.items.filter((i) => i.role === "keep");
+  const screens = map.items.filter((i) => i.role === "screen");
+  return [
+    keep.length ? `These elements stay exactly as they are (same look, place and size; our system restores them from the original afterwards, so never paint over or replace them): ${keep.map((i) => `${i.label} (${spot(i.box)})`).join("; ")}.` : "",
+    o.screens && screens.length ? `The design has ${screens.length === 1 ? "a device screen" : `${screens.length} device screens`} (${screens.map((i) => `${i.label}, ${spot(i.box)}`).join("; ")}). Leave what is on ${screens.length === 1 ? "it" : "them"} alone: our system puts the real Knotfy page there afterwards.` : "",
+    o.screens ? "Never draw an app, website, profile page, shop page or phone interface anywhere, and never add a phone, laptop or screen that is not in the original design." : "",
+  ].filter(Boolean).join("\n");
+}
 
 async function loadTemplate(templateId: string): Promise<PosterTemplate | null> {
   const t = await db.posterTemplate.findUnique({ where: { id: templateId }, select: { id: true, name: true, sourceImage: true, blueprint: true, createdAt: true } });
@@ -112,13 +130,18 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
   if (!template) return { ok: false as const, error: "This design can't be remade by the AI (no original image)." };
   const { brand, logo } = await brandFor(p.userId, p.linkId);
   const photo = p.productPhotoId ? await db.linkPhoto.findFirst({ where: { id: p.productPhotoId, link: { userId: p.userId } }, select: { data: true } }) : null;
+  // Elements the design must keep are put back from the original by our code after painting.
+  const src = await sourceOf(p.templateId);
+  const map = src ? await designMap(p.templateId, src).catch(() => null) : null;
+  const keepRules = map ? mapRules(map, { screens: false }) : "";
   setOwner(p.userId);
   try {
     const out = await runSystemControlledPosterPipeline({
       template,
       request: {
         // The seller's link is the only contact shown: the model must never invent a website or number.
-        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.\n${brandRule(brand.companyName, !!logo)}\n${keepArtwork(!!photo)}`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries, painterRule: keepArtwork(!!photo),
+        prompt: `${p.prompt}\nShow this exact link as the website/contact: ${brand.contactInfo}. Never invent any other website, domain, phone number or social handle.\n${brandRule(brand.companyName, !!logo)}\n${keepArtwork(!!photo)}${keepRules ? `\n${keepRules}` : ""}`, brandProfile: brand, imageModel: PAINTER[p.tier].create, imageSize: "1K", enableVisualQA: true, maxAutoRetries: PAINTER[p.tier].retries, painterRule: keepArtwork(!!photo),
+        ...(map && src && map.items.length ? { finishImage: async (painted: Buffer) => (await applyDesignMap({ painted, design: src, map, screens: false })).image } : {}),
         ...(photo ? { referenceAssetBase64: b64(photo.data), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "photo chosen by the seller (it replaces ONLY the design's main subject picture)" } : {}),
         ...(logo ? { brandLogoBase64: logo, brandLogoMimeType: "image/jpeg" } : {}),
       },
@@ -176,7 +199,7 @@ async function editInner(p: { userId: string; generationId: string; instruction:
 
 const KNOTFY_BRAND = (): LearnedBrandProfile => ({
   websiteUrl: "https://knotfy.com", displayDomain: "knotfy.com", companyName: "Knotfy", industry: "Software for small businesses that sell on WhatsApp",
-  tagline: "Sell more on WhatsApp", summary: "Knotfy gives WhatsApp sellers a professional link, a business page buyers trust, sales tracking and an AI assistant that makes posters and replies to buyers.",
+  tagline: "Sell more on WhatsApp", summary: "Knotfy gives WhatsApp sellers a professional link, a business page buyers trust, sales tracking and an AI assistant that makes their posters.",
   keyOfferings: ["Professional WhatsApp link", "Business page buyers trust", "AI assistant", "Sales tracking"], valueProposition: "Look professional, sell more, see what works.",
   contactInfo: "knotfy.com", toneOfVoice: "Confident, warm, premium", brandColors: ["#00c46a", "#06140c"], learnedAt: new Date().toISOString(),
 });
@@ -190,38 +213,14 @@ export async function knotfyShowcase(p: { userId: string; templateId: string; no
   return r;
 }
 
-/**
- * Does this design have a real device screen (phone, tablet, laptop, monitor) showing an app or website?
- * Asked once per design and remembered. When the answer is no, the Knotfy screenshot is never sent to the
- * painter at all, so it can't end up on a clock, a box or any other object.
- */
-async function hasDeviceScreen(templateId: string): Promise<boolean> {
-  const key = `poster:screen:${templateId}`;
-  const saved = await db.setting.findUnique({ where: { key } }).catch(() => null);
-  if (saved) return saved.value === "yes";
-  const t = await db.posterTemplate.findUnique({ where: { id: templateId }, select: { sourceImage: true } });
-  if (!t?.sourceImage) return false;
-  const small = await sharp(Buffer.from(t.sourceImage)).resize(768, 768, { fit: "inside" }).jpeg({ quality: 80 }).toBuffer();
-  const { askJSON } = await import("../ai");
-  const r = await askJSON(
-    z.object({ deviceScreen: z.boolean(), what: z.string() }),
-    "You inspect poster designs. Answer strictly.",
-    { text: "Does this poster show a real electronic device (smartphone, tablet, laptop or computer monitor) whose SCREEN displays an app, website or user interface? Clocks, watches, round badges, boxes, cards, signs, frames, icons, 3D shapes and decorative panels are NOT device screens. If unsure, answer false. Reply with deviceScreen and, in 'what', name the device or say 'none'.", images: [`data:image/jpeg;base64,${small.toString("base64")}`] },
-    { effort: "low", maxTokens: 200, name: "poster_screen_check" },
-  ).catch(() => null);
-  const yes = !!r?.deviceScreen;
-  if (r) await db.setting.upsert({ where: { key }, create: { key, value: yes ? "yes" : "no" }, update: { value: yes ? "yes" : "no" } }).catch(() => {});
-  log("showcase", "info", `screen check: ${yes ? "device screen found" : "no device screen"}`, { templateId, what: r?.what ?? "check failed" });
-  return yes;
-}
-
 async function showcaseInner(p: { userId: string; templateId: string; note: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
   const template = await loadTemplate(p.templateId).catch(() => null);
-  if (!template) return { ok: false as const, error: "That design can't be remade (no original image)." };
-  const { readFile } = await import("node:fs/promises");
-  const path = await import("node:path");
-  const screen = await hasDeviceScreen(p.templateId);
-  const app = screen ? await readFile(path.join(process.cwd(), "public/upsell/knotfy-home.jpg")) : null;
+  const src = await sourceOf(p.templateId);
+  if (!template || !src) return { ok: false as const, error: "That design can't be remade (no original image)." };
+  // The map says which elements stay as they are and where the real screens are. The painter never
+  // gets the Knotfy screenshot: our code draws it into the screens afterwards, so it can't land on
+  // a clock, a tick box or anything else.
+  const map = await designMap(p.templateId, src);
   const logo = await knotfyMarkPng(512);
   setOwner(p.userId);
   try {
@@ -229,23 +228,28 @@ async function showcaseInner(p: { userId: string; templateId: string; note: stri
       template,
       request: {
         prompt: `An ad for Knotfy, the WhatsApp selling platform for small businesses. ${p.note.trim() || "Main message: 'Sell more on WhatsApp'. Mention the one Knotfy link: a professional page with the seller's products, every social and a WhatsApp order button."}
-${screen
-  ? "The design has a real device screen. Show the attached screenshot of the Knotfy home page (knotfy.com) ONLY inside that device's screen, exactly as it looks. NEVER put it on anything else: clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs and cards keep their original look exactly."
-  : "There is NO device screen in this design. Do not add any screenshot, app, website, profile page or phone UI anywhere. Clocks, watches, boxes, icons, badges, 3D shapes, checkmarks, signs and cards keep their original look exactly."}
+${mapRules(map, { screens: true })}
 Never show a seller's shop or profile page (no bags, no shop names, no sample products). Keep every person, object and its position exactly as in the original design.
 ${brandRule("knotfy", true)}
 Colours: Knotfy green (#00c46a), white and near-black only. No gold, yellow, orange or brown accents, buttons or panels anywhere in the poster.
 Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
         brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 0,
-        ...(app ? { referenceAssetBase64: app.toString("base64"), referenceAssetMimeType: "image/jpeg", referenceAssetLabel: "Knotfy home page screenshot, knotfy.com: show it ONLY inside the real phone/tablet/laptop/monitor screen" } : {}),
-        painterRule: "Only a real phone, tablet, laptop or monitor screen may show an app or website. Every clock, watch, box, icon, badge, 3D shape, card and sign keeps exactly its original look and content.",
+        painterRule: "Never draw an app, website, profile page or phone interface. Device screens keep what they show now. Every clock, watch, box, tick, icon, badge, 3D shape, card and sign keeps exactly its original look and content.",
         brandLogoBase64: logo.toString("base64"), brandLogoMimeType: "image/png",
+        finishImage: async (painted) => {
+          const r = await applyDesignMap({ painted, design: src, map, screens: true });
+          if (r.report.length) log("showcase", "info", "finished by our code", { steps: r.report });
+          return r.image;
+        },
       },
     });
     const { costUsd } = await flush(p.userId);
-    const imageId = out.record.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
-    return { ok: true as const, imageId, costUsd };
+    const rec = out.record;
+    const imageId = rec.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
+    // Saved so the admin can fix single areas later without repainting the whole poster.
+    await db.posterAiGeneration.create({ data: { id: rec.id, userId: p.userId, templateId: p.templateId, imageId, record: JSON.stringify(rec), costUsd } });
+    return { ok: true as const, imageId, generationId: rec.id, costUsd };
   } catch (e) {
     log("showcase", "error", "engine failed", { error: errInfo(e) });
     await flush(p.userId).catch(() => null);
@@ -255,4 +259,57 @@ Show this exact website: knotfy.com. Replace any phone number with the website. 
     setOwner(null);
     forget([templateUrl(p.templateId)]);
   }
+}
+
+/**
+ * Admin → Showcase → Fix: changes ONE area the admin drew on the poster, with the painter, and
+ * nothing else. The painted result is cut to that area by our code and laid onto the current
+ * poster, so every pixel outside the box stays exactly as it was (no drift, however many fixes).
+ */
+export async function showcaseAreaFix(p: { userId: string; generationId: string; box: Box; instruction: string; painter: "gpt-image-2.6-sunburst" | "gemini-3.1-flash-lite-image" }) {
+  const g = await db.posterAiGeneration.findUnique({ where: { id: p.generationId } });
+  if (!g) return { ok: false as const, error: "This poster has no saved engine record. Generate it again to fix single areas." };
+  const template = await loadTemplate(g.templateId);
+  const img = await db.posterAiImage.findUnique({ where: { id: g.imageId } });
+  if (!template || !img) return { ok: false as const, error: "This poster can't be changed any more." };
+  const record = JSON.parse(g.record) as PosterGenerationRecord;
+  prime(imageUrl(img.id), { base64: b64(img.data), mimeType: img.mime });
+  setOwner(p.userId);
+  const t = Date.now();
+  log("showcase", "info", "area fix started", { box: p.box, request: p.instruction.slice(0, 160) });
+  try {
+    const out = await runStrictSurgicalRevision({
+      template, record, imageModel: p.painter, userDrawnBox: p.box,
+      instruction: `${p.instruction}\nChange ONLY what is inside the marked area. Never draw an app, website, profile page or phone interface unless asked. Knotfy colours: green #00c46a, white, near-black.`,
+    });
+    const { costUsd } = await flush(p.userId);
+    const rec = out.record;
+    const imageId = rec.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
+    await db.posterAiGeneration.update({ where: { id: g.id }, data: { imageId, record: JSON.stringify(rec), costUsd: g.costUsd + costUsd } });
+    log("showcase", "info", "area fix finished", { costUsd, qa: rec.qaReport?.overallScore ?? null }, Date.now() - t);
+    return { ok: true as const, imageId, costUsd };
+  } catch (e) {
+    log("showcase", "error", "area fix failed", { error: errInfo(e) }, Date.now() - t);
+    await flush(p.userId).catch(() => null);
+    return { ok: false as const, error: "The painter couldn't make that change cleanly. Nothing on the poster changed; try saying it another way." };
+  } finally {
+    setOwner(null);
+    forget([templateUrl(g.templateId), imageUrl(img.id)]);
+  }
+}
+
+/** Adds a version made by our own code (no painter) to a poster's history and makes it current. */
+export async function addOwnVersion(p: { userId: string; generationId: string; image: Buffer; note: string }) {
+  const g = await db.posterAiGeneration.findUnique({ where: { id: p.generationId } });
+  if (!g) throw new Error("no record");
+  const id = (await db.posterAiImage.create({ data: { userId: p.userId, mime: "image/jpeg", data: new Uint8Array(p.image) }, select: { id: true } })).id;
+  const rec = JSON.parse(g.record) as PosterGenerationRecord;
+  const revs = rec.revisions?.length ? rec.revisions : [];
+  const version = Math.max(0, ...revs.map((r) => r.version)) + 1;
+  const url = imageUrl(id);
+  rec.revisions = [...revs, { version, imageModel: rec.imageModel, instruction: p.note, summaryOfDiff: p.note, editScope: "PIXEL_LOCKED_LOCAL", changedSlotIds: [], addedElementIds: [], addedVisualOverrideIds: [], imageUrl: url, planSnapshot: rec.plan, attemptsUsed: 0, cost: { imageModelCostUsd: 0, orchestratorCostUsd: 0, totalCostUsd: 0, currency: "USD" }, createdAt: new Date().toISOString() }];
+  rec.outputImageUrl = url;
+  rec.currentVersion = version;
+  await db.posterAiGeneration.update({ where: { id: g.id }, data: { imageId: id, record: JSON.stringify(rec) } });
+  return id;
 }
