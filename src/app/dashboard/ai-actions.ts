@@ -294,17 +294,21 @@ async function prepPremium(user: PremiumUser, input: { templateId: string; linkI
   } };
 }
 
-async function prepPremiumEdit(user: PremiumUser, input: { id: string; request: string }): Promise<{ ok: false; error: string; upgrade?: boolean } | { ok: true; run: () => Promise<PremiumOut> }> {
+async function prepPremiumEdit(user: PremiumUser, input: { id: string; request: string; box?: number[] | null }): Promise<{ ok: false; error: string; upgrade?: boolean } | { ok: true; run: () => Promise<PremiumOut> }> {
   const { premiumEdit, PREMIUM_EDIT_COST } = await import("@/lib/posters/premium");
   const bal = await creditBalance(user);
   if (bal.left < PREMIUM_EDIT_COST) return { ok: false, error: NO_CREDITS, upgrade: true };
   const request = String(input.request ?? "").trim().slice(0, 400);
-  if (!request) return { ok: false, error: "Say what you'd like to change." };
+  if (!request) return { ok: false, error: input.box ? "Say what should change in the spot you marked." : "Say what you'd like to change." };
+  // A marked spot (ymin, xmin, ymax, xmax on a 0–1000 grid): only that area changes.
+  const { cleanBox } = await import("@/lib/posters/design-map");
+  const box = input.box ? cleanBox(input.box) : null;
+  if (input.box && !box) return { ok: false, error: "That spot is too small. Drag a bigger box over what you want changed." };
   const tier = await premiumTierFor(user);
   return { ok: true, run: async () => {
-    const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request, tier });
+    const r = await premiumEdit({ userId: user.id, generationId: String(input.id), instruction: request, tier, box });
     if (!r.ok) return r;
-    await spendCredit(user, { note: `premium edit: ${request}`, costUsd: r.costUsd, provider: "premium" });
+    await spendCredit(user, { note: `premium edit${box ? " (marked spot)" : ""}: ${request}`, costUsd: r.costUsd, provider: "premium" });
     return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left - PREMIUM_EDIT_COST };
   } };
 }
@@ -315,7 +319,7 @@ export async function aiPosterPremium(input: { templateId: string; linkId: strin
   return p.ok ? p.run() : p;
 }
 
-export async function aiPosterPremiumEdit(input: { id: string; request: string }): Promise<PremiumOut> {
+export async function aiPosterPremiumEdit(input: { id: string; request: string; box?: number[] | null }): Promise<PremiumOut> {
   const user = await requireUser();
   const p = await prepPremiumEdit(user, input);
   return p.ok ? p.run() : p;
@@ -348,9 +352,23 @@ export async function aiPosterPremiumStart(input: { templateId: string; linkId: 
   return startJob(user, "premium", await prepPremium(user, input));
 }
 
-export async function aiPosterPremiumEditStart(input: { id: string; request: string }) {
+export async function aiPosterPremiumEditStart(input: { id: string; request: string; box?: number[] | null }) {
   const user = await requireUser();
   return startJob(user, "premium-edit", await prepPremiumEdit(user, input));
+}
+
+/** Undo the last change to an AI poster: back one version. Free. */
+export async function aiPosterPremiumUndo(input: { id: string }): Promise<{ ok: true; image: string; canUndo: boolean } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const { premiumUndo } = await import("@/lib/posters/premium");
+  const r = await premiumUndo({ userId: user.id, generationId: String(input.id) });
+  return r.ok ? { ok: true, image: r.image, canUndo: r.canUndo } : r;
+}
+
+export async function aiPosterPremiumCanUndo(input: { id: string }) {
+  const user = await requireUser();
+  const { premiumCanUndo } = await import("@/lib/posters/premium");
+  return premiumCanUndo({ userId: user.id, generationId: String(input.id) });
 }
 
 /** Progress of a background AI job. One still running after 5½ minutes was cut off by the time limit. */

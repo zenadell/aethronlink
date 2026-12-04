@@ -161,15 +161,15 @@ async function create(p: { userId: string; templateId: string; prompt: string; l
   }
 }
 
-export async function premiumEdit(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier }) {
+export async function premiumEdit(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier; box?: Box | null }) {
   const t = Date.now();
-  log("premium", "info", "AI change started", { tier: p.tier, painter: PAINTER[p.tier].edit, request: p.instruction.slice(0, 120) });
+  log("premium", "info", "AI change started", { tier: p.tier, painter: PAINTER[p.tier].edit, request: p.instruction.slice(0, 120), box: p.box ?? null });
   const r = await editInner(p);
   log("premium", r.ok ? "info" : "error", r.ok ? "AI change finished" : "AI change failed", r.ok ? { costUsd: r.costUsd } : { reason: r.error }, Date.now() - t);
   return r;
 }
 
-async function editInner(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier }) {
+async function editInner(p: { userId: string; generationId: string; instruction: string; tier: PremiumTier; box?: Box | null }) {
   const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId } });
   if (!g) return { ok: false as const, error: "That poster wasn't found." };
   const template = await loadTemplate(g.templateId);
@@ -179,7 +179,10 @@ async function editInner(p: { userId: string; generationId: string; instruction:
   prime(imageUrl(img.id), { base64: b64(img.data), mimeType: img.mime });
   setOwner(p.userId);
   try {
-    const out = await runStrictSurgicalRevision({ template, record, instruction: p.instruction, imageModel: PAINTER[p.tier].edit });
+    // A spot the seller marked: only that area may change; our code pastes everything else back pixel for pixel.
+    const out = await runStrictSurgicalRevision(p.box
+      ? { template, record, imageModel: PAINTER[p.tier].edit, userDrawnBox: p.box, instruction: `${p.instruction}\nChange ONLY what is inside the marked area. Keep everything else exactly as it is.` }
+      : { template, record, instruction: p.instruction, imageModel: PAINTER[p.tier].edit });
     const { costUsd } = await flush(p.userId);
     const rec = out.record;
     const imageId = rec.outputImageUrl.replace(/^\/api\/poster-ai\//, "");
@@ -193,6 +196,32 @@ async function editInner(p: { userId: string; generationId: string; instruction:
     setOwner(null);
     forget([templateUrl(g.templateId), imageUrl(img.id)]);
   }
+}
+
+/** Undo: the seller's AI poster goes back one version (free; no painter). Returns the image now shown. */
+export async function premiumUndo(p: { userId: string; generationId: string }) {
+  const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId } });
+  if (!g) return { ok: false as const, error: "That poster wasn't found." };
+  const rec = JSON.parse(g.record) as PosterGenerationRecord;
+  const revs = [...(rec.revisions ?? [])].sort((a, b) => a.version - b.version);
+  const at = revs.findIndex((r) => r.imageUrl === rec.outputImageUrl);
+  const prev = at > 0 ? revs[at - 1] : null;
+  if (!prev) return { ok: false as const, error: "This is the first version; there's nothing to undo." };
+  // The undone version leaves the history, so a later change and its undo come back here, never to it.
+  rec.revisions = revs.slice(0, at); rec.outputImageUrl = prev.imageUrl; rec.currentVersion = prev.version;
+  const imageId = prev.imageUrl.replace(/^\/api\/poster-ai\//, "");
+  await db.posterAiGeneration.update({ where: { id: g.id }, data: { imageId, record: JSON.stringify(rec) } });
+  return { ok: true as const, id: g.id, image: imageUrl(imageId), canUndo: at - 1 > 0 };
+}
+
+/** Whether the poster has an earlier version to go back to. */
+export async function premiumCanUndo(p: { userId: string; generationId: string }) {
+  const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId }, select: { record: true } });
+  if (!g) return false;
+  try {
+    const rec = JSON.parse(g.record) as PosterGenerationRecord;
+    return [...(rec.revisions ?? [])].sort((a, b) => a.version - b.version).findIndex((r) => r.imageUrl === rec.outputImageUrl) > 0;
+  } catch { return false; }
 }
 
 /* ── Showcase (Admin → Posters → Showcase): a library design remade for Knotfy itself, for the upgrade pop-up ── */

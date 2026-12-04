@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { aiJobStatus, aiPosterPremiumEditStart, aiPosterPremiumStart } from "@/app/dashboard/ai-actions";
+import { aiJobStatus, aiPosterPremiumEditStart, aiPosterPremiumStart, aiPosterPremiumUndo } from "@/app/dashboard/ai-actions";
+import { SpotMarker, type Spot } from "./spot-marker";
 import { inputCls } from "../ui";
 import { StatusSheet } from "../status-sheet";
 import { ShareImage } from "../share-image";
@@ -18,6 +19,10 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
   const [busy, start] = useTransition();
   const [mode, setMode] = useState<"make" | "edit" | null>(null);
   const [sheet, setSheet] = useState<"working" | "success" | "error" | null>(null);
+  const [marking, setMarking] = useState(false);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const askRef = useRef<HTMLInputElement>(null);
   // The work runs in the background on the server; this checks on it every 4 seconds (up to 6 minutes).
   const wait = async (started: { ok: true; jobId: string } | { ok: false; error: string; upgrade?: boolean }) => {
     if (!started.ok) return started;
@@ -37,10 +42,17 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
   const started = useRef(false);
   useEffect(() => { if (auto && !started.current) { started.current = true; make(); } });
   const edit = () => { if (!res || !ask.trim()) return; setError(null); setMode("edit"); start(async () => {
-    const r = await wait(await aiPosterPremiumEditStart({ id: res.id, request: ask }));
+    const r = await wait(await aiPosterPremiumEditStart({ id: res.id, request: ask, box: marking ? spot : null }));
     if (!r.ok) { setError({ text: r.error, upgrade: r.upgrade }); return; }
-    setRes({ id: r.id, image: r.image }); setAsk(""); onCredits(r.creditsLeft);
+    setRes({ id: r.id, image: r.image }); setAsk(""); onCredits(r.creditsLeft); setCanUndo(true); setMarking(false); setSpot(null);
   }); };
+  const undo = () => { if (!res) return; setError(null); setMode("edit"); start(async () => {
+    const r = await aiPosterPremiumUndo({ id: res.id });
+    if (!r.ok) { setError({ text: r.error }); setCanUndo(false); return; }
+    setRes({ id: res.id, image: r.image }); setCanUndo(r.canUndo);
+  }); };
+  const markMode = (on: boolean) => { setMarking(on); setSpot(null); setError(null); };
+  const needSpot = marking && !spot;
 
   return (
     <div className="rounded-[26px] bg-[#0f1a14] p-4 text-white sm:p-5">
@@ -59,14 +71,20 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
       {error && <p className="mt-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-[13px] text-[#ffd8a8]">{error.text} {error.upgrade && <Link href="/dashboard/billing" className="font-medium underline">See plans</Link>}</p>}
       {res && (
         <div className="mt-4 grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={res.image} alt="Your AI-redesigned poster" className={`w-full rounded-[18px] bg-white/5 ${busy ? "opacity-60" : ""}`} />
+          <SpotMarker src={res.image} alt="Your AI-redesigned poster" busy={busy} marking={marking} spot={spot} onSpot={(s) => { setSpot(s); if (s) setTimeout(() => askRef.current?.focus(), 50); }} />
           <div className="flex flex-col gap-2.5">
             <p className="text-[13.5px] font-medium">Change anything <span className="font-normal text-white/60">· 1 credit · {creditsLeft} left</span></p>
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1 text-[13px] font-semibold" role="group" aria-label="What to change">
+              <button type="button" onClick={() => markMode(false)} aria-pressed={!marking} className={`h-9 rounded-full ${!marking ? "bg-white text-[#0f1a14]" : "text-white/75"}`}>Whole poster</button>
+              <button type="button" onClick={() => markMode(true)} aria-pressed={marking} className={`h-9 rounded-full ${marking ? "bg-white text-[#0f1a14]" : "text-white/75"}`}>Just one spot</button>
+            </div>
+            {marking && <p className="text-[12.5px] text-white/70">{spot ? "Now say what to do there. Everything outside the green box stays exactly as it is." : "Drag over the part of the poster you want changed."}{spot && <button type="button" onClick={() => setSpot(null)} className="ml-1 underline">Mark again</button>}</p>}
             <form onSubmit={(e) => { e.preventDefault(); edit(); }} className="flex gap-2">
-              <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. make the price bigger" aria-label="Ask for a change to the AI poster" className={`${inputCls} min-w-0 flex-1 !bg-white/95`} />
-              <button disabled={busy || !ask.trim()} className="h-12 shrink-0 rounded-full bg-white px-4 text-[14px] font-semibold text-[#0f1a14] disabled:opacity-40">{busy && mode === "edit" ? "…" : "Send"}</button>
+              <input ref={askRef} value={ask} onChange={(e) => setAsk(e.target.value)} disabled={needSpot} placeholder={marking ? "e.g. remove this, or make it red" : "e.g. make the price bigger"} aria-label="Ask for a change to the AI poster" className={`${inputCls} min-w-0 flex-1 !bg-white/95 disabled:opacity-50`} />
+              <button disabled={busy || !ask.trim() || needSpot} className="h-12 shrink-0 rounded-full bg-white px-4 text-[14px] font-semibold text-[#0f1a14] disabled:opacity-40">{busy && mode === "edit" ? "…" : "Send"}</button>
             </form>
+            {busy && mode === "edit" && <p className="text-[12.5px] text-white/70">Making your change (about 1–2 minutes)…</p>}
+            {canUndo && !busy && <button type="button" onClick={undo} className="self-start text-[13px] font-medium text-white/80 underline">Undo the last change · free</button>}
             <div className="flex flex-wrap gap-2">
               <ShareImage src={res.image} filename="knotfy-poster.png" label="Share poster" className="h-11 flex-1 rounded-full bg-[#00c46a] text-[14px] font-semibold text-[#06140c] disabled:opacity-60" />
               <a href={`${res.image}?download=1`} className="grid h-11 flex-1 place-items-center rounded-full bg-white/15 text-[14px] font-semibold text-white">Download</a>

@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { aiJobStatus, aiPosterPremiumEditStart, aiSignatureEdit, deleteDraft, studioSaved, type SavedWork } from "@/app/dashboard/ai-actions";
+import { aiJobStatus, aiPosterPremiumCanUndo, aiPosterPremiumEditStart, aiPosterPremiumUndo, aiSignatureEdit, deleteDraft, studioSaved, type SavedWork } from "@/app/dashboard/ai-actions";
+import { SpotMarker, type Spot } from "../posters/spot-marker";
 import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
 import { ShareImage } from "../share-image";
@@ -104,13 +105,25 @@ function PosterOpen({ p, onClose, onChanged }: { p: SavedWork["posters"][number]
   const [ask, setAsk] = useState("");
   const [err, setErr] = useState<{ text: string; upgrade?: boolean } | null>(null);
   const [busy, start] = useTransition();
+  const ai = p.kind === "redesign";
+  const [marking, setMarking] = useState(false);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const askRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (ai) aiPosterPremiumCanUndo({ id: p.id }).then(setCanUndo).catch(() => null); }, [ai, p.id]);
+  const needSpot = marking && !spot;
+  const undo = () => { setErr(null); start(async () => {
+    const r = await aiPosterPremiumUndo({ id: p.id });
+    if (!r.ok) { setErr({ text: r.error }); setCanUndo(false); return; }
+    onChanged(r.image);
+  }); };
   const change = () => { if (!ask.trim()) return; setErr(null); start(async () => {
     if (p.kind === "signature") {
       const r = await aiSignatureEdit({ id: p.id, request: ask });
       if (!r.ok) { setErr({ text: r.error, upgrade: r.upgrade }); return; }
       setAsk(""); onChanged(r.image);
     } else {
-      const s = await aiPosterPremiumEditStart({ id: p.id, request: ask });
+      const s = await aiPosterPremiumEditStart({ id: p.id, request: ask, box: marking ? spot : null });
       if (!s.ok) { setErr({ text: s.error, upgrade: s.upgrade }); return; }
       for (let i = 0; i < 90; i++) {
         await new Promise((ok) => setTimeout(ok, 4000));
@@ -123,8 +136,7 @@ function PosterOpen({ p, onClose, onChanged }: { p: SavedWork["posters"][number]
   return (
     <div className="glass-card rounded-[26px] p-4 sm:p-5">
       <div className="grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)] md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.image} alt="Your poster" className={`w-full rounded-[18px] bg-black/5 ${busy ? "opacity-60" : ""}`} />
+        <SpotMarker src={p.image} alt="Your poster" busy={busy} marking={marking} spot={spot} onSpot={(s) => { setSpot(s); if (s) setTimeout(() => askRef.current?.focus(), 50); }} />
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex items-center justify-between gap-2"><p className="text-[14px] font-semibold">{p.kind === "redesign" ? "✦ AI redesign" : "Signature poster"}</p><button type="button" onClick={onClose} className="text-[13px] text-muted">Close</button></div>
           <div className="flex flex-wrap gap-2">
@@ -132,10 +144,18 @@ function PosterOpen({ p, onClose, onChanged }: { p: SavedWork["posters"][number]
             <a href={`${p.image}?download=1`} className="grid h-11 flex-1 place-items-center rounded-full bg-black/[.06] text-[14px] font-semibold text-ink">Download</a>
           </div>
           <p className="text-[13px] font-medium">Change anything <span className="font-normal text-muted">· 1 credit</span></p>
+          {ai && (
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-black/[.05] p-1 text-[13px] font-semibold" role="group" aria-label="What to change">
+              <button type="button" onClick={() => { setMarking(false); setSpot(null); }} aria-pressed={!marking} className={`h-9 rounded-full ${!marking ? "bg-white text-ink shadow-sm" : "text-muted"}`}>Whole poster</button>
+              <button type="button" onClick={() => { setMarking(true); setSpot(null); }} aria-pressed={marking} className={`h-9 rounded-full ${marking ? "bg-white text-ink shadow-sm" : "text-muted"}`}>Just one spot</button>
+            </div>
+          )}
+          {marking && <p className="text-[12.5px] text-muted">{spot ? "Now say what to do there. Everything outside the green box stays exactly as it is." : "Drag over the part of the poster you want changed."}{spot && <button type="button" onClick={() => setSpot(null)} className="ml-1 underline">Mark again</button>}</p>}
           <form onSubmit={(e) => { e.preventDefault(); change(); }} className="flex gap-2">
-            <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. make the price bigger" aria-label="Ask for a change" className={`${inputCls} min-w-0 flex-1`} />
-            <button disabled={busy || !ask.trim()} className="h-12 shrink-0 rounded-full bg-ink px-4 text-[14px] font-medium text-white disabled:opacity-40">{busy ? "…" : "Send"}</button>
+            <input ref={askRef} value={ask} onChange={(e) => setAsk(e.target.value)} disabled={needSpot} placeholder={marking ? "e.g. remove this, or make it red" : "e.g. make the price bigger"} aria-label="Ask for a change" className={`${inputCls} min-w-0 flex-1 disabled:opacity-50`} />
+            <button disabled={busy || !ask.trim() || needSpot} className="h-12 shrink-0 rounded-full bg-ink px-4 text-[14px] font-medium text-white disabled:opacity-40">{busy ? "…" : "Send"}</button>
           </form>
+          {ai && canUndo && !busy && <button type="button" onClick={undo} className="self-start text-[13px] font-medium text-ink-2 underline">Undo the last change · free</button>}
           {busy && <p className="text-[12.5px] text-muted">{p.kind === "redesign" ? "The AI is making your change (about 1–2 minutes)…" : "Making your change…"}</p>}
           {err && <p className="rounded-2xl bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn">{err.text} {err.upgrade && <Link href="/dashboard/billing" className="font-medium underline">See plans</Link>}</p>}
         </div>
