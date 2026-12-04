@@ -9,6 +9,7 @@ import { CATEGORIES, categoryName } from "@/lib/categories";
 import { fmtMoney } from "@/lib/money";
 import { CountrySelect } from "./country-select";
 import { CategoryIcon } from "./category-icon";
+import { SetupPagePreview, SetupPreviewToggle, type SetupPreviewData } from "./setup-page-preview";
 
 /**
  * First-page setup, one question at a time, in the order a seller thinks about it:
@@ -152,10 +153,15 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
   const field = "h-14 w-full rounded-[16px] bg-white px-4 text-[17px] outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c] placeholder:text-black/30";
   const h1 = "text-[28px] font-semibold leading-tight tracking-[-0.02em]";
   const label = "mt-6 text-[13px] font-medium text-black/50";
+  const preview: SetupPreviewData = {
+    title, kind, city, about, bio, writing: thinking && !bio, logo, cover, phone: phoneOk, currency, focus: step,
+    products: shots.map((s) => ({ key: s.key, thumb: s.thumb, name: s.name, price: s.price })),
+  };
   const nextLabel = step === "products" ? (thinking ? "Looking at your photos…" : "Create my page") : step === "images" && !logo && !cover ? "Skip for now" : "Continue";
 
   return (
-    <div className="mx-auto w-full max-w-[560px] pb-32">
+    <div className="mx-auto w-full max-w-[560px] pb-32 xl:grid xl:max-w-[908px] xl:grid-cols-[560px_300px] xl:gap-12">
+     <div className="min-w-0">
       <div className="flex items-center gap-3">
         {idx > 0 && step !== "saving" ? (
           <button type="button" onClick={back} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,.07)]">←</button>
@@ -164,7 +170,12 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
           {STEPS.map((s, i) => <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= idx ? "bg-[#0a9f5c]" : "bg-black/10"}`} />)}
         </div>
       </div>
-      {step !== "saving" && <p className="mt-3 text-[13px] text-black/45">Step {idx + 1} of {STEPS.length} · about 2 minutes</p>}
+      {step !== "saving" && (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p className="text-[13px] text-black/45">Step {idx + 1} of {STEPS.length} · about 2 minutes</p>
+          <div className="xl:hidden"><SetupPreviewToggle {...preview} /></div>
+        </div>
+      )}
 
       {step === "name" && (
         <section className="mt-6">
@@ -294,12 +305,23 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
       )}
 
       {error && step !== "saving" && <p className="mt-4 rounded-[14px] bg-red-50 px-4 py-3 text-[14px] text-red-700">{error}</p>}
+     </div>
+
+      {/* Laptop: the page being built, beside the questions, like the full form. */}
+      <aside className="hidden xl:block">
+        <div className="sticky top-10">
+          <p className="mb-3 text-[13px] font-medium text-black/50">Your page, as you build it</p>
+          <SetupPagePreview {...preview} />
+        </div>
+      </aside>
 
       {step !== "saving" && (
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-30 px-4 pb-3 pt-6 lg:bottom-0 lg:pl-[256px]" style={{ background: "linear-gradient(to top, var(--background, #f6f6f4) 60%, transparent)" }}>
-          <div className="mx-auto max-w-[560px]">
+          <div className="mx-auto max-w-[560px] xl:max-w-[908px]">
+           <div className="xl:w-[560px]">
             <button type="button" disabled={!canNext} onClick={next} className="h-14 w-full rounded-full bg-[#111] text-[16px] font-semibold text-white transition disabled:opacity-35">{nextLabel}</button>
             {step === "name" && <p className="mt-2 text-center text-[12.5px] text-black/40">Prefer one long form? <Link href="/dashboard/links/new?classic=1" className="underline">Use the full form</Link></p>}
+           </div>
           </div>
         </div>
       )}
