@@ -8,7 +8,7 @@ export type Spot = [number, number, number, number];
  * The poster image. While `marking` is on, the seller drags a box (finger or mouse) over the part
  * they want changed; everything outside it is dimmed so it's clear what will stay as it is.
  */
-export function SpotMarker({ src, alt, busy, marking, spot, onSpot, className = "" }: { src: string; alt: string; busy?: boolean; marking: boolean; spot: Spot | null; onSpot: (s: Spot | null) => void; className?: string }) {
+export function SpotMarker({ src, alt, busy, marking, spot, onSpot, highlight, className = "" }: { src: string; alt: string; busy?: boolean; marking: boolean; spot: Spot | null; onSpot: (s: Spot | null) => void; highlight?: Spot[]; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const from = useRef<[number, number] | null>(null);
   const [live, setLive] = useState<Spot | null>(null);
@@ -45,6 +45,11 @@ export function SpotMarker({ src, alt, busy, marking, spot, onSpot, className = 
               <rect x={shown[1]} y={shown[0]} width={shown[3] - shown[1]} height={shown[2] - shown[0]} fill="none" stroke="#00c46a" strokeWidth={3} vectorEffect="non-scaling-stroke" rx={6} />
             </>
           ) : <rect width="1000" height="1000" fill="rgba(0,0,0,.25)" />}
+        </svg>
+      )}
+      {!marking && !!highlight?.length && (
+        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+          {highlight.map((h, i) => <rect key={i} x={h[1] - 8} y={h[0] - 8} width={h[3] - h[1] + 16} height={h[2] - h[0] + 16} fill="none" stroke="#ffb020" strokeWidth={3} strokeDasharray="8 6" vectorEffect="non-scaling-stroke" rx={8} />)}
         </svg>
       )}
       {marking && !shown && (

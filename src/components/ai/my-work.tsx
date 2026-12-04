@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { aiJobStatus, aiPosterPremiumCanUndo, aiPosterPremiumEditStart, aiPosterPremiumUndo, aiSignatureEdit, deleteDraft, studioSaved, type SavedWork } from "@/app/dashboard/ai-actions";
 import { SpotMarker, type Spot } from "../posters/spot-marker";
+import { useLeftovers } from "../posters/use-leftovers";
 import { CopyButton } from "../copy";
 import { inputCls } from "../ui";
 import { ShareImage } from "../share-image";
@@ -110,6 +111,7 @@ function PosterOpen({ p, onClose, onChanged }: { p: SavedWork["posters"][number]
   const [spot, setSpot] = useState<Spot | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const askRef = useRef<HTMLInputElement>(null);
+  const old = useLeftovers(ai ? p.id : null, p.image, onChanged);
   useEffect(() => { if (ai) aiPosterPremiumCanUndo({ id: p.id }).then(setCanUndo).catch(() => null); }, [ai, p.id]);
   const needSpot = marking && !spot;
   const undo = () => { setErr(null); start(async () => {
@@ -136,13 +138,20 @@ function PosterOpen({ p, onClose, onChanged }: { p: SavedWork["posters"][number]
   return (
     <div className="glass-card rounded-[26px] p-4 sm:p-5">
       <div className="grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)] md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <SpotMarker src={p.image} alt="Your poster" busy={busy} marking={marking} spot={spot} onSpot={(s) => { setSpot(s); if (s) setTimeout(() => askRef.current?.focus(), 50); }} />
+        <SpotMarker src={p.image} alt="Your poster" busy={busy || old.removing} highlight={old.boxes} marking={marking} spot={spot} onSpot={(s) => { setSpot(s); if (s) setTimeout(() => askRef.current?.focus(), 50); }} />
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex items-center justify-between gap-2"><p className="text-[14px] font-semibold">{p.kind === "redesign" ? "✦ AI redesign" : "Signature poster"}</p><button type="button" onClick={onClose} className="text-[13px] text-muted">Close</button></div>
           <div className="flex flex-wrap gap-2">
             <ShareImage src={p.image} filename="knotfy-poster.png" label="Share poster" className="h-11 flex-1 rounded-full bg-brand text-[14px] font-semibold text-white disabled:opacity-60" />
             <a href={`${p.image}?download=1`} className="grid h-11 flex-1 place-items-center rounded-full bg-black/[.06] text-[14px] font-semibold text-ink">Download</a>
           </div>
+          {(old.items.length > 0 || old.error) && (
+            <div className="rounded-2xl bg-warn-soft px-3.5 py-3 text-[13px] text-warn">
+              {old.items.length > 0 && <p>The old design&apos;s logo is still on your poster (in the orange box). We&apos;ll remove it for you at no cost.</p>}
+              {old.error && <p className="mt-1">{old.error}</p>}
+              {old.items.length > 0 && <button type="button" onClick={old.remove} disabled={old.removing || busy} className="mt-2 h-10 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-white disabled:opacity-60">{old.removing ? "Removing it… about a minute" : "Remove it · free"}</button>}
+            </div>
+          )}
           <p className="text-[13px] font-medium">Change anything <span className="font-normal text-muted">· 1 credit</span></p>
           {ai && (
             <div className="grid grid-cols-2 gap-1 rounded-full bg-black/[.05] p-1 text-[13px] font-semibold" role="group" aria-label="What to change">

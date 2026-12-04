@@ -85,6 +85,13 @@ export async function designMap(templateId: string, image?: Buffer): Promise<Des
   return map ?? { items: [], by: "ai", at: new Date().toISOString() };
 }
 
+/** The saved map only (never reads the design with AI): null when the design hasn't been mapped yet. */
+export async function savedDesignMap(templateId: string): Promise<DesignMap | null> {
+  const saved = await db.setting.findUnique({ where: { key: KEY(templateId) } }).catch(() => null);
+  if (!saved) return null;
+  try { const v = JSON.parse(saved.value); return cleanMap(v, v.by === "admin" ? "admin" : "ai"); } catch { return null; }
+}
+
 export async function saveDesignMap(templateId: string, map: DesignMap) {
   const value = JSON.stringify(map);
   await db.setting.upsert({ where: { key: KEY(templateId) }, create: { key: KEY(templateId), value }, update: { value } });

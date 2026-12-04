@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { aiJobStatus, aiPosterPremiumEditStart, aiPosterPremiumStart, aiPosterPremiumUndo } from "@/app/dashboard/ai-actions";
 import { SpotMarker, type Spot } from "./spot-marker";
+import { useLeftovers } from "./use-leftovers";
 import { inputCls } from "../ui";
 import { StatusSheet } from "../status-sheet";
 import { ShareImage } from "../share-image";
@@ -23,6 +24,7 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
   const [spot, setSpot] = useState<Spot | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const askRef = useRef<HTMLInputElement>(null);
+  const old = useLeftovers(res?.id ?? null, res?.image ?? null, (image) => { if (res) { setRes({ id: res.id, image }); setCanUndo(true); } });
   // The work runs in the background on the server; this checks on it every 4 seconds (up to 6 minutes).
   const wait = async (started: { ok: true; jobId: string } | { ok: false; error: string; upgrade?: boolean }) => {
     if (!started.ok) return started;
@@ -71,8 +73,15 @@ export function PremiumRedesign({ templateId, linkId, brief, price, photoId, cre
       {error && <p className="mt-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-[13px] text-[#ffd8a8]">{error.text} {error.upgrade && <Link href="/dashboard/billing" className="font-medium underline">See plans</Link>}</p>}
       {res && (
         <div className="mt-4 grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
-          <SpotMarker src={res.image} alt="Your AI-redesigned poster" busy={busy} marking={marking} spot={spot} onSpot={(s) => { setSpot(s); if (s) setTimeout(() => askRef.current?.focus(), 50); }} />
+          <SpotMarker src={res.image} alt="Your AI-redesigned poster" busy={busy || old.removing} highlight={old.boxes} marking={marking} spot={spot} onSpot={(s) => { setSpot(s); if (s) setTimeout(() => askRef.current?.focus(), 50); }} />
           <div className="flex flex-col gap-2.5">
+            {(old.items.length > 0 || old.error) && (
+              <div className="rounded-2xl bg-[#ffb020]/15 px-3.5 py-3 text-[13px] text-[#ffd8a8]">
+                {old.items.length > 0 && <p>The old design&apos;s logo is still on your poster (in the orange box). We&apos;ll remove it for you at no cost.</p>}
+                {old.error && <p className="mt-1">{old.error}</p>}
+                {old.items.length > 0 && <button type="button" onClick={old.remove} disabled={old.removing || busy} className="mt-2 h-10 rounded-full bg-[#ffb020] px-4 text-[13.5px] font-semibold text-[#06140c] disabled:opacity-60">{old.removing ? "Removing it… about a minute" : "Remove it · free"}</button>}
+              </div>
+            )}
             <p className="text-[13.5px] font-medium">Change anything <span className="font-normal text-white/60">· 1 credit · {creditsLeft} left</span></p>
             <div className="grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1 text-[13px] font-semibold" role="group" aria-label="What to change">
               <button type="button" onClick={() => markMode(false)} aria-pressed={!marking} className={`h-9 rounded-full ${!marking ? "bg-white text-[#0f1a14]" : "text-white/75"}`}>Whole poster</button>

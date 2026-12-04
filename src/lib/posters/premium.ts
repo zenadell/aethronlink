@@ -4,7 +4,7 @@ import { db } from "../db";
 import { runStrictSurgicalRevision, runSystemControlledPosterPipeline } from "./engine/poster-engine";
 import { flush, forget, imageUrl, prime, setOwner, templateUrl } from "./engine/storage";
 import { errInfo, log } from "../syslog";
-import { applyDesignMap, designMap, type Box, type DesignMap } from "./design-map";
+import { applyDesignMap, designMap, savedDesignMap, stillThere, type Box, type DesignMap } from "./design-map";
 import type { LearnedBrandProfile, PosterGenerationRecord, PosterTemplate, TemplateBlueprint } from "./engine/types";
 
 /**
@@ -212,6 +212,40 @@ export async function premiumUndo(p: { userId: string; generationId: string }) {
   const imageId = prev.imageUrl.replace(/^\/api\/poster-ai\//, "");
   await db.posterAiGeneration.update({ where: { id: g.id }, data: { imageId, record: JSON.stringify(rec) } });
   return { ok: true as const, id: g.id, image: imageUrl(imageId), canUndo: at - 1 > 0 };
+}
+
+/**
+ * The old design's logo still on the seller's poster (the painter was told to remove it but didn't).
+ * Compares each logo area of the design's saved map with the poster now; no AI, no cost.
+ */
+export async function premiumLeftovers(p: { userId: string; generationId: string }): Promise<{ label: string; box: Box }[]> {
+  const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId }, select: { templateId: true, imageId: true } });
+  if (!g) return [];
+  const map = await savedDesignMap(g.templateId);
+  const logos = map?.items.filter((i) => i.role === "logo") ?? [];
+  if (!logos.length) return [];
+  const [src, img] = await Promise.all([sourceOf(g.templateId), db.posterAiImage.findUnique({ where: { id: g.imageId }, select: { data: true } })]);
+  if (!src || !img) return [];
+  const current = Buffer.from(img.data);
+  const out: { label: string; box: Box }[] = [];
+  for (const it of logos) if (await stillThere({ current, design: src, box: it.box }).catch(() => false)) out.push({ label: it.label, box: it.box });
+  return out;
+}
+
+const REMOVE_LOGO = "Remove the old logo, icon or brand mark inside the marked area completely.";
+/** Removes a leftover old logo from the marked area only. Free for the seller: it's the engine's miss, not their change. */
+export async function premiumRemoveLeftover(p: { userId: string; generationId: string; index: number; tier: PremiumTier }) {
+  const left = await premiumLeftovers(p);
+  const it = left[p.index];
+  if (!it) return { ok: false as const, error: "That old logo is already gone." };
+  const g = await db.posterAiGeneration.findFirst({ where: { id: p.generationId, userId: p.userId }, select: { record: true } });
+  const tries = g ? ((JSON.parse(g.record) as PosterGenerationRecord).revisions ?? []).filter((r) => r.instruction.startsWith(REMOVE_LOGO)).length : 0;
+  if (tries >= 2) return { ok: false as const, error: "The AI couldn't remove it after two tries. Use \"Just one spot\", mark the logo and say \"remove this\"." };
+  // A little room around it, so no edge of the old mark is left behind.
+  const pad = 12, b = it.box;
+  const box: Box = [Math.max(0, b[0] - pad), Math.max(0, b[1] - pad), Math.min(1000, b[2] + pad), Math.min(1000, b[3] + pad)];
+  return premiumEdit({ userId: p.userId, generationId: p.generationId, tier: p.tier, box,
+    instruction: `${REMOVE_LOGO} Fill the area with the surrounding background so it looks like nothing was ever there. Do not draw any new logo, text or object.` });
 }
 
 /** Whether the poster has an earlier version to go back to. */

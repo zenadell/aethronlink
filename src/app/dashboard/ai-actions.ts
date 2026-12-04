@@ -365,6 +365,28 @@ export async function aiPosterPremiumUndo(input: { id: string }): Promise<{ ok: 
   return r.ok ? { ok: true, image: r.image, canUndo: r.canUndo } : r;
 }
 
+/** The old design's logo still showing on this AI poster, if any (free check, no AI). */
+export async function aiPosterLeftovers(input: { id: string }) {
+  const user = await requireUser();
+  const { premiumLeftovers } = await import("@/lib/posters/premium");
+  return premiumLeftovers({ userId: user.id, generationId: String(input.id) }).catch(() => []);
+}
+
+/** Removes a leftover old logo in the background (free: the AI should have removed it). Poll aiJobStatus. */
+export async function aiPosterRemoveLeftoverStart(input: { id: string; index: number }) {
+  const user = await requireUser();
+  const tier = await premiumTierFor(user);
+  const bal = await creditBalance(user);
+  return startJob(user, "premium-edit", { ok: true, run: async () => {
+    const { premiumRemoveLeftover } = await import("@/lib/posters/premium");
+    const r = await premiumRemoveLeftover({ userId: user.id, generationId: String(input.id), index: Number(input.index) || 0, tier });
+    if (!r.ok) return r;
+    const { log } = await import("@/lib/syslog");
+    log("premium", "info", "old logo removed (free for the seller)", { costUsd: r.costUsd });
+    return { ok: true, id: r.id, image: r.image, creditsLeft: bal.left };
+  } });
+}
+
 export async function aiPosterPremiumCanUndo(input: { id: string }) {
   const user = await requireUser();
   const { premiumCanUndo } = await import("@/lib/posters/premium");
