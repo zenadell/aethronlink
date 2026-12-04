@@ -7,6 +7,7 @@ import base64
 import hmac
 import json
 import os
+import time
 
 import cv2
 import gradio as gr
@@ -29,7 +30,10 @@ def ingest(image_b64: str, logos_json: str, key: str) -> str:
     if max(bgr.shape[:2]) > 2200:
         s = 2200 / max(bgr.shape[:2])
         bgr = cv2.resize(bgr, (int(bgr.shape[1] * s), int(bgr.shape[0] * s)), interpolation=cv2.INTER_AREA)
+    t0 = time.time()
+    print(f"[ingest] start {bgr.shape[1]}x{bgr.shape[0]}", flush=True)
     out = pipeline.ingest(bgr, json.loads(logos_json or "[]"))
+    print(f"[ingest] done in {time.time() - t0:.1f}s: {out.get('timing')}", flush=True)
     ok, png = cv2.imencode(".png", out.pop("clean"))
     out["clean"] = base64.b64encode(png.tobytes()).decode()
     return json.dumps(out)

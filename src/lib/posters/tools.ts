@@ -14,6 +14,9 @@ type Line = { text: string; quad: number[][]; angle: number; ink?: string; tag?:
 type Box = { x: number; y: number; w: number; h: number };
 type Result = { w: number; h: number; clean: string; lines: Line[]; logos: Box[]; timing: Record<string, number> };
 
+/** Why the last call failed, in plain words for the admin screen ("" when it worked). */
+export let lastToolsError = "";
+
 export const toolsOn = () => !!process.env.POSTER_TOOLS_URL && !!process.env.POSTER_TOOLS_KEY;
 
 /**
@@ -27,6 +30,7 @@ export async function runTools(image: Buffer, logos: Box[]): Promise<Result | nu
   const base = process.env.POSTER_TOOLS_URL!.replace(/\/$/, "");
   const key = process.env.POSTER_TOOLS_KEY!;
   const auth: Record<string, string> = process.env.HF_TOKEN ? { Authorization: `Bearer ${process.env.HF_TOKEN}` } : {};
+  lastToolsError = "";
   const signal = AbortSignal.timeout(280_000); // a sleeping free Space can take a minute or two to wake
   try {
     if (process.env.POSTER_TOOLS_KIND === "rest") {
@@ -35,14 +39,15 @@ export async function runTools(image: Buffer, logos: Box[]): Promise<Result | nu
       return (await res.json()) as Result;
     }
     const submit = await fetch(`${base}/gradio_api/call/ingest`, { method: "POST", signal, headers: { "Content-Type": "application/json", ...auth }, body: JSON.stringify({ data: [image.toString("base64"), JSON.stringify(logos), key] }) });
-    if (!submit.ok) { console.warn("[poster-tools] submit", submit.status, (await submit.text()).slice(0, 200)); return null; }
+    if (!submit.ok) { const t = (await submit.text()).slice(0, 200); console.warn("[poster-tools] submit", submit.status, t); lastToolsError = `the service answered ${submit.status}: ${t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 120)}`; return null; }
     const { event_id } = (await submit.json()) as { event_id: string };
     const stream = await (await fetch(`${base}/gradio_api/call/ingest/${event_id}`, { signal, headers: auth })).text();
     const event = [...stream.matchAll(/^event: (\w+)\ndata: (.*)$/gm)].pop();
-    if (!event || event[1] !== "complete") { console.warn("[poster-tools] failed", stream.slice(-300)); return null; }
+    if (!event || event[1] !== "complete") { console.warn("[poster-tools] failed", stream.slice(-300)); lastToolsError = `the poster run failed: ${(event?.[2] ?? stream).slice(0, 160)}`; return null; }
     return JSON.parse((JSON.parse(event[2]) as string[])[0]) as Result;
   } catch (e) {
     console.warn("[poster-tools] unreachable", e);
+    lastToolsError = (e as Error)?.name === "TimeoutError" ? "it took longer than 4½ minutes" : `couldn't reach it (${(e as Error)?.message ?? e})`;
     return null;
   }
 }

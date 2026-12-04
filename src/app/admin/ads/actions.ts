@@ -5,7 +5,7 @@ import { aiOn } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { suggestSignature, suggestSwap, type SigSuggestion } from "@/lib/marketing/ad-copy";
 import { roomFor, swapFromTools, type SwapData, type ToolsResult } from "@/lib/posters/swap";
-import { runTools, toolsOn } from "@/lib/posters/tools";
+import { lastToolsError, runTools, toolsOn } from "@/lib/posters/tools";
 
 const DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
 
@@ -43,7 +43,7 @@ export async function prepareSwap(input: { templateId?: string; image?: string; 
   }
   if (!toolsOn()) return { ok: false, error: "The poster tools service isn't set up here (POSTER_TOOLS_URL and POSTER_TOOLS_KEY). It's what reads the words, erases them cleanly and matches the fonts." };
   const r = await runTools(bytes, []);
-  if (!r) return { ok: false, error: "The poster tools service didn't answer. A sleeping free Space can take a minute to wake: try again." };
+  if (!r) return { ok: false, error: `The poster tools service didn't finish${lastToolsError ? `: ${lastToolsError}` : ""}. A sleeping free Space can take a minute to wake: try again.` };
   const { data, clean } = await swapFromTools(r as unknown as ToolsResult);
   if (!data.lines.length) return { ok: false, error: "No words were found on that poster." };
   const row = await db.adPoster.create({ data: { kind: "swap", name: name || "Poster", templateId: input.templateId ?? null, sourceImage: new Uint8Array(bytes), cleanImage: new Uint8Array(clean), data: JSON.stringify(data), createdById: admin.id } });
