@@ -57,6 +57,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...((await db.link.count({ where: { userId: uid } })) ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true, image: true } }),
     featureOn("referrals"),
   ]);
+  const { money, referralRules } = await import("@/lib/referrals");
+  const topReward = refOn ? money(Math.max(...Object.values((await referralRules()).reward)), "NGN") : "";
   // An unfinished page: the next step as a return pop-up (unless they came from that step's email lately).
   let progress: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number; detail?: string } | null = null;
   // Not while we're celebrating a finished page on this visit: the next tip can wait for the next one.
@@ -194,7 +196,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <FirstRunGate hasLink={links.length > 0}>{children}</FirstRunGate>
         </main>
         {links.length > 0 && fs.promos && <PromoPopup where="dashboard" />}
-        {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? "Invite sellers, earn up to ₦1,100" : "Invite sellers and get paid"} />}
+        {links.length > 0 && refOn && fs.referrals && <ReferToast text={user.currency === "NGN" || !user.currency ? `Invite sellers, earn up to ${topReward}` : "Invite sellers and get paid"} />}
       </div>
       <TabBar hide={hidden} fresh={newHrefs} />
       <Suspense><MobileMenu data={{ name, planLabel, planCta, slug: main?.slug ?? null, host, logo: menuLogo, hide: hidden, fresh: newHrefs, season: isAdmin || fs.seasonal ? seasonFor() : null }} /></Suspense>

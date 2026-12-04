@@ -1,8 +1,8 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { featureOn } from "@/lib/features";
-import { money, releaseHeld } from "@/lib/referrals";
-import { setReferralFeature, settlePayout, voidReward } from "./actions";
+import { PRICE_NGN, REF_TIERS, money, referralRules, releaseHeld, rewardLabels } from "@/lib/referrals";
+import { setReferralFeature, setReferralRules, settlePayout, voidReward } from "./actions";
 
 export const dynamic = "force-dynamic";
 const card = "rounded-[24px] bg-white p-5 shadow-[0_0_0_1px_rgba(17,24,20,.07)] sm:p-6";
@@ -18,11 +18,12 @@ function Switch({ feature, on, title, body }: { feature: string; on: boolean; ti
   );
 }
 
-export default async function AdminReferrals() {
+export default async function AdminReferrals({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   await requireAdmin();
   await releaseHeld();
-  const [refOn, shopOn, asks, rewards, signups] = await Promise.all([
-    featureOn("referrals"), featureOn("shop"),
+  const saved = (await searchParams).saved === "1";
+  const [refOn, shopOn, rules, asks, rewards, signups] = await Promise.all([
+    featureOn("referrals"), featureOn("shop"), referralRules(),
     db.referralPayout.findMany({ where: { status: "requested" }, orderBy: { createdAt: "asc" } }),
     db.referralReward.findMany({ orderBy: { createdAt: "desc" }, take: 60 }),
     db.user.count({ where: { referredById: { not: null } } }),
@@ -37,8 +38,39 @@ export default async function AdminReferrals() {
       <div><h1 className="text-[28px] font-semibold">Referrals</h1><p className="text-[13.5px] text-muted">{signups} sign-ups came from referral links · {rewards.filter((r) => r.status !== "void").length} became paying · you owe {owed.size ? [...owed].map(([c, n]) => money(n, c)).join(" + ") : "nothing"}</p></div>
 
       <section className={`${card} divide-y divide-black/[.05] py-1`}>
-        <Switch feature="referrals" on={refOn} title="Refer & earn" body="Sellers get a link and earn ₦500 / ₦600 / ₦1,100 (Starter / Pro / Business) when someone they invited pays; other currencies get the same share. Off: the page and menu item disappear; links already shared still count." />
+        <Switch feature="referrals" on={refOn} title="Refer & earn" body={`Sellers get a link and earn ${REF_TIERS.map((t) => rewardLabels(rules)[t]).join(" / ")} (Starter / Pro / Business) when someone they invited pays; other currencies get the same share. Off: the page and menu item disappear; links already shared still count.`} />
         <Switch feature="shop" on={shopOn} title="Shop button (version 2)" body="Sellers can add their online store (Shoppwith, Selar, Shopify…) and buyers get a “Visit my store” button on the profile. You can test it while it's off." />
+      </section>
+
+      <section id="amounts" className={card}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[16px] font-semibold">Reward amounts</h2>{saved && <p className="rounded-full bg-brand-soft px-3 py-1 text-[12.5px] font-semibold text-brand">Saved. Sellers see the new amounts now.</p>}</div>
+        <p className="mt-1 text-[13px] text-muted">What a seller earns when someone they invited pays for their first plan. Changes count for payments from now on; rewards already earned keep their amount. Sellers outside Nigeria get the same share of the price in their currency.</p>
+        <form action={setReferralRules} className="mt-4 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {REF_TIERS.map((t) => (
+              <label key={t} className="block">
+                <span className="text-[13px] font-medium capitalize">{t} plan</span>
+                <span className="relative mt-1 block"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-muted">₦</span>
+                  <input name={`reward_${t}`} inputMode="numeric" defaultValue={rules.reward[t] / 100} required className="h-11 w-full rounded-xl bg-[#f6f6f3] pl-8 pr-3 text-[15px] font-medium outline-none focus:ring-2 focus:ring-brand/40" /></span>
+                <span className="mt-1 block text-[12px] text-muted">{Math.round((rules.reward[t] / PRICE_NGN[t]) * 100)}% of the {money(PRICE_NGN[t], "NGN")} monthly price</span>
+              </label>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="text-[13px] font-medium">Days before it can be paid out</span>
+              <input name="holdDays" type="number" min={0} max={90} defaultValue={rules.holdDays} required className="h-11 w-full rounded-xl bg-[#f6f6f3] mt-1 pl-3 pr-3 text-[15px] font-medium outline-none focus:ring-2 focus:ring-brand/40" />
+              <span className="mt-1 block text-[12px] text-muted">In case the payment is refunded.</span>
+            </label>
+            <label className="block">
+              <span className="text-[13px] font-medium">Smallest payout (Nigeria)</span>
+              <span className="relative mt-1 block"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-muted">₦</span>
+                <input name="minNgn" inputMode="numeric" defaultValue={rules.minNgn / 100} required className="h-11 w-full rounded-xl bg-[#f6f6f3] pl-8 pr-3 text-[15px] font-medium outline-none focus:ring-2 focus:ring-brand/40" /></span>
+              <span className="mt-1 block text-[12px] text-muted">Sellers can ask once they have this much.</span>
+            </label>
+          </div>
+          <button className="h-11 rounded-full bg-ink px-6 text-[14px] font-semibold text-white">Save amounts</button>
+        </form>
       </section>
 
       <section className={card}>

@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { minPayout, money, releaseHeld } from "@/lib/referrals";
+import { minPayout, money, referralRules, releaseHeld } from "@/lib/referrals";
 
 const clip = (v: FormDataEntryValue | null, n: number) => String(v ?? "").trim().slice(0, n);
 
@@ -23,7 +23,8 @@ export async function requestPayout(currency: string) {
   await releaseHeld(user.id);
   const ready = await db.referralReward.findMany({ where: { referrerId: user.id, status: "available", currency } });
   const total = ready.reduce((n, r) => n + r.amount, 0);
-  if (total < minPayout(currency)) return { ok: false as const, error: `You can ask once you have ${money(minPayout(currency), currency)} ready.` };
+  const min = minPayout(currency, await referralRules());
+  if (total < min) return { ok: false as const, error: `You can ask once you have ${money(min, currency)} ready.` };
   await db.$transaction(async (tx) => {
     const p = await tx.referralPayout.create({ data: { userId: user.id, amount: total, currency, details: user.payoutDetails } });
     await tx.referralReward.updateMany({ where: { id: { in: ready.map((r) => r.id) }, status: "available" }, data: { status: "requested", payoutId: p.id } });

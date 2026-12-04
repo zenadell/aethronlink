@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { HOLD_DAYS, minPayout, money, referralSummary, rewardLabel } from "@/lib/referrals";
+import { minPayout, money, referralRules, referralSummary, rewardLabels } from "@/lib/referrals";
 import { CopyButton } from "@/components/copy";
 import { PayoutForm, RequestPayout, SharePoster } from "@/components/referrals";
 import { featureOn } from "@/lib/features";
@@ -13,10 +13,11 @@ const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
 export default async function ReferralsPage() {
   const user = await requireUser();
   if (!(await featureOn("referrals")) && user.role !== "admin") notFound();
-  const s = await referralSummary(user);
+  const [s, rules] = await Promise.all([referralSummary(user), referralRules()]);
+  const rewardLabel = rewardLabels(rules);
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const link = `${app}/r/${s.code}`;
-  const pitch = `I use Knotfy for my business: one link for my profile, products, all my socials and WhatsApp, and it shows which post brought each sale. Try it free: ${link}`;
+  const pitch = `I use Knotfy for my business: one link for my profile, products, all my socials and WhatsApp, and it shows which post brought each sale. Try it free for 7 days: ${link}`;
   const hasDetails = !!(s.payout.bank && s.payout.account && s.payout.name);
 
   return (
@@ -68,12 +69,12 @@ export default async function ReferralsPage() {
                   <div><p className="text-muted">Asked for</p><p className="text-[17px] font-semibold text-ink-2">{money(t.requested, t.currency)}</p></div>
                   <div><p className="text-muted">Paid to you</p><p className="text-[17px] font-semibold text-ink-2">{money(t.paid, t.currency)}</p></div>
                 </div>
-                <div className="mt-3"><RequestPayout currency={t.currency} ready={t.available} min={minPayout(t.currency)} readyLabel={money(t.available, t.currency)} minLabel={money(minPayout(t.currency), t.currency)} hasDetails={hasDetails} /></div>
+                <div className="mt-3"><RequestPayout currency={t.currency} ready={t.available} min={minPayout(t.currency, rules)} readyLabel={money(t.available, t.currency)} minLabel={money(minPayout(t.currency, rules), t.currency)} hasDetails={hasDetails} /></div>
               </div>
             ))}
           </div>
         )}
-        <p className="mt-3 text-[12.5px] text-muted">Each reward is held for {HOLD_DAYS} days after the payment, in case of a refund, then it&apos;s ready to ask for. We send it to your account, usually within 3 working days.</p>
+        <p className="mt-3 text-[12.5px] text-muted">Each reward is held for {rules.holdDays} days after the payment, in case of a refund, then it&apos;s ready to ask for. We send it to your account, usually within 3 working days.</p>
       </section>
 
       <section className={card}>
@@ -85,7 +86,7 @@ export default async function ReferralsPage() {
       <section className={card}>
         <h2 className="text-[16px] font-semibold">How it works</h2>
         <ol className="mt-3 space-y-2.5 text-[13.5px] text-ink-2">
-          {["Share your link with other sellers: on your Status, in groups, anywhere.", "They sign up with it and try Knotfy free.", `When they pay for their first plan, you earn ${rewardLabel.starter} (Starter), ${rewardLabel.pro} (Pro) or ${rewardLabel.business} (Business). Outside Nigeria, the same share in their currency.`].map((t, i) => (
+          {["Share your link with other sellers: on your Status, in groups, anywhere.", "They sign up with it and try Knotfy free for 7 days.", `When they pay for their first plan, you earn ${rewardLabel.starter} (Starter), ${rewardLabel.pro} (Pro) or ${rewardLabel.business} (Business). Outside Nigeria, the same share in their currency.`].map((t, i) => (
             <li key={i} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">{i + 1}</span><span className="pt-0.5">{t}</span></li>
           ))}
         </ol>

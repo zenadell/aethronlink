@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { audit, requireAdmin } from "@/lib/admin/guard";
 import { db } from "@/lib/db";
 import { setFeature, type Feature } from "@/lib/features";
+import { REF_TIERS, cleanRules, money, referralRules, saveReferralRules } from "@/lib/referrals";
+import { redirect } from "next/navigation";
 
 /** Referrals (v1) and the Shop button (v2) can each be switched on or off here. */
 export async function setReferralFeature(fd: FormData): Promise<void> {
@@ -37,4 +39,21 @@ export async function voidReward(fd: FormData): Promise<void> {
   await db.referralReward.updateMany({ where: { id, status: { in: ["pending", "available"] } }, data: { status: "void", note: "Cancelled by admin" } });
   await audit(admin.id, "referral.void", id, "");
   revalidatePath("/admin/referrals");
+}
+
+/** The reward per plan, how long it's held and the smallest naira payout. Typed in naira; stored in kobo. Applies to payments from now on. */
+export async function setReferralRules(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const naira = (k: string) => Math.round(Number(String(fd.get(k) ?? "").replace(/[^\d.]/g, "")) * 100);
+  const before = await referralRules();
+  const next = cleanRules({
+    reward: Object.fromEntries(REF_TIERS.map((t) => [t, naira(`reward_${t}`)])),
+    holdDays: Number(fd.get("holdDays")),
+    minNgn: naira("minNgn"),
+  });
+  await saveReferralRules(next);
+  const show = (r: typeof next) => `${REF_TIERS.map((t) => money(r.reward[t], "NGN")).join(" / ")}, hold ${r.holdDays}d, min ${money(r.minNgn, "NGN")}`;
+  await audit(admin.id, "referral.rules", "referral:rules", `${show(before)} → ${show(next)}`);
+  revalidatePath("/admin/referrals"); revalidatePath("/dashboard", "layout");
+  redirect("/admin/referrals?saved=1");
 }

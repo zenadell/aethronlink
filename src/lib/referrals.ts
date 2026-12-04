@@ -5,19 +5,48 @@ import { db } from "./db";
 
 /**
  * Refer & earn. A seller shares knotfy.com/r/<code>. When someone signs up through it and later
- * pays for their first plan, the referrer earns a fixed reward per plan (₦500 Starter, ₦600 Pro,
- * ₦1,100 Business); in other currencies, the same share of the price they paid. It's held 14 days (refunds, chargebacks), then they can ask for it to be paid out.
+ * pays for their first plan, the referrer earns a fixed reward per plan (set in Admin → Referrals;
+ * by default ₦500 Starter, ₦600 Pro, ₦1,100 Business); in other currencies, the same share of the price they paid.
+ * It's held a few days (refunds, chargebacks), then they can ask for it to be paid out.
  * Only real payments count: sign-ups and free trials earn nothing.
  */
-/** Reward per plan in naira (kobo). Other currencies get the same share of one month's price. */
-export const REWARD_NGN = { starter: 50000, pro: 60000, business: 110000 } as const;
-const PRICE_NGN = { starter: 300000, pro: 550000, business: 1000000 } as const; // keep in step with MONTHLY in plans.ts
-export const rewardLabel = { starter: "₦500", pro: "₦600", business: "₦1,100" } as const;
-export const HOLD_DAYS = 14;
+export type RefTier = "starter" | "pro" | "business";
+export const REF_TIERS: RefTier[] = ["starter", "pro", "business"];
+/** Default reward per plan in naira (kobo). Other currencies get the same share of one month's price. */
+export const REWARD_NGN: Record<RefTier, number> = { starter: 50000, pro: 60000, business: 110000 };
+/** One month's price in kobo. Keep in step with MONTHLY in plans.ts. */
+export const PRICE_NGN: Record<RefTier, number> = { starter: 300000, pro: 550000, business: 1000000 };
 export const REF_COOKIE = "kn_ref";
-/** Smallest payout, in minor units, per currency (bank transfers cost money). */
+/** Smallest payout, in minor units, per currency (bank transfers cost money). Naira can be changed in Admin. */
 const MIN_PAYOUT: Record<string, number> = { NGN: 200000, GHS: 5000, KES: 50000, ZAR: 10000, USD: 1000 };
-export const minPayout = (currency: string) => MIN_PAYOUT[currency] ?? 1000;
+
+/** What the founder set in Admin → Referrals: reward per plan (kobo), days a reward is held, smallest naira payout (kobo). */
+export type RefRules = { reward: Record<RefTier, number>; holdDays: number; minNgn: number };
+export const DEFAULT_RULES: RefRules = { reward: REWARD_NGN, holdDays: 14, minNgn: MIN_PAYOUT.NGN };
+const RULES_KEY = "referral:rules";
+
+/** Clamp anything stored or typed to sensible numbers: a reward is whole naira and never more than the plan costs. */
+export function cleanRules(raw: unknown): RefRules {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<RefRules>;
+  const num = (v: unknown, d: number, lo: number, hi: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d; };
+  const reward = Object.fromEntries(REF_TIERS.map((t) => [t, Math.round(num(r.reward?.[t], REWARD_NGN[t], 0, PRICE_NGN[t]) / 100) * 100])) as Record<RefTier, number>;
+  return { reward, holdDays: num(r.holdDays, DEFAULT_RULES.holdDays, 0, 90), minNgn: Math.round(num(r.minNgn, DEFAULT_RULES.minNgn, 0, 10_000_000) / 100) * 100 };
+}
+
+export async function referralRules(): Promise<RefRules> {
+  const row = await db.setting.findUnique({ where: { key: RULES_KEY } }).catch(() => null);
+  if (!row) return DEFAULT_RULES;
+  try { return cleanRules(JSON.parse(row.value)); } catch { return DEFAULT_RULES; }
+}
+
+export async function saveReferralRules(rules: RefRules) {
+  const value = JSON.stringify(cleanRules(rules));
+  await db.setting.upsert({ where: { key: RULES_KEY }, update: { value }, create: { key: RULES_KEY, value } });
+}
+
+/** "₦500" for each plan, as sellers see it. */
+export const rewardLabels = (rules: RefRules) => Object.fromEntries(REF_TIERS.map((t) => [t, money(rules.reward[t], "NGN")])) as Record<RefTier, string>;
+export const minPayout = (currency: string, rules: RefRules = DEFAULT_RULES) => (currency === "NGN" ? rules.minNgn : MIN_PAYOUT[currency] ?? 1000);
 
 export function money(minor: number, currency: string) {
   try { return new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100); }
@@ -56,12 +85,13 @@ export async function referrerFromCookie(email: string) {
 export async function rewardReferral(p: { userId: string; reference: string; amount: number; currency: string; interval: string; tier: string }) {
   const u = await db.user.findUnique({ where: { id: p.userId }, select: { referredById: true, _count: { select: { payments: true } } } });
   if (!u?.referredById || u._count.payments !== 1) return;
-  const tier = (p.tier in REWARD_NGN ? p.tier : "pro") as keyof typeof REWARD_NGN;
+  const tier = (p.tier in REWARD_NGN ? p.tier : "pro") as RefTier;
+  const rules = await referralRules();
   const month = p.interval === "annually" ? p.amount / 10 : p.amount; // a year costs 10 months
-  const amount = p.currency === "NGN" ? REWARD_NGN[tier] : Math.round((month * REWARD_NGN[tier]) / PRICE_NGN[tier] / 100) * 100; // whole units
+  const amount = p.currency === "NGN" ? rules.reward[tier] : Math.round((month * rules.reward[tier]) / PRICE_NGN[tier] / 100) * 100; // whole units
   if (amount <= 0) return;
   await db.referralReward.create({
-    data: { referrerId: u.referredById, referredId: p.userId, paymentRef: p.reference, amount, currency: p.currency, availableAt: new Date(Date.now() + HOLD_DAYS * 864e5) },
+    data: { referrerId: u.referredById, referredId: p.userId, paymentRef: p.reference, amount, currency: p.currency, availableAt: new Date(Date.now() + rules.holdDays * 864e5) },
   }).catch(() => { /* already rewarded */ });
 }
 
