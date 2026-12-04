@@ -152,7 +152,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
   if (!mounted) return null;
   const width = "min(88vw, 372px)";
   return createPortal(
-    <div className={`fixed inset-0 z-[85] lg:hidden ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
+    <div className={`fixed inset-0 z-[85] ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
       <button type="button" tabIndex={-1} aria-label="Close the menu" onClick={() => setOpen(false)}
         className="absolute inset-0 bg-[#0b1a12]/35 backdrop-blur-[3px] transition-opacity duration-300 motion-reduce:transition-none"
         style={{ opacity: open ? Math.max(0, 1 + drag / 320) : 0 }} />
