@@ -117,7 +117,7 @@ export function SetupPagePreview(p: SetupPreviewData) {
   );
 }
 
-/** Phones and small laptops: a small "See your page" button that opens the preview over the setup. */
+/** Phones and small laptops: a small "See my page" button that opens the preview over the setup. */
 export function SetupPreviewToggle(p: SetupPreviewData) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -132,7 +132,7 @@ export function SetupPreviewToggle(p: SetupPreviewData) {
     <>
       <button type="button" onClick={() => setOpen(true)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-semibold text-ink shadow-[0_0_0_1px_rgba(0,0,0,.08)] active:scale-[.97]">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-        See your page
+        See my page
       </button>
       {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label="Your page preview" className="fixed inset-0 z-[100] overflow-y-auto bg-[#f6f6f4]/95 px-4 pb-8 pt-4 backdrop-blur-md" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
