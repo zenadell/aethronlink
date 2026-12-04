@@ -6,6 +6,12 @@ export function normalizePhone(input: string, country: string = "NG"): string | 
   return p.number; // E.164
 }
 
+/** The country a number belongs to ("NG", "GB", "US"...), or null if it can't be told. */
+export function phoneCountry(e164: string | null | undefined): string | null {
+  if (!e164) return null;
+  return parsePhoneNumberFromString(e164)?.country ?? null;
+}
+
 export function formatPhone(e164: string): string {
   const p = parsePhoneNumberFromString(e164);
   return p ? p.formatInternational() : e164;

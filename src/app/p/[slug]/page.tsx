@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTrustPage, duration, maskPhone } from "@/lib/trust";
-import { formatPhone } from "@/lib/phone";
+import { formatPhone, phoneCountry } from "@/lib/phone";
 import { Logo, Mark } from "@/components/ui";
 import { PLATFORMS, readSocials } from "@/lib/socials";
 import { SocialIcon } from "@/components/social-icon";
@@ -120,7 +120,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
       {
         "@type": "LocalBusiness", "@id": `${pageUrl}#business`, name: link.title, alternateName: [...new Set([link.title.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), `knotfy.com/${link.slug}`, link.slug].filter((n) => n && n !== link.title))], identifier: link.slug, description: link.bio || undefined, url: pageUrl,
         image: [logo ? `${app}/api/photo/${logo}` : `${app}/api/preview/${link.id}`, ...photos.slice(0, 5).map((id) => `${app}/api/photo/${id}`)],
-        address: link.city ? { "@type": "PostalAddress", addressLocality: link.city, addressCountry: "NG" } : undefined,
+        // The country comes from the seller's WhatsApp number (+234 → NG, +44 → GB); left out if unknown.
+        address: link.city ? { "@type": "PostalAddress", addressLocality: link.city, addressCountry: phoneCountry(link.primaryPhone) ?? undefined } : undefined,
         areaServed: link.deliveryAreas || city || undefined,
         paymentAccepted: link.paymentMethods || undefined,
         knowsAbout: category || undefined,
