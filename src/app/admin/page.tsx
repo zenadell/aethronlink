@@ -39,6 +39,23 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
+      {/* For Tim: what to say when someone asks "what is Knotfy?" */}
+      <details className="group rounded-[22px] bg-[#0b1a12] text-white shadow-[0_18px_50px_-30px_rgba(0,0,0,.6)]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-[11.5px] font-semibold uppercase tracking-[.16em] text-[#5ee39a]">When someone asks what Knotfy is</span>
+            <span className="mt-1 block text-[15.5px] font-medium leading-snug">“Knotfy gives WhatsApp sellers one link that shows buyers everything they sell, and tells the seller which post brought each sale.”</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-white/60 transition group-open:rotate-180" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <div className="space-y-3.5 border-t border-white/10 px-5 pb-5 pt-4 text-[14px] leading-relaxed text-white/80">
+          <p><b className="text-white">If they ask how:</b> You sell on WhatsApp, Instagram or TikTok. Instead of sending the same photos and prices again and again, you put one Knotfy link in your bio. Buyers tap it and see your products with prices, your delivery and payment details, reviews from your buyers and all your social pages, then one button messages you on WhatsApp, already knowing what they want.</p>
+          <p><b className="text-white">To a seller:</b> Every post and channel gets its own link, so Knotfy shows which one brought each chat and each sale. You see what actually makes you money. Sellers with a steady record get a verified badge, so buyers trust you before they pay.</p>
+          <p><b className="text-white">To an investor:</b> Knotfy is a storefront and sales tracker for the millions of people who sell through WhatsApp. Built in Nigeria, for sellers anywhere.</p>
+          <p className="text-white/55"><b className="text-white/80">Don’t say</b> that Knotfy chats with buyers or is an “agent”: the seller does the talking. And don’t call it “just a link-in-bio”: it’s the seller’s full page, and it shows them where their sales come from.</p>
+        </div>
+      </details>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Monthly recurring revenue" value={naira(k.mrr, true)} tone="#067a46" sub={`${k.pro} paying Pro accounts`} />
         <Kpi label={`Revenue · ${days}d`} value={naira(k.revenue + k.boostRev, true)} delta={<Delta now={k.revenue + k.boostRev} prev={k.revenuePrev} />} sub={`Plans ${naira(k.revenue, true)} · Boosts ${naira(k.boostRev, true)}`} />
