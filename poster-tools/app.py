@@ -4,7 +4,9 @@ Exposes one API endpoint, `ingest`, for Knotfy's admin upload. The pipeline runs
 so it uses none of the daily GPU quota. Call it with the key you set as the POSTER_TOOLS_KEY secret.
 """
 import base64
+import hashlib
 import hmac
+from collections import OrderedDict
 import json
 import os
 import time
@@ -18,12 +20,21 @@ import pipeline
 
 KEY = os.environ.get("POSTER_TOOLS_KEY", "")
 
+# Finished results, by image. A big poster can take longer than Knotfy is allowed to wait (about 5 min
+# on Vercel); the run still finishes here, and the retry (queued behind it) gets this answer at once.
+_done: "OrderedDict[str, str]" = OrderedDict()
+
 
 def ingest(image_b64: str, logos_json: str, key: str) -> str:
     """Poster image (base64) + logo boxes (JSON, % of image) → JSON with clean plate (base64 PNG), lines, fonts."""
     if not KEY or not hmac.compare_digest(key or "", KEY):
         raise gr.Error("bad key")
     raw = base64.b64decode(image_b64.split(",")[-1])
+    sig = hashlib.sha1(raw + (logos_json or "").encode()).hexdigest()
+    if sig in _done:
+        _done.move_to_end(sig)
+        print("[ingest] cached", flush=True)
+        return _done[sig]
     bgr = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
     if bgr is None:
         raise gr.Error("not an image")
@@ -36,7 +47,11 @@ def ingest(image_b64: str, logos_json: str, key: str) -> str:
     print(f"[ingest] done in {time.time() - t0:.1f}s: {out.get('timing')}", flush=True)
     ok, png = cv2.imencode(".png", out.pop("clean"))
     out["clean"] = base64.b64encode(png.tobytes()).decode()
-    return json.dumps(out)
+    res = json.dumps(out)
+    _done[sig] = res
+    while len(_done) > 24:
+        _done.popitem(last=False)
+    return res
 
 
 @spaces.GPU(duration=10)

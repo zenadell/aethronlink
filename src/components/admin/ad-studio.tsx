@@ -271,12 +271,19 @@ function SwapTab({ ai, tools, designs, recent }: { ai: boolean; tools: boolean; 
   const [ad, setAd] = useState<SwapView | null>(null);
   const [working, setWorking] = useState("");
   const [error, setError] = useState("");
+  const [late, setLate] = useState(false);
   const [q, setQ] = useState("");
   const list = useMemo(() => designs.filter((d) => !q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase())), [designs, q]);
   const run = useCallback(async (input: { templateId?: string; image?: string; name?: string }, what: string) => {
-    setWorking(what); setError("");
+    setWorking(what); setError(""); setLate(false);
     try {
-      const r = await prepareSwap(input);
+      // A big poster can take longer than one request may wait. The service keeps going and remembers
+      // the result, so asking again picks it up as soon as it's ready.
+      let r = await prepareSwap(input);
+      for (let i = 0; i < 2 && !r.ok && /longer than/.test(r.error); i++) {
+        setLate(true);
+        r = await prepareSwap(input);
+      }
       if (!r.ok) setError(r.error); else { setAd(r.ad); router.refresh(); }
     } catch { setError("That didn't work. Try again, or a smaller image."); }
     finally { setWorking(""); }
@@ -285,7 +292,7 @@ function SwapTab({ ai, tools, designs, recent }: { ai: boolean; tools: boolean; 
   return (
     <div className="space-y-5">
       {!tools && <p className="rounded-2xl bg-warn-soft px-4 py-3 text-[13.5px] text-warn">The poster tools service isn&apos;t set up in this environment (POSTER_TOOLS_URL and POSTER_TOOLS_KEY). It reads the words, erases them cleanly and matches the fonts, so new designs can&apos;t be opened here. Posters already opened still work.</p>}
-      {working && <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-[13.5px] shadow-[0_0_0_1px_rgba(0,0,0,.06)]"><span className="h-4 w-4 animate-spin rounded-full border-2 border-black/10 border-t-brand" />Reading “{working}”: finding every line, erasing it cleanly and matching its font. The first time can take a minute or two.</div>}
+      {working && <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-[13.5px] shadow-[0_0_0_1px_rgba(0,0,0,.06)]"><span className="h-4 w-4 animate-spin rounded-full border-2 border-black/10 border-t-brand" />Reading “{working}”: finding every line, erasing it cleanly and matching its font. {late ? "Big poster: still working, nearly there." : "The first time can take a few minutes."}</div>}
       {error && <p className="rounded-2xl bg-[#fff1f0] px-4 py-3 text-[13.5px] text-danger">{error}</p>}
       {recent.length > 0 && (
         <section className="glass-card rounded-[24px] p-5">
