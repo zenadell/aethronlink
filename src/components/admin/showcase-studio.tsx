@@ -13,7 +13,8 @@ const PAINTERS = [
 ];
 
 /** Pick a library design, say what it should say, generate, then publish a saved pair to the upgrade pop-up. */
-export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: Saved[] }) {
+/** ads: Admin → Ads (Knotfy's own ads). Same GPT engine; no pop-up publishing, a Download button instead. */
+export function ShowcaseStudio({ designs, saved, ads = false }: { designs: Design[]; saved: Saved[]; ads?: boolean }) {
   const router = useRouter();
   const [pick, setPick] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -48,13 +49,13 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
 
   return (
     <>
-      <section className="glass-card rounded-[26px] p-5 sm:p-6">
+      {!ads && <section className="glass-card rounded-[26px] p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[17px] font-semibold">Showing in the pop-up now</h2>
           {live && <button type="button" onClick={() => act(() => unpublishShowcase(live.id))} className="text-[13px] font-medium text-muted underline">Use the built-in example instead</button>}
         </div>
         {live ? <Pair s={live} /> : <p className="mt-2 text-[13.5px] text-muted">The built-in example. Generate a pair below and publish it.</p>}
-      </section>
+      </section>}
 
       <section className="glass-card rounded-[26px] p-5 sm:p-6">
         <h2 className="text-[17px] font-semibold">1 · Pick a design</h2>
@@ -71,7 +72,7 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
         </div>
 
         <h2 className="mt-6 text-[17px] font-semibold">2 · What should it say? <span className="text-[13px] font-normal text-muted">optional</span></h2>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} placeholder="e.g. Headline 'Sell more on WhatsApp', ribbon '7-day free trial', and mention the AI poster maker" className="mt-3 w-full resize-none rounded-2xl bg-[#f5f5f2] px-4 py-3 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} placeholder={ads ? "Tell the AI what the ad should say, e.g. Headline 'Join Knotfy this Christmas', line '7 days free, all Pro features', button 'Start free'" : "e.g. Headline 'Sell more on WhatsApp', ribbon '7-day free trial', and mention the AI poster maker"} className="mt-3 w-full resize-none rounded-2xl bg-[#f5f5f2] px-4 py-3 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
 
         <h2 className="mt-5 text-[17px] font-semibold">3 · Painter</h2>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -88,16 +89,17 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
 
       {saved.length > 0 && (
         <section className="glass-card rounded-[26px] p-5 sm:p-6">
-          <h2 className="text-[17px] font-semibold">Saved pairs</h2>
+          <h2 className="text-[17px] font-semibold">{ads ? "Your ad posters" : "Saved pairs"}</h2>
           <ul className="mt-4 space-y-4">
             {saved.map((s) => (
               <li key={s.id} className="rounded-[22px] bg-white p-4 shadow-[0_0_0_1px_rgba(17,24,20,.07)]">
-                {fixing === s.id ? <ShowcaseFixer id={s.id} onClose={() => { setFixing(null); router.refresh(); }} /> : <Pair s={s} />}
+                {fixing === s.id ? <ShowcaseFixer id={s.id} onClose={() => { setFixing(null); router.refresh(); }} /> : ads ? <Single s={s} /> : <Pair s={s} />}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[12px] text-muted">{s.design} · {s.painter.startsWith("gpt") ? "GPT Image" : "Gemini Flash-Lite"} · ${s.costUsd.toFixed(3)} · {new Date(s.createdAt).toLocaleDateString("en-GB")}{s.note ? ` · “${s.note.slice(0, 60)}”` : ""}</p>
                   <div className="flex gap-2">
                     {fixing !== s.id && <button type="button" onClick={() => setFixing(s.id)} className="h-9 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_0_0_1px_rgba(17,24,20,.14)]">Fix an area</button>}
-                    {s.published ? <span className="rounded-full bg-brand-soft px-3 py-1.5 text-[12.5px] font-semibold text-brand">● In the pop-up</span>
+                    {ads ? <a href={s.pro} download={`knotfy-ad-${s.id.slice(-6)}.png`} className="h-9 rounded-full bg-brand px-4 text-[13px] font-semibold leading-9 text-white">Download PNG</a>
+                      : s.published ? <span className="rounded-full bg-brand-soft px-3 py-1.5 text-[12.5px] font-semibold text-brand">● In the pop-up</span>
                       : <button type="button" onClick={() => act(() => publishShowcase(s.id))} className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Publish</button>}
                     <button type="button" onClick={() => { if (confirm("Remove this pair from the list?")) act(() => removeShowcase(s.id)); }} className="h-9 rounded-full px-3 text-[13px] font-medium text-danger">Remove</button>
                   </div>
@@ -109,10 +111,19 @@ export function ShowcaseStudio({ designs, saved }: { designs: Design[]; saved: S
       )}
 
       <StatusSheet open={!!sheet} state={sheet?.state ?? "working"} onClose={() => setSheet(null)}
-        title={sheet?.state === "working" ? "Generating the showcase…" : sheet?.state === "error" ? "There is a problem" : "Your showcase is ready"}
-        body={sheet?.state === "working" ? "Planning, painting and checking. About 1–3 minutes. It runs in the background; keep this page open to see it finish." : sheet?.state === "error" ? sheet.text : "It's saved below. Press Publish to put it in the upgrade pop-up."}
+        title={sheet?.state === "working" ? (ads ? "Making your ad poster…" : "Generating the showcase…") : sheet?.state === "error" ? "There is a problem" : "Your showcase is ready"}
+        body={sheet?.state === "working" ? "Planning, painting and checking. About 1–3 minutes. It runs in the background; keep this page open to see it finish." : sheet?.state === "error" ? sheet.text : ads ? "It's saved below. Download it, or fix any single area." : "It's saved below. Press Publish to put it in the upgrade pop-up."}
         actions={sheet?.state === "error" ? [{ label: "Close", primary: true }] : [{ label: "See it", primary: true }]} />
     </>
+  );
+}
+
+function Single({ s }: { s: Saved }) {
+  return (
+    <figure className="mt-1 max-w-[340px]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={s.pro} alt="Ad poster" className="w-full rounded-[14px] shadow-[0_8px_30px_-8px_rgba(0,0,0,.3)]" />
+    </figure>
   );
 }
 

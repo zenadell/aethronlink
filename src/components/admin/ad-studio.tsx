@@ -1,4 +1,5 @@
 "use client";
+import { ShowcaseStudio, type Saved } from "./showcase-studio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteAd, openSwap, prepareSwap, suggestSignatureCopy, suggestSwapCopy, type SwapView } from "@/app/admin/ads/actions";
@@ -338,7 +339,7 @@ function SwapTab({ ai, tools, designs, recent }: { ai: boolean; tools: boolean; 
   );
 }
 
-export function AdStudio({ ai, tools, designs, recent }: { ai: boolean; tools: boolean; designs: Design[]; recent: Recent[] }) {
+export function AdStudio({ ai, designs, saved }: { ai: boolean; tools?: boolean; designs: Design[]; recent?: Recent[]; saved: Saved[] }) {
   const [tab, setTab] = useState<"signature" | "swap">("signature");
   return (
     <div className="space-y-5">
@@ -346,7 +347,7 @@ export function AdStudio({ ai, tools, designs, recent }: { ai: boolean; tools: b
         <button type="button" onClick={() => setTab("signature")} className={`rounded-full px-4 py-2 text-[13.5px] font-medium ${tab === "signature" ? "bg-white text-ink shadow-sm" : "text-ink-2"}`}>Knotfy designs</button>
         <button type="button" onClick={() => setTab("swap")} className={`rounded-full px-4 py-2 text-[13.5px] font-medium ${tab === "swap" ? "bg-white text-ink shadow-sm" : "text-ink-2"}`}>Pinterest posters</button>
       </div>
-      {tab === "signature" ? <SignatureTab ai={ai} /> : <SwapTab ai={ai} tools={tools} designs={designs} recent={recent} />}
+      {tab === "signature" ? <SignatureTab ai={ai} /> : <ShowcaseStudio ads designs={designs} saved={saved} />}
     </div>
   );
 }
