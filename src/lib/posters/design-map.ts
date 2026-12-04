@@ -325,7 +325,51 @@ function homography(src: Pt[], dst: Pt[]): number[] | null {
   return [...A.map((row, i) => row[8] / row[i]), 1];
 }
 
-async function drawScreen(out: Rgb, corners: [Pt, Pt, Pt, Pt], shot: { phone: Buffer; wide: Buffer }) {
+/**
+ * What stands IN FRONT of a screen in the original design (raised hands, heads, a cup): those pixels
+ * must stay, the Knotfy page goes only behind them. In the original, the screen glass is mostly one
+ * colour; anything clearly different that reaches in from the screen's edge is in front of it. Content
+ * shown ON the screen (a logo in the middle) doesn't touch the edge, so it's still replaced.
+ */
+function inFront(tpl: Rgb, cover: (x: number, y: number) => boolean, X0: number, Y0: number, X1: number, Y1: number, dx: number, dy: number): Uint8Array | null {
+  const bw = X1 - X0 + 1, bh = Y1 - Y0 + 1, n = bw * bh;
+  const inQ = new Uint8Array(n), col = new Float32Array(n * 3);
+  const rs: number[] = [], gs: number[] = [], bs: number[] = [];
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    if (!cover(x, y)) continue;
+    const tx = Math.round(x - dx), ty = Math.round(y - dy);
+    if (tx < 0 || ty < 0 || tx >= tpl.w || ty >= tpl.h) continue;
+    const k = (y - Y0) * bw + (x - X0), j = (ty * tpl.w + tx) * 3;
+    inQ[k] = 1; col[k * 3] = tpl.d[j]; col[k * 3 + 1] = tpl.d[j + 1]; col[k * 3 + 2] = tpl.d[j + 2];
+    rs.push(tpl.d[j]); gs.push(tpl.d[j + 1]); bs.push(tpl.d[j + 2]);
+  }
+  if (rs.length < 50) return null;
+  const med = (a: number[]) => a.sort((m, q) => m - q)[a.length >> 1];
+  const bg = [med(rs), med(gs), med(bs)];
+  const dist = (k: number) => Math.hypot(col[k * 3] - bg[0], col[k * 3 + 1] - bg[1], col[k * 3 + 2] - bg[2]);
+  const front = new Uint8Array(n), stack: number[] = [];
+  const edge = (k: number) => { const x = k % bw, y = (k / bw) | 0; return x === 0 || y === 0 || x === bw - 1 || y === bh - 1 || !inQ[k - 1] || !inQ[k + 1] || !inQ[k - bw] || !inQ[k + bw]; };
+  for (let k = 0; k < n; k++) if (inQ[k] && edge(k) && dist(k) > 55) { front[k] = 1; stack.push(k); }
+  while (stack.length) {
+    const k = stack.pop()!, x = k % bw;
+    for (const m of [x > 0 ? k - 1 : -1, x < bw - 1 ? k + 1 : -1, k - bw, k + bw]) {
+      if (m < 0 || m >= n || front[m] || !inQ[m] || dist(m) <= 55) continue;
+      front[m] = 1; stack.push(m);
+    }
+  }
+  // Soft edges of hands and hair: grow twice into pixels that are still a little off the glass colour.
+  for (let pass = 0; pass < 2; pass++) {
+    const add: number[] = [];
+    for (let k = 0; k < n; k++) if (inQ[k] && !front[k] && dist(k) > 22 && ((k % bw > 0 && front[k - 1]) || (k % bw < bw - 1 && front[k + 1]) || front[k - bw] || front[k + bw])) add.push(k);
+    for (const k of add) front[k] = 1;
+  }
+  let count = 0, total = 0;
+  for (let k = 0; k < n; k++) { total += inQ[k]; count += front[k]; }
+  // A screen whose original picture is busy right to its edges isn't "one colour": don't guess there.
+  return count / Math.max(1, total) > 0.35 ? null : front;
+}
+
+async function drawScreen(out: Rgb, corners: [Pt, Pt, Pt, Pt], shot: { phone: Buffer; wide: Buffer }, tpl?: Rgb, shift: [number, number] = [0, 0]) {
   const Q = corners.map(([x, y]) => [(x / 1000) * out.w, (y / 1000) * out.h] as Pt);
   const wTop = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), wBot = Math.hypot(Q[2][0] - Q[3][0], Q[2][1] - Q[3][1]);
   const hL = Math.hypot(Q[3][0] - Q[0][0], Q[3][1] - Q[0][1]), hR = Math.hypot(Q[2][0] - Q[1][0], Q[2][1] - Q[1][1]);
@@ -348,7 +392,10 @@ async function drawScreen(out: Rgb, corners: [Pt, Pt, Pt, Pt], shot: { phone: Bu
   const X0 = Math.max(0, Math.floor(Math.min(...xs)) - 1), X1 = Math.min(out.w - 1, Math.ceil(Math.max(...xs)) + 1);
   const Y0 = Math.max(0, Math.floor(Math.min(...ys)) - 1), Y1 = Math.min(out.h - 1, Math.ceil(Math.max(...ys)) + 1);
   const px = page.data;
+  const front = tpl ? inFront(tpl, (x, y) => { const [u, v] = map(x + 0.5, y + 0.5); return inside(u, v); }, X0, Y0, X1, Y1, shift[0], shift[1]) : null;
+  const bw = X1 - X0 + 1;
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    if (front?.[(y - Y0) * bw + (x - X0)]) continue; // a hand or head in front of the screen stays
     let cov = 0;
     for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) { const [u, v] = map(x + ox, y + oy); if (inside(u, v)) cov++; }
     if (!cov) continue;
@@ -399,7 +446,7 @@ export async function applyDesignMap(p: { painted: Buffer; design: Buffer; map: 
     const sx = g.s > 0.3 ? (g.dx / W) * 1000 : 0, sy = g.s > 0.3 ? (g.dy / H) * 1000 : 0;
     for (const it of p.map.items) {
       if (!pick(it) || it.role !== "screen" || !it.corners) continue;
-      await drawScreen(out, it.corners.map(([x, y]) => [x + sx, y + sy]) as [Pt, Pt, Pt, Pt], s);
+      await drawScreen(out, it.corners.map(([x, y]) => [x + sx, y + sy]) as [Pt, Pt, Pt, Pt], s, tpl, [(sx / 1000) * W, (sy / 1000) * H]);
       report.push(`${it.label}: Knotfy page drawn in${sx || sy ? " (picture had shifted)" : ""}`);
     }
   }

@@ -295,7 +295,10 @@ ${mapRules(map, { screens: true })}
 Never show a seller's shop or profile page (no bags, no shop names, no sample products). Keep every person, object and its position exactly as in the original design.
 ${brandRule("knotfy", true)}
 Colours: Knotfy green (#00c46a), white and near-black only. No gold, yellow, orange or brown accents, buttons or panels anywhere in the poster.
-Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.`,
+Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.
+Put the Knotfy logo only where the original design has its brand logo. Never add a second logo, logo badge or icon anywhere else (no logo in a corner the original left empty).
+Where the original shows a social handle next to social icons, write knotfy.com there. Where it shows a phone number, write "Start free today" instead (if knotfy.com is already in the footer). Never leave icons with nothing next to them.
+Each line says something different: keep every line's role and rough length from the original (greeting, message, thank-you line, footer), and never repeat the same message in two places.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
         brandProfile: KNOTFY_BRAND(), imageModel: p.painter, imageSize: "1K", enableVisualQA: true, maxAutoRetries: 0,
         painterRule: "Never draw an app, website, profile page or phone interface. Device screens keep what they show now. Every clock, watch, box, tick, icon, badge, 3D shape, card and sign keeps exactly its original look and content.",
