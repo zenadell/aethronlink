@@ -860,8 +860,17 @@ def font_metrics(family: str, weight: int) -> dict:
     ttf = google_ttf(family, weight)
     if not ttf:
         return {}
-    f = ImageFont.truetype(ttf, 1000)
-    w = {str(cp): round(f.getlength(chr(cp)) / 1000, 3) for cp in list(range(32, 256)) + _EXTRA}
+    # BASIC layout: plain advance widths. The Space's raqm layout crashes on some fonts and control
+    # characters ("raqm_layout() failed"), which took the whole ingest down with it.
+    f = ImageFont.truetype(ttf, 1000, layout_engine=ImageFont.Layout.BASIC)
+
+    def adv(cp: int) -> float:
+        try:
+            return round(f.getlength(chr(cp)) / 1000, 3)
+        except Exception:
+            return 0.0
+
+    w = {str(cp): adv(cp) for cp in [c for c in range(32, 256) if not 127 <= c < 160] + _EXTRA}
     letters = [w[str(c)] for c in range(97, 123)]
     return {"w": w, "avg": round(sum(letters) / len(letters), 3)}
 
