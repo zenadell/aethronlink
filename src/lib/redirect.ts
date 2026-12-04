@@ -159,7 +159,10 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
 
   const chLabel = (channel as { name?: string } | undefined)?.name;
   const source = chLabel ? (chLabel === "Trust page" ? "Knotfy page" : chLabel) : "direct link";
-  const text = link.stampRef ? stampMessage(link.message, ref, source) : link.message;
+  const base = link.stampRef ? stampMessage(link.message, ref, source) : link.message;
+  // From a photo on the seller's page: the buyer's message names the product they tapped.
+  const item = (req.nextUrl.searchParams.get("item") ?? "").replace(/[\r\n<>]/g, " ").trim().slice(0, 80);
+  const text = item ? `${base}\n\nI'm asking about: ${item}` : base;
   const web = waWeb(phone, text);
 
   // Normal browsers and desktop: a plain temporary redirect works and is fastest.

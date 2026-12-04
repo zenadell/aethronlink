@@ -24,6 +24,7 @@ export const FEATURES = {
   homeApp: { name: "Home-screen app", desc: "Sellers can put Knotfy on their phone\u2019s home screen: the install pop-up, the \u201cGet the Knotfy app\u201d page and the app install itself.", default: false, routes: ["/dashboard/app"] },
   buyerReviews: { name: "Buyer reviews", desc: "Buyers leave stars and a few words on seller pages; sellers ask for reviews from Profile.", default: false, routes: [] },
   callAgent: { name: "Call assistant (v2)", desc: "An AI that answers the seller's missed calls in their business's name, takes orders and messages, and files each call for them. Needs the phone line and voice server set up in Admin \u2192 Call assistant. Admins always see it, to test.", default: false, routes: ["/dashboard/calls"] },
+  verification: { name: "Get verified (v2)", desc: "Sellers who meet every requirement (2 months on Knotfy, steady sales, 10 sales, 3+ buyer reviews at 4★, no reports) send their ID and a selfie for the verified badge. Admins can give the badge directly in Users either way.", default: false, routes: ["/dashboard/verify"] },
 } as const;
 export type Feature = keyof typeof FEATURES;
 
@@ -79,5 +80,6 @@ export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: s
   seasonal: { title: "Happy holidays from Knotfy", body: "A little something for the season in your dashboard. Thank you for selling with Knotfy this year.", cta: "", href: "" },
   homeApp: { title: "New: Knotfy on your home screen", body: "Put Knotfy on your phone like an app. One tap opens your dashboard, no searching, no lost tabs, no app store.", cta: "Add it now", href: "/dashboard/app" },
   callAgent: { title: "New: never miss a call again", body: "When you're busy and can't pick up, your Knotfy assistant answers, tells callers about your products and prices, takes their order or message, and sends you everything.", cta: "Set it up", href: "/dashboard/calls" },
+  verification: { title: "New: the Knotfy verified badge", body: "A seal beside your name that tells every buyer you're real, steady and trusted. See what it takes and send your ID when you're ready.", cta: "See what it takes", href: "/dashboard/verify" },
   buyerReviews: { title: "New: reviews from your buyers", body: "After a sale, send your buyer a one-tap review link on WhatsApp. Their stars show on your page, so new buyers trust you faster.", cta: "Ask for a review", href: "/dashboard/profile?guide=reviews" },
 };

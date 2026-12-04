@@ -37,12 +37,14 @@ export type PageDesign = {
   announceStyle: "bar" | "popup"; announceTitle: string;
   // The announcement's own button: its text, and where it goes (empty = the seller's WhatsApp).
   announceCta: string; announceLink: string;
+  // Liquid light behind the page (Pro/Business, or given by an admin).
+  liquidOn: boolean; liquidColor: string; liquidSpeed: number; liquidStrength: number; liquidSoft: number; liquidFlow: "drift" | "rise" | "swirl";
   order: Section[]; hidden: Section[];
   // Business only
   hideBranding: boolean; gradientBg: boolean;
 };
 
-export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
+export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", liquidOn: false, liquidColor: "emerald", liquidSpeed: 1, liquidStrength: 0.45, liquidSoft: 60, liquidFlow: "drift", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
 
 /** A web address for the announcement button: https only (http upgraded, bare domains accepted), else "". */
 export function cleanLink(v: unknown): string {
@@ -54,6 +56,8 @@ export function cleanLink(v: unknown): string {
     return u.protocol === "https:" && u.hostname.includes(".") ? u.toString() : "";
   } catch { return ""; }
 }
+
+const num = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 
@@ -73,6 +77,12 @@ export function parseDesign(raw: string | null | undefined): PageDesign {
     announceTitle: String(j.announceTitle ?? "").slice(0, 40),
     announceCta: String(j.announceCta ?? "").slice(0, 28),
     announceLink: cleanLink(j.announceLink),
+    liquidOn: !!j.liquidOn,
+    liquidColor: ["emerald", "aurora", "violet", "sunset", "ocean", "gold", "rose"].includes(String(j.liquidColor)) ? String(j.liquidColor) : "emerald",
+    liquidSpeed: num(j.liquidSpeed, 0.4, 2.5, 1),
+    liquidStrength: num(j.liquidStrength, 0.1, 1, 0.45),
+    liquidSoft: num(j.liquidSoft, 20, 120, 60),
+    liquidFlow: j.liquidFlow === "rise" || j.liquidFlow === "swirl" ? j.liquidFlow : "drift",
     cover: j.cover === "plain" ? "plain" : "photo",
     stats: j.stats !== false,
     // Sections added later slot in where they belong (Reviews right after Photos), not at the very bottom.
@@ -90,9 +100,13 @@ export function pageTier(u: BillingUser): "none" | "pro" | "business" {
 }
 
 /** The design that actually shows: the saved one, limited to what the seller's plan allows today. */
-export function effectiveDesign(raw: string, u: BillingUser): PageDesign {
+export function effectiveDesign(raw: string, u: BillingUser & { liquidGrant?: boolean }): PageDesign {
   const tier = pageTier(u);
-  if (tier === "none") return DEFAULT_DESIGN;
+  if (tier === "none") {
+    if (!u.liquidGrant) return DEFAULT_DESIGN;
+    const p = parseDesign(raw);
+    return { ...DEFAULT_DESIGN, liquidOn: p.liquidOn, liquidColor: p.liquidColor, liquidSpeed: p.liquidSpeed, liquidStrength: p.liquidStrength, liquidSoft: p.liquidSoft, liquidFlow: p.liquidFlow };
+  }
   const d = parseDesign(raw);
   return tier === "business" ? d : { ...d, hideBranding: false, gradientBg: false };
 }

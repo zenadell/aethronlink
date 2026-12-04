@@ -25,6 +25,12 @@ model User {
   suspendedAt  DateTime?
   suspendReason String?
 
+  // Verified seller badge: given by an admin, or earned through Dashboard → Get verified.
+  verifiedAt   DateTime?
+  verifiedHow  String    @default("") // admin | review
+  // Liquid light on their page, given by an admin even without Pro/Business.
+  liquidGrant  Boolean   @default(false)
+
   // Where this signup came from (first touch) and rough IP location at signup. Never live tracking.
   signupSource   String?  // instagram | tiktok | whatsapp | facebook | google | x | direct | other
   signupReferrer String?
@@ -908,4 +914,26 @@ model AdPoster {
   updatedAt   DateTime @updatedAt
 
   @@index([createdAt])
+}
+
+/// A seller's request for the verified badge: who they are (ID + selfie), checked by an admin.
+/// The ID and selfie pictures are deleted once a decision is made; only the decision is kept.
+model VerificationRequest {
+  id         String    @id @default(cuid())
+  userId     String
+  status     String    @default("pending") // pending | approved | rejected
+  legalName  String
+  idType     String    // nin | passport | drivers | voters
+  idNumber   String    @default("")
+  idImage    Bytes?
+  selfie     Bytes?
+  proof      Bytes?    // optional: business registration, shop photo
+  note       String    @default("")
+  reviewNote String    @default("")
+  checks     String    @default("") // eligibility snapshot (JSON) at the time of applying
+  createdAt  DateTime  @default(now())
+  decidedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
 }

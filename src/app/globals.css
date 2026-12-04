@@ -332,3 +332,17 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 @keyframes kn-helper-in { from { transform: translateY(24px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
 .kn-helper-in { animation: kn-helper-in .5s cubic-bezier(.2,.9,.25,1) both; }
 @media (prefers-reduced-motion: reduce) { .kn-tour-hole, .kn-helper-orb::after { animation: none !important; } .kn-helper-in { animation: none; } }
+
+/* ── Verified seal: a slow light sweep across the rosette ── */
+.kn-seal-sweep { transform-box: view-box; transform-origin: 12px 12px; animation: kn-seal-sweep 4.8s ease-in-out infinite; }
+@keyframes kn-seal-sweep { 0%, 55% { transform: translateX(0) rotate(20deg); } 85%, 100% { transform: translateX(34px) rotate(20deg); } }
+
+/* ── Seller page liquid light (Pro/Business): colours, speed, strength and softness come from the seller ── */
+.kn-pl { position: absolute; border-radius: 9999px; filter: blur(var(--pl-blur, 60px)); will-change: transform; opacity: var(--pl-o, .5); }
+.kn-pl-a { width: 70vmax; aspect-ratio: 1; left: 40%; top: -30%; background: radial-gradient(circle at 40% 40%, var(--pl-1) 0%, transparent 68%); animation: kn-liquid-a calc(16s / var(--pl-speed, 1)) ease-in-out infinite alternate; }
+.kn-pl-b { width: 60vmax; aspect-ratio: 1; left: -25%; top: 35%; background: radial-gradient(circle, var(--pl-2) 0%, transparent 68%); animation: kn-liquid-b calc(21s / var(--pl-speed, 1)) ease-in-out infinite alternate; }
+.kn-pl-c { width: 55vmax; aspect-ratio: 1; left: 30%; top: 65%; background: radial-gradient(circle, var(--pl-3) 0%, transparent 70%); animation: kn-liquid-c calc(26s / var(--pl-speed, 1)) ease-in-out infinite alternate; }
+.kn-pl-rise .kn-pl { animation-name: kn-pl-rise; }
+@keyframes kn-pl-rise { 0% { transform: translate3d(0, 25%, 0) scale(.95); } 100% { transform: translate3d(6%, -35%, 0) scale(1.12); } }
+.kn-pl-swirl { animation: kn-liquid-spin calc(60s / var(--pl-speed, 1)) linear infinite; }
+@media (prefers-reduced-motion: reduce) { .kn-pl, .kn-pl-swirl, .kn-seal-sweep { animation: none !important; } }

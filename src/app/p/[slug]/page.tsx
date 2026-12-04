@@ -15,6 +15,9 @@ import { fmtMoney } from "@/lib/money";
 import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
+import { PhotoGallery } from "@/components/photo-viewer";
+import { PageLiquid } from "@/components/page-liquid";
+import { VerifiedBadge } from "@/components/verified-badge";
 import { Announcement } from "@/components/announcement";
 import { featureOn } from "@/lib/features";
 import { WideChatPill } from "@/components/wide-chat-pill";
@@ -212,28 +215,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
     gallery: photos.length > 0 && (
       <section key="gallery" className="mt-5">
         <h2 className="px-1 text-[13px] font-medium text-[var(--pg-muted)]">From {link.title}</h2>
-        <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {photos.map((id) => {
-            const it = itemOf(id);
-            const tile = (
-              <>
-                <div className="aspect-[4/5] overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/photo/${id}`} alt={it?.name ? `${it.name} from ${link.title}` : `From ${link.title}`} loading="lazy" className="h-full w-full object-cover" />
-                </div>
-                {it?.name && (
-                  <div className="px-1 pt-2">
-                    <p className="truncate text-[13.5px] font-medium text-[var(--pg-ink)]">{it.name}</p>
-                    {it.price != null && <p className="text-[13px] text-[var(--pg-muted)]">{fmtMoney(it.price, link.user.currency)}</p>}
-                  </div>
-                )}
-              </>
-            );
-            return productPages && it?.name
-              ? <Link key={id} href={`/p/${link.slug}/item/${id}`} className="block w-[62%] shrink-0 snap-start sm:w-[46%]">{tile}</Link>
-              : <div key={id} className="w-[62%] shrink-0 snap-start sm:w-[46%]">{tile}</div>;
-          })}
-        </div>
+        <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.cta || "Chat on WhatsApp"} chatHref={chatHref}
+          photos={photos.map((id) => { const it = itemOf(id); return { id, name: it?.name || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
       </section>
     ),
     confirm: (
@@ -272,7 +255,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
   };
 
   return (
-    <div className={`min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)} ${wide ? "lg:pb-16" : ""}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
+    <div className={`relative isolate min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)} ${wide ? "lg:pb-16" : ""}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
+      {d.liquidOn && <PageLiquid d={d} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {owner && <OwnerBar />}
       {/* Knotfy bar: who made this page, and a way in for buyers who sell too (Business can remove it) */}
@@ -346,7 +330,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
               {wide && <span className="hidden lg:block"><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={132} ring /></span>}
             </div>
             <div className={wide ? "lg:min-w-0 lg:flex-1 lg:pt-1" : ""}>
-            <h1 className={`mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)] ${wide ? "lg:text-[42px] lg:leading-[1.05]" : ""}`} style={headStyle}>{link.title}</h1>
+            <h1 className={`mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)] ${wide ? "lg:text-[42px] lg:leading-[1.05]" : ""}`} style={headStyle}>{link.title}{link.user.verifiedAt && <VerifiedBadge seller={link.title} since={link.user.createdAt.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} how={link.user.verifiedHow} />}</h1>
             {motto && <p className="mt-1 text-[14.5px] font-medium italic text-[var(--pg-ink-2)]">{motto}</p>}
             {(category || link.city) && <p className="mt-1 text-[13.5px] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join(" · ")}</p>}
             {link.bio && <p className={`mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)] ${wide ? "lg:mx-0 lg:max-w-[640px] lg:text-[16px]" : ""}`}>{link.bio}</p>}

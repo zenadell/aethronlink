@@ -19,6 +19,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { key: "sell", label: "Selling", tone: "amber", items: [
     { href: "/dashboard/sales", label: "Sales", desc: "Log a sale and see what you made", Icon: IconCoins, keywords: "money revenue log order sold income paid" },
+    { href: "/dashboard/verify", label: "Get verified", desc: "The Knotfy verified badge on your page", Icon: IconProfile, keywords: "verify verified badge tick trust blue check kyc id" },
     { href: "/dashboard/calls", label: "Call assistant", desc: "Answers your calls when you're busy", Icon: IconCall, ai: true, keywords: "call phone missed answer receptionist voice agent assistant orders busy" },
     { href: "/dashboard/customers", label: "Customers", desc: "Everyone who bought from you", Icon: IconUsers, keywords: "buyers people contacts" },
     { href: "/dashboard/report", label: "Weekly report", desc: "What sold, and from which post", Icon: IconChart, keywords: "stats numbers week email" },

@@ -72,7 +72,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
         {reviewsFor && <BuyerReviewsCard title={link.title} reviewUrl={`${(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "")}/p/${link.slug}/review`} rv={await sellerReviews(link.id)} />}
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
-        {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} hideSections={reviewsFor ? [] : ["reviews"]} initial={parseDesign(link.design)} tier={pageTier(user)} previewHref={`/p/${link.slug}`} />}
+        {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} hideSections={reviewsFor ? [] : ["reviews"]} initial={parseDesign(link.design)} tier={pageTier(user)} liquidGrant={!!(user as { liquidGrant?: boolean }).liquidGrant} previewHref={`/p/${link.slug}`} />}
       </div>
 
       <aside className="hidden xl:block">

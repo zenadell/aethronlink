@@ -9,6 +9,7 @@ import { adjustGiftQuietly, deleteUserForever, sendNextTipNow, endAccess, endGif
 import { Avatar } from "@/components/avatar";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { flagBrokenSocial } from "../../alert-actions";
+import { setLiquidGrant, setVerified } from "../../verify/actions";
 import { PLATFORMS, readSocials } from "@/lib/socials";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,12 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
 
       {u.suspendedAt && <div className="rounded-2xl bg-danger-soft px-5 py-3 text-[14px] text-danger"><b>Suspended {fmt(u.suspendedAt)}.</b> {u.suspendReason}</div>}
       {sameNumber.length > 0 && <div className="rounded-2xl bg-warn-soft px-5 py-3 text-[14px] text-warn"><b>Trial reuse signal:</b> a WhatsApp number on this account already claimed a trial on another account.</div>}
+
+      <section className="glass-card flex flex-wrap items-center gap-3 rounded-[24px] p-4">
+        <p className="mr-auto text-[14px]"><b>Verified badge:</b> {u.verifiedAt ? `yes, ${u.verifiedHow === "admin" ? "given by admin" : "after review"} on ${fmt(u.verifiedAt)}` : "no"} · <b>Liquid light:</b> {u.liquidGrant ? "given" : "with Pro/Business only"}</p>
+        <form action={setVerified}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="on" value={u.verifiedAt ? "0" : "1"} /><SubmitButton className={`${btn} ${u.verifiedAt ? "bg-white text-danger shadow-[0_0_0_1px_rgba(0,0,0,.1)]" : "bg-brand text-white"}`}>{u.verifiedAt ? "Remove badge" : "Verify now"}</SubmitButton></form>
+        <form action={setLiquidGrant}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="on" value={u.liquidGrant ? "0" : "1"} /><SubmitButton className={`${btn} bg-white shadow-[0_0_0_1px_rgba(0,0,0,.1)]`}>{u.liquidGrant ? "Take back liquid light" : "Give liquid light"}</SubmitButton></form>
+      </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <section className="glass-card rounded-[24px] p-5">
