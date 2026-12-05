@@ -23,8 +23,17 @@ export const liquidFrom = (d: PageDesign): LiquidSettings => ({ color: d.liquidC
 
 /** The seller's liquid light behind their whole page. */
 export function PageLiquid({ d }: { d: PageDesign }) {
-  return <LiquidCanvas s={liquidFrom(d)} className="pointer-events-none fixed inset-0 -z-10" />;
+  // An aura, not wallpaper: the light glows at the top behind the cover and melts into the page as you go
+  // down, with a fine grain over it (what makes gradients look soft and expensive instead of plastic).
+  const fade = "linear-gradient(180deg, #000 0%, #000 28%, rgba(0,0,0,.55) 52%, transparent 78%)";
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ maskImage: fade, WebkitMaskImage: fade }}>
+      <LiquidCanvas s={liquidFrom(d)} className="absolute inset-0" />
+      <div className="absolute inset-0 opacity-[.07] mix-blend-overlay" style={{ backgroundImage: GRAIN, backgroundSize: "160px 160px" }} />
+    </div>
+  );
 }
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
 
 // One continuous colour field, warped by layered noise (the way Stripe-style mesh gradients flow), so the
 // colours fold into each other like liquid. Drawn small and stretched: it's soft by nature, and cheap on phones.
@@ -109,7 +118,7 @@ export function LiquidCanvas({ s, className = "" }: { s: LiquidSettings; classNa
       gl.uniform2f(U.res, cv.width, cv.height);
       gl.uniform1f(U.t, clock + 3);
       gl.uniform1f(U.warp, 0.5 + ((Math.min(120, Math.max(20, st.soft)) - 20) / 100) * 3.0); // How liquid: calm waves → marbled swirls
-      gl.uniform1f(U.str, (st.dark ? 0.2 : 0.14) + st.strength * (st.dark ? 0.75 : 0.66)); // How noticeable
+      gl.uniform1f(U.str, (st.dark ? 0.2 : 0.12) + st.strength * (st.dark ? 0.75 : 0.5)); // How noticeable
       gl.uniform1f(U.dark, st.dark ? 1 : 0);
       gl.uniform1i(U.flow, st.flow === "rise" ? 1 : st.flow === "swirl" ? 2 : 0);
       gl.uniform3f(U.c1, ...rgb(set.c[0])); gl.uniform3f(U.c2, ...rgb(set.c[1])); gl.uniform3f(U.c3, ...rgb(set.c[2]));
@@ -119,7 +128,7 @@ export function LiquidCanvas({ s, className = "" }: { s: LiquidSettings; classNa
     };
     const vis = () => { cancelAnimationFrame(raf); if (document.visibilityState === "visible") { prev = performance.now(); raf = requestAnimationFrame(draw); } };
     document.addEventListener("visibilitychange", vis);
-    raf = requestAnimationFrame(draw);
+    draw(performance.now() + 40); // paint the first frame straight away, then keep flowing
     return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
   }, []);
 

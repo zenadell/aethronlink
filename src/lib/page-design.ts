@@ -136,8 +136,9 @@ export function designVars(d: PageDesign): Record<string, string> {
     "--pg-fade": dark ? t.dark : t.tint,
     "--pg-popup": dark ? t.dark : "#ffffff",
     // With the Business gradient (light), cards turn to frosted glass so the colour shows through.
-    "--pg-card": dark ? "rgba(255,255,255,.06)" : d.gradientBg ? "rgba(255,255,255,.62)" : "#ffffff",
-    "--pg-card-2": dark ? "rgba(255,255,255,.04)" : d.gradientBg ? "rgba(255,255,255,.5)" : "#fafaf8",
+    // With liquid light, cards stay clean and solid so the light frames the content instead of showing through it.
+    "--pg-card": dark ? (d.liquidOn ? "rgba(16,20,18,.82)" : "rgba(255,255,255,.06)") : d.liquidOn ? "rgba(255,255,255,.94)" : d.gradientBg ? "rgba(255,255,255,.62)" : "#ffffff",
+    "--pg-card-2": dark ? (d.liquidOn ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.04)") : d.liquidOn ? "rgba(250,250,248,.94)" : d.gradientBg ? "rgba(255,255,255,.5)" : "#fafaf8",
     "--pg-ink": dark ? "#ffffff" : "#111814",
     "--pg-ink-2": dark ? "rgba(255,255,255,.8)" : "rgba(17,24,20,.78)",
     "--pg-muted": dark ? "rgba(255,255,255,.56)" : "rgba(17,24,20,.55)",
