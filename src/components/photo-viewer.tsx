@@ -40,17 +40,17 @@ export function PhotoGallery({ photos, seller, logo, cta, chatHref }: { photos: 
 
   return (
     <>
-      <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5">
+      <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {photos.map((p, i) => (
-          <button key={p.id} type="button" onClick={() => setOpen(i)} className="block self-start text-left transition active:scale-[.985]" aria-label={p.name ? `View ${p.name}` : "View photo"}>
-            <div className="aspect-[4/5] overflow-hidden rounded-[20px] bg-black/[.04] shadow-[0_0_0_1px_var(--pg-line)]">
+          <button key={p.id} type="button" onClick={() => setOpen(i)} className="block w-[62%] shrink-0 snap-start text-left transition active:scale-[.985] sm:w-[46%]" aria-label={p.name ? `View ${p.name}` : "View photo"}>
+            <div className="aspect-[4/5] overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/photo/${p.id}`} alt={p.name ? `${p.name} from ${seller}` : `From ${seller}`} loading="lazy" className="h-full w-full object-cover" />
             </div>
             {p.name && (
               <div className="px-1 pt-2">
                 <p className="truncate text-[13.5px] font-medium text-[var(--pg-ink)]">{p.name}</p>
-                {p.price && <p className="mt-1 inline-block rounded-full bg-[var(--pg-soft)] px-2.5 py-0.5 text-[12.5px] font-semibold text-[var(--pg-accent-ink)]">{p.price}</p>}
+                {p.price && <p className="text-[13px] text-[var(--pg-muted)]">{p.price}</p>}
               </div>
             )}
           </button>
