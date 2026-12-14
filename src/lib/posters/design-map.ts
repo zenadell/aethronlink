@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { db } from "../db";
 import { log } from "../syslog";
+import { orderCorners, checkQuad, edgeSupport, MIN_EDGE, type Quad } from "./screen-quad";
 
 /**
  * The design map: what in a poster design must stay exactly as it is, and where its real device
@@ -17,7 +18,8 @@ import { log } from "../syslog";
 export type Box = [number, number, number, number]; // ymin, xmin, ymax, xmax
 export type Pt = [number, number]; // x, y
 export type MapRole = "keep" | "screen" | "text" | "logo";
-export type MapItem = { id: string; label: string; role: MapRole; box: Box; corners?: [Pt, Pt, Pt, Pt] };
+/** unsure: our code could not confirm this screen's edges, so it is left exactly as designed (the admin can place it by hand). */
+export type MapItem = { id: string; label: string; role: MapRole; box: Box; corners?: [Pt, Pt, Pt, Pt]; unsure?: boolean };
 export type DesignMap = { items: MapItem[]; by: "ai" | "admin"; at: string };
 
 const KEY = (templateId: string) => `poster:map:${templateId}`;
@@ -34,12 +36,16 @@ export function cleanBox(b: number[]): Box | null {
 }
 const boxCorners = (b: Box): [Pt, Pt, Pt, Pt] => [[b[1], b[0]], [b[3], b[0]], [b[3], b[2]], [b[1], b[2]]];
 
+/** An admin who saves the map has looked at the screens, so their placement is trusted. */
+const role_unsure = (o: { unsure?: unknown }, by: "ai" | "admin") => by === "ai" && o.unsure === true;
+
 /** Cleans a map that came from the AI or the admin's browser. */
 export function cleanMap(raw: unknown, by: "ai" | "admin"): DesignMap {
   const items: MapItem[] = [];
   const list = (raw as { items?: unknown[] })?.items;
   for (const it of Array.isArray(list) ? list.slice(0, 40) : []) {
     const o = it as Partial<MapItem> & { box?: number[]; corners?: number[][] };
+    const unsure = role_unsure(o, by);
     if ((o.role as string) === "subject") continue; // older maps: big photos are left to the painter
     const role: MapRole = o.role === "screen" ? "screen" : o.role === "text" ? "text" : o.role === "logo" ? "logo" : "keep";
     const box = cleanBox(o.box ?? []);
@@ -50,7 +56,7 @@ export function cleanMap(raw: unknown, by: "ai" | "admin"): DesignMap {
         ? (o.corners.map(([x, y]) => [clamp(x, 0, 1000), clamp(y, 0, 1000)]) as [Pt, Pt, Pt, Pt]) : boxCorners(box);
       corners = c;
     }
-    items.push({ id: typeof o.id === "string" && o.id ? o.id.slice(0, 20) : rid(), label: String(o.label ?? "").slice(0, 60) || (role === "screen" ? "Screen" : role === "text" ? "Words" : role === "logo" ? "Old logo" : "Element"), role, box, ...(corners ? { corners } : {}) });
+    items.push({ id: typeof o.id === "string" && o.id ? o.id.slice(0, 20) : rid(), label: String(o.label ?? "").slice(0, 60) || (role === "screen" ? "Screen" : role === "text" ? "Words" : role === "logo" ? "Old logo" : "Element"), role, box, ...(corners ? { corners } : {}), ...(role === "screen" && unsure ? { unsure: true } : {}) });
   }
   return { items, by, at: new Date().toISOString() };
 }
@@ -109,15 +115,65 @@ async function readDesign(src: Buffer): Promise<DesignMap | null> {
   const inside = (b: Box, s: Box) => Math.max(0, Math.min(b[2], s[2]) - Math.max(b[0], s[0])) * Math.max(0, Math.min(b[3], s[3]) - Math.max(b[1], s[1])) > 0.6 * (b[2] - b[0]) * (b[3] - b[1]);
   map.items = map.items.filter((i) => (i.role !== "keep" && i.role !== "logo") || ((i.box[2] - i.box[0]) * (i.box[3] - i.box[1]) < 140_000 && !screens.some((s) => inside(i.box, s))));
   const g = await gray(src);
-  for (const it of map.items) if (it.role === "screen" && it.corners) it.corners = refineQuad(g, it.corners);
-  log("showcase", "info", "design map read", { items: map.items.map((i) => `${i.role}: ${i.label}`) });
+  for (const it of map.items) {
+    if (it.role !== "screen") continue;
+    // The AI's corner points on the whole poster are often wrong (a thin strip on a tilted phone).
+    // Our code checks them against the picture; if they fail, the AI looks again at a close-up of
+    // that one device, which is far more accurate. Still unsure: the screen is left as designed.
+    let c = it.corners ? settle(g, it.corners) : null;
+    let why = c ? screenProblem(g, c, it.box) : "no corners";
+    if (why) {
+      const z = await zoomCorners(src, it.box).catch(() => null);
+      const c2 = z ? settle(g, z) : null;
+      const why2 = c2 ? screenProblem(g, c2, it.box) : "close-up found no screen";
+      if (c2 && !why2) { c = c2; why = null; } else why = `${why}; close-up: ${why2}`;
+    }
+    if (c) it.corners = c;
+    if (why) { it.unsure = true; log("showcase", "warn", "screen left as designed", { screen: it.label, why }); }
+  }
+  log("showcase", "info", "design map read", { items: map.items.map((i) => `${i.role}: ${i.label}${i.unsure ? " (unsure, left as designed)" : ""}`) });
   return map;
+}
+
+/** Puts corners (0..1000) in screen order and snaps their sides to the real edges in the picture. */
+export function settle(g: Gray, corners: Pt[]): [Pt, Pt, Pt, Pt] {
+  const ordered = orderCorners(corners.map(([x, y]) => [x, y] as Pt)) as [Pt, Pt, Pt, Pt];
+  return orderCorners(refineQuad(g, ordered)) as [Pt, Pt, Pt, Pt];
+}
+
+/** Why these corners (0..1000) are not a screen we can safely draw into, or null when they are. */
+function screenProblem(g: Gray, corners: [Pt, Pt, Pt, Pt], box: Box): string | null {
+  const q = corners.map(([x, y]) => [(x / 1000) * g.w, (y / 1000) * g.h]) as Quad;
+  const chk = checkQuad(q, { x0: (box[1] / 1000) * g.w, y0: (box[0] / 1000) * g.h, x1: (box[3] / 1000) * g.w, y1: (box[2] / 1000) * g.h }, g.w, g.h);
+  if (!chk.ok) return chk.reason;
+  const e = edgeSupport(g, q);
+  if (Math.min(...e) < MIN_EDGE) return `its sides don't follow the screen's edge (${e.map((v) => Math.round(v * 100) + "%").join(", ")})`;
+  return null;
+}
+
+const ZoomCorners = z.object({ found: z.boolean(), corners: z.array(z.array(z.number())) });
+/** Asks the AI for one screen's corners on a close-up of that device; returns them on the poster's 0..1000 scale. */
+async function zoomCorners(src: Buffer, box: Box): Promise<Pt[] | null> {
+  const meta = await sharp(src).metadata();
+  const W = meta.width || 1000, H = meta.height || 1000;
+  const bw = box[3] - box[1], bh = box[2] - box[0], pad = 0.2;
+  const x0 = Math.max(0, Math.floor(((box[1] - bw * pad) / 1000) * W)), y0 = Math.max(0, Math.floor(((box[0] - bh * pad) / 1000) * H));
+  const x1 = Math.min(W, Math.ceil(((box[3] + bw * pad) / 1000) * W)), y1 = Math.min(H, Math.ceil(((box[2] + bh * pad) / 1000) * H));
+  if (x1 - x0 < 16 || y1 - y0 < 16) return null;
+  const crop = await sharp(src).extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).resize(768, 768, { fit: "inside" }).jpeg({ quality: 90 }).toBuffer();
+  const { askJSON } = await import("../ai");
+  const r = await askJSON(ZoomCorners, "You locate device screens in images with pixel precision.", {
+    text: "This picture is a close-up of one device. Find the lit SCREEN GLASS of the main device (inside its bezel, not the bezel or the body). Give its four corners as [x, y] on a 0-1000 scale of THIS picture (x from the left edge, y from the top edge). If the screen has rounded corners, give where its straight sides would meet. If there is no device screen, found=false.",
+    images: [`data:image/jpeg;base64,${crop.toString("base64")}`],
+  }, { effort: "medium", maxTokens: 1500, name: "screen_corners" });
+  if (!r?.found || r.corners.length !== 4 || r.corners.some((p) => p.length !== 2 || !p.every(Number.isFinite))) return null;
+  return r.corners.map(([x, y]) => [((x0 + (clamp(x, 0, 1000) / 1000) * (x1 - x0)) / W) * 1000, ((y0 + (clamp(y, 0, 1000) / 1000) * (y1 - y0)) / H) * 1000] as Pt);
 }
 
 /* ── Pixels ─────────────────────────────────────────────────────────────── */
 
 type Gray = { d: Float32Array; w: number; h: number };
-async function gray(buf: Buffer): Promise<Gray> {
+export async function gray(buf: Buffer): Promise<Gray> {
   const { data, info } = await sharp(buf).removeAlpha().grayscale().raw().toBuffer({ resolveWithObject: true });
   const d = new Float32Array(info.width * info.height);
   for (let i = 0; i < d.length; i++) d[i] = data[i];
@@ -331,12 +387,14 @@ function homography(src: Pt[], dst: Pt[]): number[] | null {
  * colour; anything clearly different that reaches in from the screen's edge is in front of it. Content
  * shown ON the screen (a logo in the middle) doesn't touch the edge, so it's still replaced.
  */
-function inFront(tpl: Rgb, cover: (x: number, y: number) => boolean, X0: number, Y0: number, X1: number, Y1: number, dx: number, dy: number): Uint8Array | null {
+function inFront(tpl: Rgb, cover: (x: number, y: number) => boolean, X0: number, Y0: number, X1: number, Y1: number, dx: number, dy: number, hole: (x: number, y: number) => boolean = () => false, nearHole: (x: number, y: number) => boolean = () => false): Uint8Array | null {
   const bw = X1 - X0 + 1, bh = Y1 - Y0 + 1, n = bw * bh;
   const inQ = new Uint8Array(n), col = new Float32Array(n * 3);
   const rs: number[] = [], gs: number[] = [], bs: number[] = [];
+  // 2 = a hole kept for a device floating in front: not the screen's outer edge, never searched.
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
     if (!cover(x, y)) continue;
+    if (hole(x, y)) { inQ[(y - Y0) * bw + (x - X0)] = 2; continue; }
     const tx = Math.round(x - dx), ty = Math.round(y - dy);
     if (tx < 0 || ty < 0 || tx >= tpl.w || ty >= tpl.h) continue;
     const k = (y - Y0) * bw + (x - X0), j = (ty * tpl.w + tx) * 3;
@@ -349,27 +407,33 @@ function inFront(tpl: Rgb, cover: (x: number, y: number) => boolean, X0: number,
   const dist = (k: number) => Math.hypot(col[k * 3] - bg[0], col[k * 3 + 1] - bg[1], col[k * 3 + 2] - bg[2]);
   const front = new Uint8Array(n), stack: number[] = [];
   const edge = (k: number) => { const x = k % bw, y = (k / bw) | 0; return x === 0 || y === 0 || x === bw - 1 || y === bh - 1 || !inQ[k - 1] || !inQ[k + 1] || !inQ[k - bw] || !inQ[k + bw]; };
-  for (let k = 0; k < n; k++) if (inQ[k] && edge(k) && dist(k) > 55) { front[k] = 1; stack.push(k); }
+  const isIn = (k: number) => inQ[k] === 1;
+  // A floating device's own body or shadow crossing the screen's edge is not a hand reaching in.
+  const seedOk = (k: number) => !nearHole(X0 + (k % bw), Y0 + ((k / bw) | 0));
+  for (let k = 0; k < n; k++) if (isIn(k) && edge(k) && dist(k) > 55 && seedOk(k)) { front[k] = 1; stack.push(k); }
   while (stack.length) {
     const k = stack.pop()!, x = k % bw;
     for (const m of [x > 0 ? k - 1 : -1, x < bw - 1 ? k + 1 : -1, k - bw, k + bw]) {
-      if (m < 0 || m >= n || front[m] || !inQ[m] || dist(m) <= 55) continue;
+      if (m < 0 || m >= n || front[m] || !isIn(m) || dist(m) <= 55) continue;
       front[m] = 1; stack.push(m);
     }
   }
   // Soft edges of hands and hair: grow twice into pixels that are still a little off the glass colour.
   for (let pass = 0; pass < 2; pass++) {
     const add: number[] = [];
-    for (let k = 0; k < n; k++) if (inQ[k] && !front[k] && dist(k) > 22 && ((k % bw > 0 && front[k - 1]) || (k % bw < bw - 1 && front[k + 1]) || front[k - bw] || front[k + bw])) add.push(k);
+    for (let k = 0; k < n; k++) if (isIn(k) && !front[k] && dist(k) > 22 && ((k % bw > 0 && front[k - 1]) || (k % bw < bw - 1 && front[k + 1]) || front[k - bw] || front[k + bw])) add.push(k);
     for (const k of add) front[k] = 1;
   }
   let count = 0, total = 0;
-  for (let k = 0; k < n; k++) { total += inQ[k]; count += front[k]; }
+  for (let k = 0; k < n; k++) { total += isIn(k) ? 1 : 0; count += front[k]; }
   // A screen whose original picture is busy right to its edges isn't "one colour": don't guess there.
   return count / Math.max(1, total) > 0.35 ? null : front;
 }
 
-async function drawScreen(out: Rgb, corners: [Pt, Pt, Pt, Pt], shot: { phone: Buffer; wide: Buffer }, tpl?: Rgb, shift: [number, number] = [0, 0]) {
+/** Is (x, y) inside a convex quad (corners clockwise on the image)? */
+const inQuad = (q: Pt[], x: number, y: number) => q.every((a, i) => { const b = q[(i + 1) % 4]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
+
+async function drawScreen(out: Rgb, corners: [Pt, Pt, Pt, Pt], shot: { phone: Buffer; wide: Buffer }, tpl?: Rgb, shift: [number, number] = [0, 0], keep: Pt[][] = []) {
   const Q = corners.map(([x, y]) => [(x / 1000) * out.w, (y / 1000) * out.h] as Pt);
   const wTop = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), wBot = Math.hypot(Q[2][0] - Q[3][0], Q[2][1] - Q[3][1]);
   const hL = Math.hypot(Q[3][0] - Q[0][0], Q[3][1] - Q[0][1]), hR = Math.hypot(Q[2][0] - Q[1][0], Q[2][1] - Q[1][1]);
@@ -392,10 +456,14 @@ async function drawScreen(out: Rgb, corners: [Pt, Pt, Pt, Pt], shot: { phone: Bu
   const X0 = Math.max(0, Math.floor(Math.min(...xs)) - 1), X1 = Math.min(out.w - 1, Math.ceil(Math.max(...xs)) + 1);
   const Y0 = Math.max(0, Math.floor(Math.min(...ys)) - 1), Y1 = Math.min(out.h - 1, Math.ceil(Math.max(...ys)) + 1);
   const px = page.data;
-  const front = tpl ? inFront(tpl, (x, y) => { const [u, v] = map(x + 0.5, y + 0.5); return inside(u, v); }, X0, Y0, X1, Y1, shift[0], shift[1]) : null;
+  // Floating devices are kept separately, so the "in front" search must not start from them (it would
+  // spread from a phone into the lettering beside it and keep that too).
+  const near = keep.map((q) => { const cx = q.reduce((a, p) => a + p[0], 0) / q.length, cy = q.reduce((a, p) => a + p[1], 0) / q.length; return q.map(([x, y]) => [cx + (x - cx) * 1.4, cy + (y - cy) * 1.4] as Pt); });
+  const front = tpl ? inFront(tpl, (x, y) => { const [u, v] = map(x + 0.5, y + 0.5); return inside(u, v); }, X0, Y0, X1, Y1, shift[0], shift[1], (x, y) => near.some((q) => inQuad(q, x + 0.5, y + 0.5)), (x, y) => near.some((q) => inQuad(q, x + 0.5, y + 0.5))) : null;
   const bw = X1 - X0 + 1;
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
     if (front?.[(y - Y0) * bw + (x - X0)]) continue; // a hand or head in front of the screen stays
+    if (keep.some((q) => inQuad(q, x + 0.5, y + 0.5))) continue; // a device floating in front of this screen stays
     let cov = 0;
     for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) { const [u, v] = map(x + ox, y + oy); if (inside(u, v)) cov++; }
     if (!cov) continue;
@@ -444,9 +512,40 @@ export async function applyDesignMap(p: { painted: Buffer; design: Buffer; map: 
     // If the painter nudged the whole picture by a few pixels, the screens move with it.
     const g = locate(tpl, out, Math.round(W * 0.08), Math.round(H * 0.08), Math.round(W * 0.92), Math.round(H * 0.92), Math.max(4, Math.round(Math.min(W, H) * 0.02)));
     const sx = g.s > 0.3 ? (g.dx / W) * 1000 : 0, sy = g.s > 0.3 ? (g.dy / H) * 1000 : 0;
+    // Checked again here (older saved maps were never checked): a screen we're not sure of is left
+    // exactly as designed. Bigger screens go first, so a phone floating in front of a laptop is drawn
+    // over it, never under it.
+    const gd = await gray(p.design);
+    const ready: { it: MapItem; c: [Pt, Pt, Pt, Pt]; size: number }[] = [];
     for (const it of p.map.items) {
       if (!pick(it) || it.role !== "screen" || !it.corners) continue;
-      await drawScreen(out, it.corners.map(([x, y]) => [x + sx, y + sy]) as [Pt, Pt, Pt, Pt], s, tpl, [(sx / 1000) * W, (sy / 1000) * H]);
+      // Snapped to the real edges again: maps saved before 14 Dec 2026 never were. The admin's own placement is kept.
+      const c = p.map.by === "admin" ? orderCorners(it.corners) as [Pt, Pt, Pt, Pt] : settle(gd, it.corners);
+      const why = it.unsure ? "its edges could not be confirmed" : p.map.by === "admin" ? null : screenProblem(gd, c, it.box);
+      if (why) { report.push(`${it.label}: left as designed (${why})`); continue; }
+      ready.push({ it, c, size: (it.box[2] - it.box[0]) * (it.box[3] - it.box[1]) });
+    }
+    ready.sort((a, b) => b.size - a.size);
+    // Devices floating in front of a bigger screen (a phone over a laptop page) keep their own pixels,
+    // bezel included, while the bigger screen is drawn; a sure one then gets its own Knotfy page.
+    const toPx = (c: Pt[], grow: number): Pt[] => {
+      const cx = c.reduce((a, q) => a + q[0], 0) / 4, cy = c.reduce((a, q) => a + q[1], 0) / 4;
+      return c.map(([x, y]) => [((cx + (x - cx) * grow + sx) / 1000) * W, ((cy + (y - cy) * grow + sy) / 1000) * H] as Pt);
+    };
+    const boxQuad = (b: Box): Pt[] => [[b[1], b[0]], [b[3], b[0]], [b[3], b[2]], [b[1], b[2]]];
+    const overlaps = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])) > 0.3 * (b[2] - b[0]) * (b[3] - b[1]);
+    const screens = p.map.items.filter((i) => i.role === "screen");
+    for (const { it, c, size } of ready) {
+      const inner = screens.filter((o) => o.id !== it.id && (o.box[2] - o.box[0]) * (o.box[3] - o.box[1]) < size && overlaps(it.box, o.box));
+      // A device floating in front whose shape we couldn't confirm can't be cut out cleanly: rather than
+      // leave a patch of the old picture around it, this screen stays as designed too.
+      const blocked = inner.find((o) => !ready.some((x) => x.it.id === o.id) && (!p.only || pick(o)));
+      if (blocked) { report.push(`${it.label}: left as designed (${blocked.label} floats in front and its edges could not be confirmed)`); continue; }
+      const keep = inner.map((o) => {
+        const r = ready.find((x) => x.it.id === o.id);
+        return r ? toPx(r.c, 1.12) : toPx(boxQuad(o.box), 1.03);
+      });
+      await drawScreen(out, c.map(([x, y]) => [x + sx, y + sy]) as [Pt, Pt, Pt, Pt], s, tpl, [(sx / 1000) * W, (sy / 1000) * H], keep);
       report.push(`${it.label}: Knotfy page drawn in${sx || sy ? " (picture had shifted)" : ""}`);
     }
   }
