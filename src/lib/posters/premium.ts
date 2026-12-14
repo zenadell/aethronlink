@@ -296,7 +296,7 @@ Never show a seller's shop or profile page (no bags, no shop names, no sample pr
 ${brandRule("knotfy", true)}
 Colours: Knotfy green (#00c46a), white and near-black only. No gold, yellow, orange or brown accents, buttons or panels anywhere in the poster.
 Show this exact website: knotfy.com. Replace any phone number with the website. Never invent any other website, phone number, social handle, price or statistic.
-Put the Knotfy logo only where the original design has its brand logo. Never add a second logo, logo badge or icon anywhere else (no logo in a corner the original left empty).
+Every poster carries the real Knotfy logo: our system adds it in the top-right corner afterwards, so keep that corner clear and never draw a logo, logo badge or icon yourself, anywhere.
 Where the original shows a social handle next to social icons, write knotfy.com there. Where it shows a phone number, write "Start free today" instead (if knotfy.com is already in the footer). Never leave icons with nothing next to them.
 Each line says something different: keep every line's role and rough length from the original (greeting, message, thank-you line, footer), and never repeat the same message in two places.`,
         // One attempt (still quality-checked) keeps the run well inside Vercel's time limit; Generate again for another.
