@@ -286,6 +286,16 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 @keyframes kn-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .kn-orb > svg, .kn-orb.is-thinking::before, .kn-shimmer { animation: none; } }
 
+/* Phones: nothing moves forever. A glow that redraws non-stop, or a live blur over a moving page, keeps a phone's
+   graphics busy on every tab, so taps wait and the battery drains. The assistant breathes a few times and rests, the
+   avatar ring turns once, and dashboard panels use their solid colours without the live blur. */
+@media (max-width: 1023px) {
+  .kn-orb > svg { animation: kn-breathe-phone 3.6s ease-in-out 3; }
+  .av-ring::before { animation-iteration-count: 1; }
+  body:has(.app) [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@keyframes kn-breathe-phone { 50% { transform: scale(1.05); } }
+
 /* Status sheet (components/status-sheet.tsx): paper plane in flight, badge pop, tick draw. */
 @keyframes kn-fly { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(4px, -5px) rotate(-2deg); } }
 @keyframes kn-streak { 0% { opacity: .2; transform: translateX(6px); } 50% { opacity: 1; transform: translateX(-4px); } 100% { opacity: .2; transform: translateX(6px); } }
@@ -315,6 +325,15 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 @keyframes kn-liquid-b { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(40%,-18%,0) scale(1.2); } 100% { transform: translate3d(70%,10%,0) scale(.95); } }
 @keyframes kn-liquid-c { 0% { transform: translate3d(0,0,0) scale(1.05); } 50% { transform: translate3d(-30%,-35%,0) scale(.9); } 100% { transform: translate3d(25%,-20%,0) scale(1.1); } }
 @keyframes kn-liquid-spin { to { transform: rotate(360deg); } }
+/* Scrolled away: the light rests, so it costs the phone nothing. */
+.kn-rest * { animation-play-state: paused !important; }
+/* Phones: the gradients are already soft, so skip the live blur and blending (the expensive part) there. */
+@media (max-width: 1023px) {
+  .kn-liquid, .kn-liquid-sheen { filter: none; mix-blend-mode: normal; }
+  .kn-liquid-a { width: 84%; left: 42%; top: -70%; background: radial-gradient(closest-side, rgba(22,220,128,.78) 0%, rgba(6,200,112,.55) 30%, rgba(0,196,106,.2) 65%, transparent 100%); }
+  .kn-liquid-b { width: 70%; left: -30%; top: 30%; background: radial-gradient(closest-side, rgba(70,227,145,.5) 0%, rgba(46,227,138,.22) 50%, transparent 100%); }
+  .kn-liquid-c { width: 74%; left: 22%; top: 45%; background: radial-gradient(closest-side, rgba(10,159,92,.5) 0%, rgba(0,120,70,.25) 50%, transparent 100%); }
+}
 /* Christmas: soft falling light. New Year: twinkling sparkles. */
 .kn-flake { position: absolute; top: -6%; border-radius: 9999px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.8); opacity: .7; animation: kn-flake linear infinite; }
 @keyframes kn-flake { 0% { transform: translate3d(0,0,0); opacity: 0; } 10% { opacity: .75; } 50% { transform: translate3d(var(--drift),60%,0); } 90% { opacity: .6; } 100% { transform: translate3d(0,var(--fall,320px),0); opacity: 0; } }

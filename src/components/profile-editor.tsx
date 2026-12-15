@@ -36,7 +36,7 @@ async function toJpeg(file: File, kind: "logo" | "photo") {
 }
 
 /** A hidden file input + form; `render` gets an open() function and the pending state. */
-function Upload({ linkId, kind, first, render }: { linkId: string; kind: "logo" | "photo"; first?: boolean; render: (open: () => void, busy: boolean) => React.ReactNode }) {
+export function Upload({ linkId, kind, first, render }: { linkId: string; kind: "logo" | "photo"; first?: boolean; render: (open: () => void, busy: boolean) => React.ReactNode }) {
   const [state, action, pending] = useActionState<FormState, FormData>(uploadPhoto, undefined);
   const file = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null), img = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
@@ -56,8 +56,8 @@ function Upload({ linkId, kind, first, render }: { linkId: string; kind: "logo" 
   );
 }
 
-const Camera = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
-const Spinner = () => <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+export const Camera = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+export const Spinner = () => <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
 
 /* ── 1. The header exactly as buyers see it: cover + logo, edited in place ── */
 export function ProfileHeader({ linkId, title, subtitle, logo, cover, previewHref }: { linkId: string; title: string; subtitle: string; logo: string | null; cover: string | null; previewHref: string }) {
@@ -141,7 +141,7 @@ function ItemDetails({ item, currency, onDone }: { item: Item; currency: string;
   );
 }
 
-export function PhotoStrip({ linkId, photos, items = [], currency = "NGN" }: { linkId: string; photos: string[]; items?: Item[]; currency?: string }) {
+export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover = true }: { linkId: string; photos: string[]; items?: Item[]; currency?: string; cover?: boolean }) {
   const [editing, setEditing] = useState<string | null>(null);
   const info = (id: string) => items.find((x) => x.id === id);
   const open = editing ? info(editing) : undefined;
@@ -149,7 +149,7 @@ export function PhotoStrip({ linkId, photos, items = [], currency = "NGN" }: { l
     <section>
       <div className="mb-2 flex items-baseline justify-between px-1">
         <h2 className="text-[13px] font-medium text-muted">Photos</h2>
-        <span className="text-[12px] text-faint">{photos.length} of 6 · first one is your cover</span>
+        <span className="text-[12px] text-faint">{photos.length} of 6{cover ? " · first one is your cover" : ""}</span>
       </div>
       {/* A grid that always fits the screen: no half-hidden tiles or sideways scrolling on phones. */}
       <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
@@ -159,7 +159,7 @@ export function PhotoStrip({ linkId, photos, items = [], currency = "NGN" }: { l
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/photo/${id}`} alt={info(id)?.name ?? ""} className="h-full w-full object-cover" />
             </button>
-            {i === 0 && !info(id)?.name && <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">Cover</span>}
+            {cover && i === 0 && !info(id)?.name && <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">Cover</span>}
             {info(id)?.name ? (
               <span className="pointer-events-none absolute inset-x-1 bottom-1 truncate rounded-[8px] bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur">{info(id)!.price != null ? fmtMoney(info(id)!.price!, currency) : info(id)!.name}</span>
             ) : (
@@ -375,7 +375,19 @@ export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?
 /* ── Live preview (laptop): the real public page in a phone frame. It follows unsaved edits as the
    seller makes them: the next version loads hidden behind the current one, then swaps in at the
    same scroll position, so there is no flicker. ── */
-export function PreviewFrame({ src, version }: { src: string; version: string }) {
+export function PreviewFrame(p: { src: string; version: string }) {
+  // Only where it shows (wide screens). Phones used to load this whole hidden page too, again after every change.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1280px)");
+    const on = () => setWide(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide ? <PreviewFrames {...p} /> : null;
+}
+function PreviewFrames({ src, version }: { src: string; version: string }) {
   const draft = useDraft();
   const base = `${src}?v=${encodeURIComponent(version)}`;
   const want = draftUrl(base, draft);

@@ -38,75 +38,80 @@ import { helperContext } from "@/lib/helper/context";
 import { InstallApp } from "@/components/install-app";
 import { resolveJourney } from "@/lib/journey";
 
+/** An unfinished page: the next step as a return pop-up (unless they came from that step's email lately). */
+async function nextStep(uid: string, linkId: string, { pageProgress, PROGRESS, guideHref }: typeof import("@/lib/page-progress")) {
+  const pr = await pageProgress(linkId).catch(() => null);
+  if (!pr?.next) return null;
+  const clicked = await db.setting.findUnique({ where: { key: `nudgeclick:${uid}:${pr.next}` } }).catch(() => null);
+  if (clicked && Date.now() - new Date(clicked.value).getTime() <= 3 * 864e5) return null;
+  const m = PROGRESS[pr.next];
+  return { step: pr.next, title: m.title(pr.business), why: m.why, cta: m.cta, href: guideHref(pr.next), done: pr.done, total: pr.total, detail: pr.next === "message" && pr.message ? `Right now buyers send you: \u201c${pr.message.slice(0, 140)}\u201d` : undefined };
+}
+
+/** Knotfy's channel and socials: once, for everyone with a page who hasn't tapped Join yet. */
+async function joinKnotfy(uid: string, cm: typeof import("@/lib/community")) {
+  const [joined, c] = await Promise.all([cm.hasJoined(uid), cm.communityLinks().catch(() => null)]);
+  return !joined && c?.whatsapp ? { join: "/api/community/join", isGroup: c.isGroup, socials: c.socials } : null;
+}
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // The user check and the links query don't depend on each other: run them together (one DB wait, not two).
   const uid = await getUserId();
   if (!uid) redirect("/login");
-  // A plan given from Admin that has run out: leave the "preview ended" notice and email (once) first.
-  const { noticeEndedGift } = await import("@/lib/gifts");
-  await noticeEndedGift(uid).catch(() => null);
-  const { featureOn } = await import("@/lib/features");
-  // Asked for Google/Featured before the page was complete: the next step, or send it now it's done.
-  const journey = await resolveJourney(uid).catch(() => null);
-  const [user, links, viewing, notice, refOn] = await Promise.all([
+  // Everything that doesn't depend on something else is asked for at the same moment, in two rounds, so the
+  // dashboard waits for the database twice instead of a dozen times in a row.
+  const [{ noticeEndedGift }, { featureStates, FEATURES }, { launchNow, canEnterEarly }, { money, referralRules }, cm, prog] = await Promise.all([
+    import("@/lib/gifts"), import("@/lib/features"), import("@/lib/launch"), import("@/lib/referrals"), import("@/lib/community"), import("@/lib/page-progress"),
+  ]);
+  const [journey, user, links, viewing, fs, onAt, l] = await Promise.all([
+    // A plan given from Admin that has run out: leave the "preview ended" notice and email (once).
+    // Asked for Google/Featured before the page was complete: the next step, or send it now it's done.
+    Promise.all([noticeEndedGift(uid).catch(() => null), resolveJourney(uid).catch(() => null)]).then((r) => r[1]),
     requireUser(),
     getUserLinks(uid),
     impersonating(),
+    featureStates(),
+    db.setting.findMany({ where: { key: { endsWith: ":onAt", startsWith: "feature:" } } }).catch(() => []),
+    launchNow(),
+  ]);
+  const refOn = fs.referrals;
+  const isAdmin = user.role === "admin";
+  // Coming soon: only admins (and an admin viewing as a seller) and invited testers get in before launch.
+  if (l.soon && !viewing && !(await canEnterEarly(user))) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-[#030906] px-6 text-center text-white">
+        <div className="max-w-sm">
+          <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[#00c46a]">You&apos;re early</p>
+          <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.03em]">Knotfy opens {l.at ? `on ${new Date(l.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "soon"}.</h1>
+          <p className="mt-3 text-[14.5px] text-white/60">Your account is ready and waiting. We&apos;ll email you the moment the doors open.</p>
+          <form action={logout} className="mt-6"><button className="h-11 rounded-full bg-white/10 px-5 text-[14px] font-medium">Sign out</button></form>
+        </div>
+      </div>
+    );
+  }
+  const main = links[0];
+  // Smart helper (Admin → Features): notices when a seller is stuck and walks them through.
+  const smart = !viewing && (isAdmin || fs.smartHelp);
+  // Second round: what needs the answers above (the two checks in the first round can also leave a notice).
+  const [notice, rules, celebrate, progressFound, community, menuLogo, helpCtx] = await Promise.all([
     // A message from the Knotfy team (e.g. "You've been upgraded to Pro"), shown once.
     // New-feature news ("New: …") waits until the seller has a link; before that, those pages can't be used.
-    db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...((await db.link.count({ where: { userId: uid } })) ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true, image: true } }),
-    featureOn("referrals"),
+    db.userNotice.findFirst({ where: { userId: uid, readAt: null, ...(links.length ? {} : { NOT: { title: { startsWith: "New: " } } }) }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, body: true, ctaLabel: true, ctaHref: true, image: true } }),
+    refOn ? referralRules() : null,
+    // Not while we're celebrating a finished page on this visit: the next tip can wait for the next one.
+    db.setting.findUnique({ where: { key: `celebrate:${uid}` } }).catch(() => null),
+    main && !viewing ? nextStep(uid, main.id, prog) : null,
+    main && !viewing ? joinKnotfy(uid, cm) : null,
+    // The phone menu's header: their logo, if they've added one.
+    main ? db.linkPhoto.findFirst({ where: { linkId: main.id, kind: "logo" }, select: { id: true } }).then((r) => r?.id ?? null).catch(() => null) : null,
+    smart ? helperContext(user).catch(() => null) : null,
   ]);
-  const { money, referralRules } = await import("@/lib/referrals");
-  const topReward = refOn ? money(Math.max(...Object.values((await referralRules()).reward)), "NGN") : "";
-  // An unfinished page: the next step as a return pop-up (unless they came from that step's email lately).
-  let progress: { step: string; title: string; why: string; cta: string; href: string; done: number; total: number; detail?: string } | null = null;
-  // Not while we're celebrating a finished page on this visit: the next tip can wait for the next one.
-  const celebrating = !!(await db.setting.findUnique({ where: { key: `celebrate:${uid}` } }).catch(() => null));
-  if (links.length > 0 && !viewing && !celebrating) {
-    const { pageProgress, PROGRESS, guideHref } = await import("@/lib/page-progress");
-    const pr = await pageProgress(links[0].id).catch(() => null);
-    if (pr?.next) {
-      const clicked = await db.setting.findUnique({ where: { key: `nudgeclick:${uid}:${pr.next}` } }).catch(() => null);
-      if (!clicked || Date.now() - new Date(clicked.value).getTime() > 3 * 864e5) {
-        const m = PROGRESS[pr.next];
-        progress = { step: pr.next, title: m.title(pr.business), why: m.why, cta: m.cta, href: guideHref(pr.next), done: pr.done, total: pr.total, detail: pr.next === "message" && pr.message ? `Right now buyers send you: \u201c${pr.message.slice(0, 140)}\u201d` : undefined };
-      }
-    }
-  }
-  // Knotfy's channel and socials: once, for everyone with a page who hasn't tapped Join yet.
-  let community: { join: string; isGroup: boolean; socials: { p: import("@/lib/socials").SocialKey; url: string }[] } | null = null;
-  if (links.length > 0 && !viewing) {
-    const cm = await import("@/lib/community");
-    if (!(await cm.hasJoined(uid))) {
-      const c = await cm.communityLinks().catch(() => null);
-      if (c?.whatsapp) community = { join: "/api/community/join", isGroup: c.isGroup, socials: c.socials };
-    }
-  }
-  const { featureStates, FEATURES } = await import("@/lib/features");
-  const fs = await featureStates();
-  const isAdmin = user.role === "admin";
-  const onAt = await db.setting.findMany({ where: { key: { endsWith: ":onAt", startsWith: "feature:" } } }).catch(() => []);
+  const topReward = rules ? money(Math.max(...Object.values(rules.reward)), "NGN") : "";
+  const celebrating = !!celebrate;
+  const progress = celebrating ? null : progressFound;
   const fresh = onAt.filter((r) => Date.now() - new Date(r.value).getTime() < 14 * 864e5).map((r) => r.key.split(":")[1]) as (keyof typeof FEATURES)[];
   const newHrefs = fresh.filter((f) => FEATURES[f] && fs[f]).flatMap((f) => FEATURES[f].routes.map((r) => `${r}|${onAt.find((x) => x.key === `feature:${f}:onAt`)!.value}`));
   const hidden = isAdmin ? [] : (Object.keys(FEATURES) as (keyof typeof FEATURES)[]).filter((f) => !fs[f]).flatMap((f) => [...FEATURES[f].routes]);
-  // Coming soon: only admins (and an admin viewing as a seller) and invited testers get in before launch.
-  {
-    const { launchNow, canEnterEarly } = await import("@/lib/launch");
-    const l = await launchNow();
-    if (l.soon && !viewing && !(await canEnterEarly(user))) {
-      return (
-        <div className="grid min-h-dvh place-items-center bg-[#030906] px-6 text-center text-white">
-          <div className="max-w-sm">
-            <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[#00c46a]">You&apos;re early</p>
-            <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.03em]">Knotfy opens {l.at ? `on ${new Date(l.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "soon"}.</h1>
-            <p className="mt-3 text-[14.5px] text-white/60">Your account is ready and waiting. We&apos;ll email you the moment the doors open.</p>
-            <form action={logout} className="mt-6"><button className="h-11 rounded-full bg-white/10 px-5 text-[14px] font-medium">Sign out</button></form>
-          </div>
-        </div>
-      );
-    }
-  }
   const opts: ChannelOpt[] = links.flatMap((l) => [
     { value: `${l.id}:`, label: `${links.length > 1 ? l.title + " · " : ""}Direct link` },
     ...l.channels.map((c) => ({ value: `${l.id}:${c.id}`, label: `${links.length > 1 ? l.title + " · " : ""}${c.name}` })),
@@ -121,13 +126,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const gifted = !!user.giftEndsAt && user.giftEndsAt.getTime() > Date.now();
   const planLabel = { pro: gifted ? `Trying ${tierLabel}` : `${tierLabel} plan`, trial: `Free trial · ${acc.daysLeft} day${acc.daysLeft === 1 ? "" : "s"} left`, grace: `${tierLabel} · ending`, expired: "Paused · renew to resume", new: "Trial starts with your first link", suspended: "Suspended" }[acc.state];
   const name = user.businessName ?? user.name;
-  const main = links[0];
   const host = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/^https?:\/\//, "");
-  // The phone menu's header: their logo (if they've added one) and what their plan needs, if anything.
-  const menuLogo = main ? (await db.linkPhoto.findFirst({ where: { linkId: main.id, kind: "logo" }, select: { id: true } }).catch(() => null))?.id ?? null : null;
-  // Smart helper (Admin → Features): notices when a seller is stuck and walks them through.
-  const smart = !viewing && (isAdmin || fs.smartHelp);
-  const helpCtx = smart ? await helperContext(user).catch(() => null) : null;
   const planCta = acc.state === "trial" ? "Choose a plan" : acc.state === "grace" || acc.state === "expired" ? "Renew" : null;
   const shield = !main ? null : links.some((l) => l.useBackup) ? "backup" : links.some((l) => l.backupPhone) ? "ready" : "off";
 
@@ -172,7 +171,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </aside>
 
       <div className="relative z-10 min-w-0 pb-28 lg:pb-12">
-        <header className="sticky top-0 z-30 border-b border-black/[.06] bg-[#f7f7f5]/85 backdrop-blur-xl backdrop-saturate-150">
+        <header className="sticky top-0 z-30 border-b border-black/[.06] bg-[#f7f7f5] lg:bg-[#f7f7f5]/85 lg:backdrop-blur-xl lg:backdrop-saturate-150">
           <div className="mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-10">
             <span className="flex items-center gap-2.5 lg:hidden"><MenuButton /><Link href="/dashboard" aria-label="Knotfy home"><Logo size={24} /></Link></span>
             {main ? (

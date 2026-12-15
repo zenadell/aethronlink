@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useOnScreen } from "./use-on-screen";
 
 /**
  * Knotfy's "liquid light": deep green with soft neon-green light drifting slowly, like light under water.
@@ -11,13 +12,14 @@ export type Season = "christmas" | "newyear" | null;
 
 export function LiquidLight({ season = null, intensity = 1, fall = 260 }: { season?: Season; intensity?: number; fall?: number }) {
   const [s, setS] = useState<Season>(season);
+  const [box, seen] = useOnScreen<HTMLDivElement>();
   // Admin preview: ?season=christmas / newyear / off on any page.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("season");
     if (q === "christmas" || q === "newyear") setS(q); else if (q === "off") setS(null); else setS(season);
   }, [season]);
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ ["--fall" as string]: `${fall}px` }}>
+    <div ref={box} aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${seen ? "" : "kn-rest"}`} style={{ ["--fall" as string]: `${fall}px` }}>
       <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_10%_0%,#0f3a24_0%,#0b1a12_55%,#071009_100%)]" />
       <span className="kn-liquid kn-liquid-a" style={{ opacity: 0.85 * intensity }} />
       <span className="kn-liquid kn-liquid-b" style={{ opacity: 0.7 * intensity }} />

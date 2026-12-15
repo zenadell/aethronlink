@@ -109,7 +109,7 @@ export function AssistantDock() {
   return (
     <>
       {!open && (
-        <button onClick={() => setOpen(true)} aria-label="Need help? Ask Knotfy" className="fixed bottom-[calc(78px+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 items-center gap-2.5 rounded-full border border-black/[.06] bg-white/80 pl-1.5 pr-4 text-[14.5px] font-semibold tracking-[-0.01em] text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgba(0,0,0,.28),0_1px_2px_rgba(0,0,0,.06)] backdrop-blur-2xl backdrop-saturate-150 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,.32)] lg:bottom-6 lg:right-6">
+        <button onClick={() => setOpen(true)} aria-label="Need help? Ask Knotfy" className="fixed bottom-[calc(78px+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 items-center gap-2.5 rounded-full border border-black/[.06] bg-white pl-1.5 lg:bg-white/80 pr-4 text-[14.5px] font-semibold tracking-[-0.01em] text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgba(0,0,0,.28),0_1px_2px_rgba(0,0,0,.06)] backdrop-blur-2xl backdrop-saturate-150 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-12px_rgba(0,0,0,.32)] lg:bottom-6 lg:right-6">
           <Orb size={36} /> Need help?
         </button>
       )}

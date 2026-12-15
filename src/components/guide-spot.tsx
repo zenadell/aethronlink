@@ -9,7 +9,7 @@ import { recordNudgeClick } from "@/app/dashboard/progress-actions";
  */
 const TIPS: Record<string, string> = {
   motto: "Type a short line, like “Beauty, lifestyle and more”, then tap Save changes at the bottom.",
-  logo: "Tap the round picture to add your logo or a clear photo of you. Tap the big banner to add a cover.",
+  logo: "Tap the round picture to add your logo or a clear photo of you.",
   photos: "Tap “Add photo” to add your products. Then tap each photo to add its name and price.",
   products: "Tap a product photo to add its name and price.",
   bio: "Tap “Write it from my page” and we'll write your description from your products. Then tap Save changes.",

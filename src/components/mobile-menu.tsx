@@ -67,6 +67,10 @@ export function MobileMenu({ data }: { data: MenuData }) {
   const [mounted, setMounted] = useState(false);
   const [seen, setSeen] = useState<string[]>([]);
   const missRef = useRef("");
+  // Closed (and done sliding away): hidden completely, with its moving light off, so it never slows the page behind it.
+  const [awake, setAwake] = useState(false);
+  useEffect(() => { if (open) { setAwake(true); return; } const t = setTimeout(() => setAwake(false), 450); return () => clearTimeout(t); }, [open]);
+  const alive = open || awake;
 
   useEffect(() => { setMounted(true); try { setSeen(JSON.parse(localStorage.getItem("kn-seen-new") || "[]")); } catch {} }, []);
   useEffect(() => { const o = () => setOpen(true); window.addEventListener(OPEN_EVT, o); return () => window.removeEventListener(OPEN_EVT, o); }, []);
@@ -152,7 +156,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
   if (!mounted) return null;
   const width = "min(88vw, 372px)";
   return createPortal(
-    <div className={`fixed inset-0 z-[85] ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
+    <div className={`fixed inset-0 z-[85] ${open ? "" : "pointer-events-none"} ${alive ? "" : "invisible"}`} aria-hidden={!open}>
       <button type="button" tabIndex={-1} aria-label="Close the menu" onClick={() => setOpen(false)}
         className="absolute inset-0 bg-[#0b1a12]/35 backdrop-blur-[3px] transition-opacity duration-300 motion-reduce:transition-none"
         style={{ opacity: open ? Math.max(0, 1 + drag / 320) : 0 }} />
@@ -163,7 +167,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
 
         {/* Your business, at a glance */}
         <div className="relative shrink-0 overflow-hidden bg-[#0b1a12] px-5 pb-5 pt-[calc(env(safe-area-inset-top)+18px)] text-white">
-          <LiquidLight season={data.season ?? null} fall={240} />
+          {alive && <LiquidLight season={data.season ?? null} fall={240} />}
           <div className="relative flex items-start gap-3">
             {data.logo
               ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${data.logo}`} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover shadow-[0_0_0_2px_rgba(255,255,255,.9)]" />

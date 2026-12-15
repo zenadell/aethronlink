@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
 import { PageDesigner } from "@/components/page-designer";
-import { BannerEditor } from "@/components/banner-editor";
+import { PageTop } from "@/components/banner-editor";
 import { bannerBackground, bannerOf, designVars, effectiveDesign, pageTier, parseDesign } from "@/lib/page-design";
 import { access, limitsFor, tierName } from "@/lib/plans";
 import { LandingSwitch } from "@/components/landing-switch";
@@ -66,19 +66,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
 
         <Suspense><GuideSpot /></Suspense>
-        <div id="guide-logo" className="scroll-mt-28" /><ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
-        {bannerFor && (() => {
+        <div id="guide-logo" className="scroll-mt-28" />
+        {/* One card for the top of the page: the new one where the banner is on, the older cover card otherwise. */}
+        {bannerFor ? (() => {
           const eff = effectiveDesign(link.design, user);
-          return <BannerEditor key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null} photos={photos}
-            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} dark={eff.mode === "dark"} />;
-        })()}
-        <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
+          return <PageTop key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null} photos={photos}
+            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} dark={eff.mode === "dark"} previewHref={`/p/${link.slug}`} />;
+        })() : <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />}
+        <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} cover={!bannerFor} />
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
         {reviewsFor && <BuyerReviewsCard title={link.title} reviewUrl={`${(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "")}/p/${link.slug}/review`} rv={await sellerReviews(link.id)} />}
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
-        {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} hideSections={reviewsFor ? [] : ["reviews"]} initial={parseDesign(link.design)} tier={pageTier(user)} liquidGrant={!!(user as { liquidGrant?: boolean }).liquidGrant} previewHref={`/p/${link.slug}`} />}
+        {designOn && <PageDesigner key={`pd-${link.id}`} linkId={link.id} hideSections={reviewsFor ? [] : ["reviews"]} initial={parseDesign(link.design)} tier={pageTier(user)} liquidGrant={!!(user as { liquidGrant?: boolean }).liquidGrant} previewHref={`/p/${link.slug}`} coverChoice={!bannerFor} />}
       </div>
 
       <aside className="hidden xl:block">

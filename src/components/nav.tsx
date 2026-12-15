@@ -69,13 +69,17 @@ export function SideNav({ hide = [], fresh = [], slug = null }: { hide?: string[
 export function TabBar({ hide = [], fresh = [] }: { hide?: string[]; fresh?: string[] }) {
   const path = usePathname();
   const isNew = useFresh(fresh, path);
+  // The tapped tab lights up at once, before its page has arrived, so a tap never feels ignored.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => { setTapped(null); }, [path]);
+  useEffect(() => { if (!tapped) return; const t = setTimeout(() => setTapped(null), 8000); return () => clearTimeout(t); }, [tapped]);
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[.07] bg-white/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[.07] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="mx-auto flex max-w-md">
         {items.filter((x) => x.tab && !hide.includes(x.href)).map(({ href, label, short, Icon, exact }) => {
-          const on = isActive(path, href, exact);
+          const on = tapped ? tapped === href : isActive(path, href, exact);
           return (
-            <Link key={href} href={href} className={`relative flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] transition active:scale-[.96] ${on ? "font-semibold text-ink" : "text-muted"}`}>
+            <Link key={href} href={href} onClick={(e) => { if (path !== href && !e.metaKey && !e.ctrlKey && !e.shiftKey) setTapped(href); }} className={`relative touch-manipulation flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] transition active:scale-[.96] ${on ? "font-semibold text-ink" : "text-muted"}`}>
               {on && <span className="absolute top-0 h-[2px] w-6 rounded-full bg-ink" />}
               {isNew(href) && <span className="absolute right-[22%] top-2 h-2 w-2 rounded-full bg-[#00c46a] ring-2 ring-white" />}
               <Icon className={`h-[21px] w-[21px] ${on ? "text-ink" : ""}`} />

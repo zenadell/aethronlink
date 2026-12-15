@@ -29,7 +29,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
  * Page design (Pro and Business): curated themes, light/dark, fonts, buttons, button text, an
  * announcement, cover style and sections. Starter sees it locked with the way to upgrade.
  */
-export function PageDesigner({ linkId, initial, tier, previewHref, hideSections = [], liquidGrant = false }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string; hideSections?: Section[]; liquidGrant?: boolean }) {
+export function PageDesigner({ linkId, initial, tier, previewHref, hideSections = [], liquidGrant = false, coverChoice = true }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string; hideSections?: Section[]; liquidGrant?: boolean; coverChoice?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -103,10 +103,11 @@ export function PageDesigner({ linkId, initial, tier, previewHref, hideSections 
             <p className="text-[11.5px] text-muted">{d.announceStyle === "popup" ? "Greets each buyer once when they open your page. It also stays on the page as a bar." : "A neat bar under your header; buyers tap it to read the full message."} The button opens your WhatsApp, or your website or store if you add a link. Leave the message empty to hide it.</p>
           </div>
         </Row>
-        <Row label="Top of the page">
+        <Row label={coverChoice ? "Top of the page" : "Your numbers"}>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => set("cover", "photo")} className={chip(d.cover === "photo")}>Cover photo</button>
-            <button type="button" onClick={() => set("cover", "plain")} className={chip(d.cover === "plain")}>Logo only</button>
+            {/* With the banner, the picture at the top has one home: the card at the top of Profile. */}
+            {coverChoice && <button type="button" onClick={() => set("cover", "photo")} className={chip(d.cover === "photo")}>Cover photo</button>}
+            {coverChoice && <button type="button" onClick={() => set("cover", "plain")} className={chip(d.cover === "plain")}>Logo only</button>}
             <button type="button" onClick={() => set("stats", !d.stats)} className={chip(d.stats)}>{d.stats ? "✓ " : ""}Show numbers</button>
           </div>
         </Row>

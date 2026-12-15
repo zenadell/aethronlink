@@ -126,10 +126,14 @@ export function LiquidCanvas({ s, className = "" }: { s: LiquidSettings; classNa
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (still) cancelAnimationFrame(raf);
     };
-    const vis = () => { cancelAnimationFrame(raf); if (document.visibilityState === "visible") { prev = performance.now(); raf = requestAnimationFrame(draw); } };
+    // Draws only while it is on the screen: scrolled away or in a background tab, it rests.
+    let shown = true;
+    const vis = () => { cancelAnimationFrame(raf); if (shown && document.visibilityState === "visible") { prev = performance.now(); raf = requestAnimationFrame(draw); } };
     document.addEventListener("visibilitychange", vis);
+    const io = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((es) => { const now = es[es.length - 1].isIntersecting; if (now !== shown) { shown = now; vis(); } });
+    io?.observe(cv);
     draw(performance.now() + 40); // paint the first frame straight away, then keep flowing
-    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
+    return () => { cancelAnimationFrame(raf); io?.disconnect(); document.removeEventListener("visibilitychange", vis); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
   }, []);
 
   if (fallback) return <CssLiquid s={s} className={className} />;
