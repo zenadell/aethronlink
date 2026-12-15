@@ -69,8 +69,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div id="guide-logo" className="scroll-mt-28" /><ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
         {bannerFor && (() => {
           const eff = effectiveDesign(link.design, user);
-          return <BannerEditor key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null}
-            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} />;
+          return <BannerEditor key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null} photos={photos}
+            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} dark={eff.mode === "dark"} />;
         })()}
         <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />

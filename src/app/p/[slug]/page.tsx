@@ -18,6 +18,7 @@ import { getUserId } from "@/lib/auth";
 import { PhotoGallery } from "@/components/photo-viewer";
 import { PageLiquid } from "@/components/page-liquid";
 import { ChatGlyph, ShareButton, StickyCta } from "@/components/page-cta";
+import { BannerPhoto } from "@/components/banner-photo";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { Announcement } from "@/components/announcement";
 import { featureOn } from "@/lib/features";
@@ -59,11 +60,9 @@ function seoTail(cat: string, city: string, label = "") {
   return " · Order on WhatsApp";
 }
 
-// The banner: about 30% of a phone screen, crisp, fading only in its bottom third.
+// The banner: about 30% of a phone screen. A colour band ends there with a crisp edge (a deep colour faded into a
+// light page turns muddy); a photo runs on behind the logo and name and melts into the page (BannerPhoto).
 const BAND_H = "clamp(210px, 30svh, 280px)";
-const BANNER_FADE = "linear-gradient(180deg, #000 0%, #000 60%, rgba(0,0,0,.82) 71%, rgba(0,0,0,.48) 82%, rgba(0,0,0,.16) 93%, transparent 100%)";
-// A colour band keeps a crisp edge: a fade of a deep colour into a light page turns muddy.
-const COLOR_FADE = "none";
 // Fine film grain: the paper feel of a printed page (tiny, tiled, no image request).
 const GRAIN = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>")`;
 
@@ -287,13 +286,16 @@ export default async function ProfilePage({ params, searchParams }: P) {
       {d.liquidOn && !bannerOn && <PageLiquid d={d} />}
       {bannerOn && <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 opacity-[.07] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />}
       {bannerOn && (
-        /* The band: a crisp photo or a calm tint, fading into the page only in its bottom third. */
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden lg:!h-[340px]" style={{ height: BAND_H, maskImage: bannerPhoto ? BANNER_FADE : COLOR_FADE, WebkitMaskImage: bannerPhoto ? BANNER_FADE : COLOR_FADE }}>
-          {bannerPhoto
-            ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${bannerPhoto}`} alt="" fetchPriority="high" className="h-full w-full object-cover" style={{ objectPosition: `${d.bannerX}% ${d.bannerY}%` }} />
-            : <><div className="absolute inset-0" style={{ background: bannerBackground(d) }} /><div className="absolute inset-0 opacity-[.35] mix-blend-overlay" style={{ backgroundImage: GRAIN }} /></>}
-          {bannerPhoto && d.bannerLight && <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />}
-        </div>
+        bannerPhoto ? (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden lg:!h-[500px]" style={{ height: `calc(${BAND_H} + 130px)` }}>
+            <BannerPhoto src={`/api/photo/${bannerPhoto}`} x={d.bannerX} y={d.bannerY} light={d.bannerLight} dark={d.mode === "dark"} eager />
+          </div>
+        ) : (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden lg:!h-[340px]" style={{ height: BAND_H }}>
+            <div className="absolute inset-0" style={{ background: bannerBackground(d) }} />
+            <div className="absolute inset-0 opacity-[.35] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+          </div>
+        )
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {owner && <OwnerBar floating={bannerOn} />}
