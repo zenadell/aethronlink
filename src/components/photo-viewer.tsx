@@ -40,7 +40,7 @@ export function PhotoGallery({ photos, seller, logo, cta, chatHref }: { photos: 
 
   return (
     <>
-      <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <div className="-mx-4 mt-2 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {photos.map((p, i) => (
           <button key={p.id} type="button" onClick={() => setOpen(i)} className="block w-[62%] shrink-0 snap-start text-left transition active:scale-[.985] sm:w-[46%]" aria-label={p.name ? `View ${p.name}` : "View photo"}>
             <div className="aspect-[4/5] overflow-hidden rounded-[var(--pg-card-radius)] bg-black/[.04]">

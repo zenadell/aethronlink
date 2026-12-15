@@ -6,7 +6,7 @@ import Link from "next/link";
  * Only on the seller's own page, only in the browser they're signed in on (checked on the server
  * against their session): a clear way back to their dashboard. Buyers and other browsers never see it.
  */
-export function OwnerBar({ compact = false }: { compact?: boolean }) {
+export function OwnerBar({ compact = false, floating = false }: { compact?: boolean; floating?: boolean }) {
   // Hidden inside the dashboard's own previews (the page shown in a frame), shown on the real page.
   const [top, setTop] = useState(false);
   useEffect(() => {
@@ -19,6 +19,16 @@ export function OwnerBar({ compact = false }: { compact?: boolean }) {
     return () => brand?.classList.remove("hidden");
   }, []);
   if (!top) return null;
+  // The banner page: a small glass pill in the corner, so the owner sees the page the way buyers do.
+  if (floating) return (
+    <div className="fixed right-3 top-3 z-40 flex items-center gap-1 rounded-full bg-black/45 p-1 text-white shadow-[0_10px_30px_-14px_rgba(0,0,0,.6)] backdrop-blur-xl">
+      <Link href="/dashboard/profile" className="flex h-8 items-center rounded-full px-3 text-[12.5px] font-semibold">Edit page</Link>
+      <Link href="/dashboard" aria-label="My dashboard" className="flex h-8 items-center gap-1 rounded-full bg-white px-3 text-[12.5px] font-semibold text-[#0b1a12]">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+        Dashboard
+      </Link>
+    </div>
+  );
   return (
     <div className="sticky top-0 z-40 px-3 pt-3">
       <div className={`mx-auto flex items-center justify-between gap-3 rounded-full bg-[#0b1a12] py-1.5 pl-4 pr-1.5 text-white shadow-[0_14px_34px_-16px_rgba(0,0,0,.6)] ${compact ? "max-w-[520px]" : "max-w-[480px] lg:max-w-[1180px]"}`}>

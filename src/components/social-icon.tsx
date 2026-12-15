@@ -24,3 +24,8 @@ export function SocialIcon({ p, size = 36 }: { p: SocialKey; size?: number }) {
     </span>
   );
 }
+
+/** The bare glyph, in the current text colour (the banner page's quiet icon row). */
+export function SocialGlyph({ p, size = 21 }: { p: SocialKey; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{GLYPH[p]}</svg>;
+}

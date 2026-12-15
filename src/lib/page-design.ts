@@ -120,7 +120,16 @@ export function bannerBackground(d: PageDesign) {
   if (d.bannerFill !== "theme") return BANNER_FILLS[d.bannerFill].bg;
   const t = PAGE_THEMES[d.theme];
   if ("gradient" in t) return t.gradient;
-  return d.mode === "dark" ? `linear-gradient(160deg, ${t.dark} 0%, ${t.accent} 140%)` : `linear-gradient(160deg, ${t.accent} 0%, ${t.tint} 120%)`;
+  // A deep jewel tone of the theme with soft light from one corner: rich and crisp, never a pastel wash or a smear.
+  const rgba = (c: string, a: number) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  return `radial-gradient(85% 120% at 92% 0%, ${rgba(t.accent, 0.55)} 0%, transparent 60%), radial-gradient(60% 90% at 0% 100%, rgba(0,0,0,.28) 0%, transparent 70%), linear-gradient(160deg, ${mixHex(t.accent, t.dark, 0.5)} 0%, ${mixHex(t.accent, t.dark, 0.22)} 100%)`;
+}
+
+/** `a` mixed into `b` by weight w (0..1), as #rrggbb. */
+function mixHex(a: string, b: string, w: number) {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return "#" + x.map((v, i) => Math.round(v * w + y[i] * (1 - w)).toString(16).padStart(2, "0")).join("");
 }
 
 /** Which customisation a seller can use now. Trial counts as Pro. */
