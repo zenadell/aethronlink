@@ -26,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { key: "grow", label: "Grow", tone: "violet", items: [
     { href: "/dashboard/promote", label: "Promote", desc: "Get seen by more buyers", Icon: IconMegaphone, keywords: "featured explore boost ads advert google visibility customers reach more buyers" },
+    { href: "/dashboard/films", label: "Ad films", desc: "A short ad film of your shop", Icon: IconSpark, ai: true, keywords: "video film ad advert reel tiktok status motion clip" },
     { href: "/dashboard/studio", label: "Your agent", desc: "Writes your posts and captions", Icon: IconSpark, ai: true, keywords: "ai poster flyer design caption post status studio write" },
     { href: "/dashboard/referrals", label: "Refer & earn", desc: "Invite sellers, get paid", Icon: IconGift, keywords: "invite referral earn money friends" },
     { href: "/dashboard/community", label: "Knotfy community", desc: "Tips and updates on WhatsApp", Icon: IconCommunity, keywords: "channel group whatsapp follow socials" },

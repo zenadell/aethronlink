@@ -937,3 +937,22 @@ model VerificationRequest {
   @@index([status, createdAt])
   @@index([userId])
 }
+
+/// Seller ad films (switch `films`, admin-only while off). The dashboard queues a job; the film worker on
+/// Tim's Mac (studio/pro/worker.mjs) claims it, renders it with our film engine and uploads the small mp4.
+model FilmJob {
+  id        String    @id @default(cuid())
+  userId    String    // who asked
+  linkId    String    // the seller page the film is about
+  format    String    // depth | orb | reel | search
+  brief     String    // JSON: seller, products (+ photo ids), facts, voice, tier, hide_branding
+  status    String    @default("queued") // queued | working | ready | failed
+  error     String    @default("")
+  video     Bytes?    // the small mp4 (about 1-2 MB)
+  startedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}

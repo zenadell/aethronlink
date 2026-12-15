@@ -24,6 +24,7 @@ export const FEATURES = {
   homeApp: { name: "Home-screen app", desc: "Sellers can put Knotfy on their phone\u2019s home screen: the install pop-up, the \u201cGet the Knotfy app\u201d page and the app install itself.", default: false, routes: ["/dashboard/app"] },
   buyerReviews: { name: "Buyer reviews", desc: "Buyers leave stars and a few words on seller pages; sellers ask for reviews from Profile.", default: false, routes: [] },
   callAgent: { name: "Call assistant (v2)", desc: "An AI that answers the seller's missed calls in their business's name, takes orders and messages, and files each call for them. Needs the phone line and voice server set up in Admin \u2192 Call assistant. Admins always see it, to test.", default: false, routes: ["/dashboard/calls"] },
+  films: { name: "Ad films (v2)", desc: "Sellers pick products and a style, and get a short voiced ad film of their shop made by our film engine. Films are rendered by the film worker on Tim's Mac (studio/pro/worker.mjs), so it must be running. Admins always see it, to test.", default: false, routes: ["/dashboard/films"] },
   verification: { name: "Get verified (v2)", desc: "Sellers who meet every requirement (2 months on Knotfy, steady sales, 10 sales, 3+ buyer reviews at 4★, no reports) send their ID and a selfie for the verified badge. Admins can give the badge directly in Users either way.", default: false, routes: ["/dashboard/verify"] },
 } as const;
 export type Feature = keyof typeof FEATURES;
@@ -63,6 +64,7 @@ export async function gate(f: Feature) {
 
 /** What sellers see when a feature launches ("Tell sellers"): plain words, and a page where it actually works. */
 export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: string; href: string }> = {
+  films: { title: "New: an ad film of your shop", body: "Pick your products and a style, and get a short ad film with a voice, ready to post on Status, TikTok and Reels.", cta: "Make my film", href: "/dashboard/films" },
   assistant: { title: "New: your AI agent", body: "Tell it what you're selling and it writes your posts, captions and Status in your voice. You approve everything.", cta: "Try it", href: "/dashboard/studio" },
   posters: { title: "New: posters for your products", body: "Pick a design and get a ready-to-post poster with your products, prices and link.", cta: "Make a poster", href: "/dashboard/studio" },
   pageDesign: { title: "New: design your page", body: "Choose a theme, fonts and an announcement bar so your page looks like your brand.", cta: "Design my page", href: "/dashboard/profile" },
