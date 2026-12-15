@@ -4,7 +4,7 @@ import { deletePhoto, uploadPhoto } from "@/app/dashboard/actions";
 import { saveBanner } from "@/app/dashboard/profile/design-actions";
 import { BANNER_FILLS, type BannerFill } from "@/lib/page-design";
 import { Avatar } from "./avatar";
-import { BannerPhoto } from "./banner-photo";
+import { BannerColor, BannerPhoto } from "./banner-photo";
 import { Camera, Spinner, Upload } from "./profile-editor";
 
 /** The photo, resized in the browser (1600px long side), and whether its top strip is light (then the page adds a soft scrim). */
@@ -33,10 +33,10 @@ async function readBanner(file: File) {
  * starts as a calm colour; a photo is the seller's choice, new or one already on their page (copied, so editing the
  * gallery later never changes the top). Drawn the way buyers see it.
  */
-export function PageTop({ linkId, title, subtitle, logo, photo, photos, init, themeFill, pageBg, dark, previewHref }: {
+export function PageTop({ linkId, title, subtitle, logo, photo, photos, init, themeFill, glows, pageBg, dark, previewHref }: {
   linkId: string; title: string; subtitle: string; logo: string | null; photo: string | null; photos: string[];
   init: { bannerMode: "photo" | "color"; bannerFill: BannerFill; bannerX: number; bannerY: number; bannerLight: boolean };
-  themeFill: string; pageBg: string; dark: boolean; previewHref: string;
+  themeFill: string; glows: Record<BannerFill, string>; pageBg: string; dark: boolean; previewHref: string;
 }) {
   const [b, setB] = useState(init);
   const [busy, setBusy] = useState(false);
@@ -84,13 +84,13 @@ export function PageTop({ linkId, title, subtitle, logo, photo, photos, init, th
       {/* the top of the page, as buyers see it */}
       <div className="relative" style={{ background: pageBg }}>
         <div
-          className={`relative select-none overflow-hidden ${usePhoto ? `h-[300px] ${moving ? "cursor-grab touch-none active:cursor-grabbing" : ""}` : "h-[170px]"}`}
+          className={`relative h-[300px] select-none overflow-hidden ${usePhoto && moving ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
           onPointerDown={(e) => { if (!usePhoto || !moving) return; const r = e.currentTarget.getBoundingClientRect(); drag.current = { x: e.clientX, y: e.clientY, bx: b.bannerX, by: b.bannerY, w: r.width, h: r.height }; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => { const d = drag.current; if (!d) return; const c = (v: number) => Math.round(Math.min(100, Math.max(0, v))); setB((v) => ({ ...v, bannerX: c(d.bx - ((e.clientX - d.x) / d.w) * 100), bannerY: c(d.by - ((e.clientY - d.y) / d.h) * 100) })); }}
           onPointerUp={() => { const d = drag.current; drag.current = null; if (d && (d.bx !== b.bannerX || d.by !== b.bannerY)) save({ bannerX: b.bannerX, bannerY: b.bannerY }); }}
           onPointerCancel={() => { const d = drag.current; drag.current = null; if (d) setB((v) => ({ ...v, bannerX: d.bx, bannerY: d.by })); }}
         >
-          {usePhoto ? <BannerPhoto src={`/api/photo/${photo}`} x={b.bannerX} y={b.bannerY} light={b.bannerLight} dark={dark} /> : <div className="h-full w-full" style={{ background: fill }} />}
+          {usePhoto ? <BannerPhoto src={`/api/photo/${photo}`} x={b.bannerX} y={b.bannerY} light={b.bannerLight} dark={dark} /> : <BannerColor fill={fill} glow={glows[b.bannerFill]} dark={dark} />}
           {busy && <div className="absolute inset-0 grid place-items-center bg-black/25 text-white"><Spinner /></div>}
         </div>
         {usePhoto && (
@@ -100,7 +100,7 @@ export function PageTop({ linkId, title, subtitle, logo, photo, photos, init, th
           </div>
         )}
         <a href={previewHref} target="_blank" className="absolute right-3 top-3 flex h-8 items-center gap-1 rounded-full bg-white px-3 text-[12.5px] font-medium text-ink shadow-[0_1px_4px_rgba(0,0,0,.18)]">Preview ↗</a>
-        <div className={`pointer-events-none relative px-5 pb-5 ${usePhoto ? "-mt-[152px]" : "-mt-[48px]"}`}>
+        <div className="pointer-events-none relative -mt-[152px] px-5 pb-5">
           <Upload linkId={linkId} kind="logo" render={(open, working) => (
             <button type="button" onClick={open} disabled={working} aria-label={logo ? "Change logo" : "Add logo"} className="pointer-events-auto relative block w-fit rounded-full p-[3px]" style={{ background: pageBg }}>
               <Avatar name={title} src={logo ? `/api/photo/${logo}` : null} size={76} />

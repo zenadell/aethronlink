@@ -43,3 +43,18 @@ export function BannerPhoto({ src, x, y, light, dark, eager = false }: { src: st
     </>
   );
 }
+
+const FILL = melt(4, 74), GLOW = melt(30, 100);
+
+/**
+ * The colour version, melting the same way and over the same height as the photo. A deep colour fading straight into a
+ * light page goes grey, so it passes through a brighter shade of itself (`glow`) first. Gradients only, no blur: light on phones.
+ */
+export function BannerColor({ fill, glow, dark }: { fill: string; glow: string; dark: boolean }) {
+  return (
+    <>
+      <div className="absolute inset-0" style={{ ...GLOW, background: glow, opacity: dark ? 0.5 : 0.72 }} />
+      <div className="absolute inset-0" style={{ ...FILL, background: fill }} />
+    </>
+  );
+}

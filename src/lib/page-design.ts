@@ -34,14 +34,14 @@ const SECTION_KEYS = Object.keys(SECTIONS) as Section[];
 /** Banner colours (when there's no banner photo, or the seller picks a colour): curated, calm, never the whole page. */
 export const BANNER_FILLS = {
   theme: { name: "Your theme" },
-  midnight: { name: "Midnight", bg: "linear-gradient(160deg, #0b1220 0%, #1e2a4a 100%)" },
-  forest: { name: "Forest", bg: "linear-gradient(160deg, #04140b 0%, #0a6b3f 100%)" },
-  graphite: { name: "Graphite", bg: "linear-gradient(160deg, #151719 0%, #3b3f44 100%)" },
-  ocean: { name: "Ocean", bg: "linear-gradient(160deg, #01102f 0%, #0436a8 55%, #1f6bff 100%)" },
-  plum: { name: "Plum", bg: "linear-gradient(160deg, #12031f 0%, #3f0f7a 60%, #6c2bd9 100%)" },
-  sunset: { name: "Sunset", bg: "linear-gradient(160deg, #22073a 0%, #8f1157 55%, #ff5a3c 100%)" },
-  sand: { name: "Sand", bg: "linear-gradient(160deg, #f3eadb 0%, #d9bf94 100%)" },
-  blush: { name: "Blush", bg: "linear-gradient(160deg, #fbe7ec 0%, #eba3b5 100%)" },
+  midnight: { name: "Midnight", glow: "#4a6bd6", bg: "linear-gradient(160deg, #0b1220 0%, #1e2a4a 100%)" },
+  forest: { name: "Forest", glow: "#22b573", bg: "linear-gradient(160deg, #04140b 0%, #0a6b3f 100%)" },
+  graphite: { name: "Graphite", glow: "#8a949e", bg: "linear-gradient(160deg, #151719 0%, #3b3f44 100%)" },
+  ocean: { name: "Ocean", glow: "#4d8dff", bg: "linear-gradient(160deg, #01102f 0%, #0436a8 55%, #1f6bff 100%)" },
+  plum: { name: "Plum", glow: "#9a5cf5", bg: "linear-gradient(160deg, #12031f 0%, #3f0f7a 60%, #6c2bd9 100%)" },
+  sunset: { name: "Sunset", glow: "#ff7a5c", bg: "linear-gradient(160deg, #22073a 0%, #8f1157 55%, #ff5a3c 100%)" },
+  sand: { name: "Sand", glow: "#dcbf8e", deep: "#c07a1c", bg: "linear-gradient(160deg, #f3eadb 0%, #d9bf94 100%)" },
+  blush: { name: "Blush", glow: "#f0a4b8", deep: "#d8336a", bg: "linear-gradient(160deg, #fbe7ec 0%, #eba3b5 100%)" },
 } as const;
 export type BannerFill = keyof typeof BANNER_FILLS;
 
@@ -123,6 +123,13 @@ export function bannerBackground(d: PageDesign) {
   // A deep jewel tone of the theme with soft light from one corner: rich and crisp, never a pastel wash or a smear.
   const rgba = (c: string, a: number) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   return `radial-gradient(85% 120% at 92% 0%, ${rgba(t.accent, 0.55)} 0%, transparent 60%), radial-gradient(60% 90% at 0% 100%, rgba(0,0,0,.28) 0%, transparent 70%), linear-gradient(160deg, ${mixHex(t.accent, t.dark, 0.5)} 0%, ${mixHex(t.accent, t.dark, 0.22)} 100%)`;
+}
+
+/** The shade the band passes through on its way into the page, so it never fades to grey: brighter than a deep colour, richer than a pale one on a dark page. */
+export function bannerGlow(d: PageDesign): string {
+  if (d.bannerFill === "theme") return PAGE_THEMES[d.theme].accent;
+  const f = BANNER_FILLS[d.bannerFill];
+  return d.mode === "dark" && "deep" in f ? f.deep : f.glow;
 }
 
 /** `a` mixed into `b` by weight w (0..1), as #rrggbb. */

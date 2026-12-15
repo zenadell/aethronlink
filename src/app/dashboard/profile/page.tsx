@@ -9,7 +9,7 @@ import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
 import { PageDesigner } from "@/components/page-designer";
 import { PageTop } from "@/components/banner-editor";
-import { bannerBackground, bannerOf, designVars, effectiveDesign, pageTier, parseDesign } from "@/lib/page-design";
+import { BANNER_FILLS, type BannerFill, bannerBackground, bannerGlow, bannerOf, designVars, effectiveDesign, pageTier, parseDesign } from "@/lib/page-design";
 import { access, limitsFor, tierName } from "@/lib/plans";
 import { LandingSwitch } from "@/components/landing-switch";
 import { ShopField } from "@/components/shop-field";
@@ -71,7 +71,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         {bannerFor ? (() => {
           const eff = effectiveDesign(link.design, user);
           return <PageTop key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null} photos={photos}
-            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} dark={eff.mode === "dark"} previewHref={`/p/${link.slug}`} />;
+            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} glows={Object.fromEntries((Object.keys(BANNER_FILLS) as BannerFill[]).map((f) => [f, bannerGlow({ ...eff, bannerFill: f })])) as Record<BannerFill, string>} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} dark={eff.mode === "dark"} previewHref={`/p/${link.slug}`} />;
         })() : <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />}
         <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} cover={!bannerFor} />
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
