@@ -3,8 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { featureOn, gate } from "@/lib/features";
 import { fmtMoney } from "@/lib/money";
-import { FILM_FORMATS, FILM_VOICES, defaultFacts, isFilmFormat } from "@/lib/films";
-import { FilmForm, KeepFresh } from "./form";
+import { FILM_FORMATS, FILM_VOICES, defaultFacts, hasWorkerKey, isFilmFormat } from "@/lib/films";
+import { FilmForm, KeepFresh, WorkerKey } from "./form";
 
 export const metadata = { title: "Ad films · Knotfy" };
 
@@ -31,9 +31,10 @@ export default async function FilmsPage({ searchParams }: { searchParams: Promis
       photos: { where: { kind: "photo" }, orderBy: { position: "asc" }, select: { id: true, name: true, price: true } } },
   }) : null;
 
-  const [jobs, live] = await Promise.all([
+  const [jobs, live, keyMade] = await Promise.all([
     db.filmJob.findMany({ where: isAdmin ? {} : { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, format: true, status: true, error: true, createdAt: true, brief: true } }),
     featureOn("films"),
+    isAdmin ? hasWorkerKey() : false,
   ]);
   const active = jobs.some((j) => j.status === "queued" || j.status === "working");
 
@@ -45,6 +46,7 @@ export default async function FilmsPage({ searchParams }: { searchParams: Promis
         <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em]">An ad film of your shop</h1>
         <p className="mt-1 text-[14px] leading-relaxed text-white/70">Pick your products and a style. We make a short film with a voice, your prices and your link, ready for Status, TikTok and Reels.</p>
         {isAdmin && !live && <p className="mt-3 rounded-[14px] bg-white/[.08] px-3.5 py-2.5 text-[13px] text-white/80">Admin preview: the <b>films</b> switch is off, so sellers don&apos;t see this page. Films are made by the worker on Tim&apos;s Mac (<code>studio/pro/worker.mjs</code>), so it must be running.</p>}
+        {isAdmin && <WorkerKey has={keyMade} />}
       </section>
 
       {isAdmin && (

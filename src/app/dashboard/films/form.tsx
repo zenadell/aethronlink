@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { makeFilm } from "./actions";
+import { makeFilm, makeWorkerKey } from "./actions";
 
 const field = "w-full rounded-[14px] bg-black/[.04] px-4 py-3 text-[16px] outline-none focus:bg-white focus:ring-2 focus:ring-[#0a9f5c]/40 sm:text-[15px]";
 
@@ -83,4 +83,22 @@ export function KeepFresh({ on }: { on: boolean }) {
     return () => clearInterval(t);
   }, [on, router]);
   return null;
+}
+
+/** Admins: make the key the Mac's film worker uses (shown once, to paste into app/.env). */
+export function WorkerKey({ has }: { has: boolean }) {
+  const [key, setKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const line = key ? `FILMS_WORKER_KEY=${key}` : "";
+  if (key) return (
+    <div className="mt-3 rounded-[14px] bg-white/[.08] p-3 text-[13px] text-white/80">
+      <p>Add this line to <code>app/.env</code> on the Mac, then start the worker. It is shown only once.</p>
+      <code className="mt-2 block break-all rounded-[10px] bg-black/40 px-3 py-2 text-[12px] text-white">{line}</code>
+      <button type="button" onClick={() => navigator.clipboard.writeText(line)} className="mt-2 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#0b1a12]">Copy</button>
+    </div>
+  );
+  return (
+    <button type="button" disabled={busy} onClick={async () => { if (has && !confirm("Make a new worker key? The old one stops working.")) return; setBusy(true); const r = await makeWorkerKey(); setBusy(false); if (r.key) setKey(r.key); }}
+      className="mt-3 rounded-full bg-white/[.12] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60">{busy ? "Making…" : has ? "Make a new worker key" : "Make the worker key"}</button>
+  );
 }

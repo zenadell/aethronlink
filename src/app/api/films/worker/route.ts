@@ -4,9 +4,9 @@ import { workerOk } from "@/lib/films";
 
 export const dynamic = "force-dynamic";
 
-/** The film worker (studio/pro/worker.mjs on Tim's Mac) takes the oldest queued film. Protected by CRON_SECRET. */
+/** The film worker (studio/pro/worker.mjs on Tim's Mac) takes the oldest queued film. Needs the worker key. */
 export async function GET(req: Request) {
-  if (!workerOk(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await workerOk(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // A film stuck in "working" for 40 minutes means the worker stopped: put it back in the queue.
   await db.filmJob.updateMany({ where: { status: "working", startedAt: { lt: new Date(Date.now() - 40 * 60_000) } }, data: { status: "queued" } });
   for (let i = 0; i < 3; i++) {

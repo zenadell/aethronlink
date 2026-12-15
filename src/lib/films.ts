@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, randomBytes } from "node:crypto";
 import { db } from "./db";
 import { fmtMoney } from "./money";
 import { effectiveDesign, pageTier } from "./page-design";
@@ -44,10 +45,28 @@ export function defaultFacts(l: { city: string; deliveryTime: string; deliveryAr
   return out.slice(0, 3);
 }
 
-/** The worker's request is genuine (same secret as the scheduled jobs). */
-export function workerOk(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  return !!secret && req.headers.get("authorization") === `Bearer ${secret}`;
+/**
+ * The worker's key. An admin makes it on the Ad films page; only its hash is kept here, and the Mac keeps
+ * the key itself in app/.env as FILMS_WORKER_KEY. CRON_SECRET also works (local testing).
+ */
+const KEY_SETTING = "films:workerKeyHash";
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+export async function workerOk(req: Request) {
+  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/, "").trim();
+  if (got.length < 20) return false;
+  if (process.env.CRON_SECRET && got === process.env.CRON_SECRET) return true;
+  const row = await db.setting.findUnique({ where: { key: KEY_SETTING } }).catch(() => null);
+  return !!row && row.value === sha(got);
+}
+
+export const hasWorkerKey = async () => !!(await db.setting.findUnique({ where: { key: KEY_SETTING } }).catch(() => null));
+
+/** A new key replaces the old one (the old worker stops being accepted). Shown once. */
+export async function newWorkerKey() {
+  const key = `kfw_${randomBytes(24).toString("base64url")}`;
+  await db.setting.upsert({ where: { key: KEY_SETTING }, update: { value: sha(key) }, create: { key: KEY_SETTING, value: sha(key) } });
+  return key;
 }
 
 /** Everything the worker needs to make the film, read from the seller's page. */

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { featureFor } from "@/lib/features";
-import { FILM_LIMITS, FILM_VOICES, filmBrief, isFilmFormat, type FilmVoice } from "@/lib/films";
+import { FILM_LIMITS, FILM_VOICES, filmBrief, isFilmFormat, newWorkerKey, type FilmVoice } from "@/lib/films";
 
 export async function makeFilm(_: unknown, fd: FormData): Promise<{ ok?: string; error?: string }> {
   const user = await requireUser();
@@ -33,4 +33,11 @@ export async function makeFilm(_: unknown, fd: FormData): Promise<{ ok?: string;
   await db.filmJob.create({ data: { userId: user.id, linkId: link.id, format, brief: JSON.stringify(brief) } });
   revalidatePath("/dashboard/films");
   return { ok: "Your film is in the queue. It usually takes 5 to 10 minutes; this page updates by itself." };
+}
+
+/** Admins: a new key for the film worker on the Mac (replaces the old one). */
+export async function makeWorkerKey(): Promise<{ key?: string; error?: string }> {
+  const user = await requireUser();
+  if (user.role !== "admin") return { error: "Only admins can do this." };
+  return { key: await newWorkerKey() };
 }
