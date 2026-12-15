@@ -40,7 +40,8 @@ export function defaultFacts(l: { city: string; deliveryTime: string; deliveryAr
   const areas = l.deliveryAreas.trim(), time = l.deliveryTime.trim();
   if (areas) out.push(/^(nationwide|anywhere|across|all|within|in|everywhere|worldwide)\b/i.test(areas) ? fit("Delivery ", low(areas)) : fit("Delivery to ", areas));
   else if (time) out.push(fit("Delivery in ", low(time)));
-  if (l.city.trim()) out.push(fit("Based in ", l.city.trim()));
+  // "World-wide" or "Online" in the city box is not a place to be based in
+  if (l.city.trim() && !/world|online|nation|every\s?where|any\s?where|global|internet/i.test(l.city)) out.push(fit("Based in ", l.city.trim()));
   if (l.paymentMethods.trim()) out.push(fit("Pay by ", low(l.paymentMethods.trim())));
   return out.slice(0, 3);
 }

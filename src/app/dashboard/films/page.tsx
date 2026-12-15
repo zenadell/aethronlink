@@ -39,13 +39,13 @@ export default async function FilmsPage({ searchParams }: { searchParams: Promis
   const active = jobs.some((j) => j.status === "queued" || j.status === "working");
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl space-y-5 pb-24 sm:pb-0">
       <KeepFresh on={active} />
       <section className="rounded-[28px] bg-[#0b1a12] p-6 text-white">
         <p className="text-[11.5px] font-semibold uppercase tracking-[.2em] text-[#7cf0b4]">Ad films</p>
         <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em]">An ad film of your shop</h1>
-        <p className="mt-1 text-[14px] leading-relaxed text-white/70">Pick your products and a style. We make a short film with a voice, your prices and your link, ready for Status, TikTok and Reels.</p>
-        {isAdmin && !live && <p className="mt-3 rounded-[14px] bg-white/[.08] px-3.5 py-2.5 text-[13px] text-white/80">Admin preview: the <b>films</b> switch is off, so sellers don&apos;t see this page. Films are made by the worker on Tim&apos;s Mac (<code>studio/pro/worker.mjs</code>), so it must be running.</p>}
+        <p className="mt-1 text-[14px] leading-relaxed text-white/70">Tell us what you want in your own words. We plan it, you check it, and you get a short film with a voice, your prices and your link, ready for Status, TikTok and Reels.</p>
+        {isAdmin && !live && <p className="mt-3 rounded-[14px] bg-white/[.08] px-3.5 py-2.5 text-[13px] text-white/80">Admin preview: the <b>films</b> switch is off, so sellers don&apos;t see this page. Films are made by the film maker on Tim&apos;s Mac, so the Mac must be on.{keyMade ? " It has its key: make a new one only if you lose it." : ""}</p>}
         {isAdmin && <WorkerKey has={keyMade} />}
       </section>
 
@@ -73,6 +73,7 @@ export default async function FilmsPage({ searchParams }: { searchParams: Promis
           facts={defaultFacts(link)}
           formats={Object.entries(FILM_FORMATS).map(([id, f]) => ({ id, name: f.name, about: f.about }))}
           voices={Object.entries(FILM_VOICES)}
+          mine={own.some((l) => l.id === link.id)}
         />
       )}
 

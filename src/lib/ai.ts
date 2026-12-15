@@ -37,8 +37,9 @@ type Effort = "low" | "medium" | "high";
 const DATA_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
 
 /** Structured call: returns the parsed object, or null on refusal, truncation or any API error. */
-export async function askJSON<S extends z.ZodType>(schema: S, system: string, input: AiInput, opts: { effort?: Effort; maxTokens?: number; name?: string } = {}): Promise<z.infer<S> | null> {
-  const p = provider();
+export async function askJSON<S extends z.ZodType>(schema: S, system: string, input: AiInput, opts: { effort?: Effort; maxTokens?: number; name?: string; haiku?: boolean } = {}): Promise<z.infer<S> | null> {
+  // haiku: use Claude Haiku (the cheapest) when its key is set; otherwise the usual provider
+  const p = opts.haiku && process.env.ANTHROPIC_API_KEY ? "anthropic" : provider();
   if (!p) return null;
   const text = typeof input === "string" ? input : input.text;
   const images = (typeof input === "string" ? [] : input.images ?? []).filter((u) => DATA_URL.test(u));
@@ -65,16 +66,14 @@ async function viaOpenAI<S extends z.ZodType>(schema: S, system: string, text: s
   return (res.output_parsed as z.infer<S> | null) ?? null;
 }
 
-async function viaAnthropic<S extends z.ZodType>(schema: S, system: string, text: string, images: string[], opts: { effort?: Effort; maxTokens?: number }): Promise<z.infer<S> | null> {
+async function viaAnthropic<S extends z.ZodType>(schema: S, system: string, text: string, images: string[], opts: { effort?: Effort; maxTokens?: number; haiku?: boolean }): Promise<z.infer<S> | null> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     ...images.map((u) => { const m = u.match(DATA_URL)!; return { type: "image" as const, source: { type: "base64" as const, media_type: m[1] as "image/jpeg", data: m[2] } }; }),
     { type: "text", text },
   ];
   const res = await anthropic().beta.messages.parse({
-    model: modelFor("anthropic"),
+    ...(opts.haiku ? { model: "claude-haiku-5-5" } : { model: modelFor("anthropic"), betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
     max_tokens: opts.maxTokens ?? 4000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
     system,
     messages: [{ role: "user", content }],
     output_config: { effort: opts.effort ?? "low", format: betaZodOutputFormat(schema) },
