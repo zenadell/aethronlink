@@ -24,6 +24,7 @@ export const FEATURES = {
   homeApp: { name: "Home-screen app", desc: "Sellers can put Knotfy on their phone\u2019s home screen: the install pop-up, the \u201cGet the Knotfy app\u201d page and the app install itself.", default: false, routes: ["/dashboard/app"] },
   buyerReviews: { name: "Buyer reviews", desc: "Buyers leave stars and a few words on seller pages; sellers ask for reviews from Profile.", default: false, routes: [] },
   callAgent: { name: "Call assistant (v2)", desc: "An AI that answers the seller's missed calls in their business's name, takes orders and messages, and files each call for them. Needs the phone line and voice server set up in Admin \u2192 Call assistant. Admins always see it, to test.", default: false, routes: ["/dashboard/calls"] },
+  banner: { name: "Top banner (TikTok style)", desc: "A photo or colour band at the top of seller pages that melts into a calm page; the name sits on the fade and the stats become a quiet row. Sellers set it in Profile \u2192 Banner. The full-page gradient is retired while it's on. Admins always see it, to test (?banner=0 hides it).", default: false, routes: [] },
   films: { name: "Ad films (v2)", desc: "Sellers pick products and a style, and get a short voiced ad film of their shop made by our film engine. Films are rendered by the film worker on Tim's Mac (studio/pro/worker.mjs), so it must be running. Admins always see it, to test.", default: false, routes: ["/dashboard/films"] },
   verification: { name: "Get verified (v2)", desc: "Sellers who meet every requirement (2 months on Knotfy, steady sales, 10 sales, 3+ buyer reviews at 4★, no reports) send their ID and a selfie for the verified badge. Admins can give the badge directly in Users either way.", default: false, routes: ["/dashboard/verify"] },
 } as const;
@@ -64,6 +65,7 @@ export async function gate(f: Feature) {
 
 /** What sellers see when a feature launches ("Tell sellers"): plain words, and a page where it actually works. */
 export const FEATURE_NEWS: Record<Feature, { title: string; body: string; cta: string; href: string }> = {
+  banner: { title: "New: a banner for your page", body: "Put a photo or a colour across the top of your page, like TikTok. It melts into your page so your name stands out.", cta: "Add my banner", href: "/dashboard/profile#banner" },
   films: { title: "New: an ad film of your shop", body: "Pick your products and a style, and get a short ad film with a voice, ready to post on Status, TikTok and Reels.", cta: "Make my film", href: "/dashboard/films" },
   assistant: { title: "New: your AI agent", body: "Tell it what you're selling and it writes your posts, captions and Status in your voice. You approve everything.", cta: "Try it", href: "/dashboard/studio" },
   posters: { title: "New: posters for your products", body: "Pick a design and get a ready-to-post poster with your products, prices and link.", cta: "Make a poster", href: "/dashboard/studio" },

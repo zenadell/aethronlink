@@ -316,13 +316,14 @@ async function photosChanged(linkId: string, slug: string, user: Parameters<type
 export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const link = await ownLink(user.id, String(fd.get("linkId")));
-  const kind = fd.get("kind") === "logo" ? "logo" : "photo";
+  const k = fd.get("kind");
+  const kind = k === "logo" ? "logo" : k === "banner" ? "banner" : "photo";
   const m = String(fd.get("image") ?? "").match(JPEG);
   if (!m) return { error: "That image couldn't be read. Try a JPG or PNG photo." };
   const bytes = Buffer.from(m[1], "base64");
   if (bytes.length > 700_000) return { error: "That photo is too large. Try a smaller one." };
-  if (kind === "logo") {
-    await db.linkPhoto.deleteMany({ where: { linkId: link.id, kind: "logo" } });
+  if (kind === "logo" || kind === "banner") {
+    await db.linkPhoto.deleteMany({ where: { linkId: link.id, kind } });
   } else if ((await db.linkPhoto.count({ where: { linkId: link.id, kind: "photo" } })) >= MAX_PHOTOS) {
     return { error: `You can show up to ${MAX_PHOTOS} photos. Remove one to add another.` };
   }
@@ -336,7 +337,7 @@ export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState
   revalidatePath(`/dashboard/links/${link.id}`);
   revalidatePath("/dashboard/profile");
   revalidatePath(`/p/${link.slug}`);
-  return { ok: kind === "logo" ? "Logo updated." : first ? "Cover updated." : "Photo added." };
+  return { ok: kind === "logo" ? "Logo updated." : kind === "banner" ? "Banner updated." : first ? "Cover updated." : "Photo added." };
 }
 
 export async function deletePhoto(fd: FormData) {

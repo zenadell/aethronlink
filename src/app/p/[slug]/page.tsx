@@ -12,11 +12,11 @@ import { Avatar } from "@/components/avatar";
 import { googleProducts, limitsFor } from "@/lib/plans";
 import { onGoogle } from "@/lib/google-fast";
 import { fmtMoney } from "@/lib/money";
-import { designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
+import { bannerBackground, designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
 import { PhotoGallery } from "@/components/photo-viewer";
-import { PageLiquid } from "@/components/page-liquid";
+import { BannerLiquid, PageLiquid } from "@/components/page-liquid";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { Announcement } from "@/components/announcement";
 import { featureOn } from "@/lib/features";
@@ -27,7 +27,7 @@ import { OwnerBar } from "@/components/owner-bar";
 import { sellerReviews } from "@/lib/buyer-reviews";
 import { Stars } from "@/components/marketing/reviews";
 
-type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string; wide?: string }> };
+type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string; draft?: string; wide?: string; banner?: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const t = await getTrustPage((await params).slug);
@@ -58,6 +58,8 @@ function seoTail(cat: string, city: string, label = "") {
   return " · Order on WhatsApp";
 }
 
+const BANNER_FADE = "linear-gradient(180deg, #000 0%, #000 40%, rgba(0,0,0,.88) 54%, rgba(0,0,0,.55) 68%, rgba(0,0,0,.22) 84%, rgba(0,0,0,.06) 94%, transparent 100%)";
+
 function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-3 py-3">
@@ -75,7 +77,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const via = (sp.via ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
   const t = await getTrustPage(slug);
   if (!t) notFound();
-  const { sales90, chats30, logo, photos, items } = t;
+  const { sales90, chats30, logo, photos, items, banner } = t;
   const productPages = googleProducts(t.link.user);
   const itemOf = (id: string) => items.find((x) => x.id === id);
   // Unsaved edits from the seller's own dashboard preview. Only the signed-in owner ever sees a draft.
@@ -148,6 +150,11 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const d = draft?.design && draft.as
     ? (() => { const x = parseDesign(JSON.stringify(draft.design)); return draft.as === "business" ? x : { ...x, hideBranding: false, gradientBg: false }; })() // "see it on your page" for a higher plan
     : effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
+  // Top banner (switch `banner`; admins see it while it's off, ?banner=0 hides it to compare). It replaces the cover card
+  // and retires the full-page gradient: one picture at the top that melts into a calm page.
+  const bannerOn = sp.banner !== "0" && ((await featureOn("banner")) || (await viewerIsAdmin()));
+  const bannerPhoto = bannerOn && d.bannerMode === "photo" && banner ? banner : null;
+  const look = bannerOn ? { ...d, gradientBg: false } : d;
   const card = "rounded-[var(--pg-card-radius)] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line)]";
   const headStyle: React.CSSProperties = d.font === "modern" ? {} : { fontFamily: d.font === "bold" ? "var(--pg-head), Impact, sans-serif" : "var(--pg-head), Georgia, serif", fontWeight: d.font === "elegant" ? 700 : 400, letterSpacing: d.font === "bold" ? "0.01em" : "-0.01em", ...(d.font === "bold" ? { textTransform: "uppercase" } : {}) };
   // Buyer reviews (Admin → Features); admins see them before launch to check how they look.
@@ -256,8 +263,18 @@ export default async function ProfilePage({ params, searchParams }: P) {
   };
 
   return (
-    <div className={`relative isolate min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)} ${wide ? "lg:pb-16" : ""}`} style={{ ...designVars(d), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
-      {d.liquidOn && <PageLiquid d={d} />}
+    <div className={`relative isolate min-h-dvh overflow-x-clip pb-36 ${pageFontClass(d.font)} ${wide ? "lg:pb-16" : ""}`} style={{ ...designVars(look), background: "var(--pg-bg)", backgroundAttachment: "fixed" } as React.CSSProperties}>
+      {d.liquidOn && !bannerOn && <PageLiquid d={d} />}
+      {bannerOn && (
+        /* The band: about 42% of a phone screen, melting into the page with a long eased fade (no hard line). */
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[clamp(280px,42svh,380px)] overflow-hidden lg:h-[420px]" style={{ maskImage: BANNER_FADE, WebkitMaskImage: BANNER_FADE }}>
+          {bannerPhoto
+            ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/photo/${bannerPhoto}`} alt="" fetchPriority="high" className="h-full w-full object-cover" style={{ objectPosition: `${d.bannerX}% ${d.bannerY}%` }} />
+            : <div className="absolute inset-0" style={{ background: bannerBackground(d) }} />}
+          {!bannerPhoto && d.liquidOn && <BannerLiquid d={d} />}
+          {bannerPhoto && d.bannerLight && <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/35 to-transparent" />}
+        </div>
+      )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {owner && <OwnerBar />}
       {/* Knotfy bar: who made this page, and a way in for buyers who sell too (Business can remove it) */}
@@ -276,19 +293,19 @@ export default async function ProfilePage({ params, searchParams }: P) {
         </div>
       )}
       <main className={`mx-auto max-w-[480px] px-4 ${d.hideBranding ? "pt-5" : "pt-3"} ${wide ? "lg:max-w-[1180px] lg:px-8 lg:pt-6" : ""}`}>
-        {d.announcement && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={d.announceLink || chatHref} external={!!d.announceLink} preview={!!draft} />}
+        {d.announcement && !bannerOn && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={d.announceLink || chatHref} external={!!d.announceLink} preview={!!draft} />}
         {wide && (
           /* Laptop: a calm, premium header. Wide cover, the profile picture overlapping it, the name large,
              details quiet, one clear way to order. */
-          <section className="hidden overflow-hidden rounded-[32px] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line),0_40px_80px_-50px_rgba(17,24,20,.45)] lg:block">
-            {d.cover === "photo" && (
+          <section className={`hidden overflow-hidden rounded-[32px] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line),0_40px_80px_-50px_rgba(17,24,20,.45)] lg:block ${bannerOn ? "lg:mt-[230px]" : ""}`}>
+            {d.cover === "photo" && !bannerOn && (
               <div className="relative h-[320px] overflow-hidden bg-[var(--pg-soft)]">
                 {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt={`${link.title} cover`} className="h-full w-full object-cover" />}
                 <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/20 to-transparent" />
               </div>
             )}
             <div className="flex items-start gap-9 px-12 pb-11">
-              <div className={`relative z-10 shrink-0 rounded-full bg-[var(--pg-card)] p-1.5 shadow-[0_20px_44px_-20px_rgba(0,0,0,.55)] ${d.cover === "photo" ? "-mt-[78px]" : "mt-10"}`}>
+              <div className={`relative z-10 shrink-0 rounded-full bg-[var(--pg-card)] p-1.5 shadow-[0_20px_44px_-20px_rgba(0,0,0,.55)] ${d.cover === "photo" && !bannerOn ? "-mt-[78px]" : "mt-10"}`}>
                 <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={136} ring />
               </div>
               <div className="min-w-0 flex-1 pt-8">
@@ -317,37 +334,61 @@ export default async function ProfilePage({ params, searchParams }: P) {
             </div>
           </section>
         )}
-        {/* Header card */}
-        <section className={`overflow-hidden ${card} shadow-[0_0_0_1px_var(--pg-line),0_20px_50px_-30px_rgba(17,24,20,.35)] ${wide ? "lg:hidden" : ""}`}>
-          {d.cover === "photo" && (
-            <div className={`relative h-40 overflow-hidden bg-[var(--pg-soft)] sm:h-48 ${wide ? "lg:h-[300px]" : ""}`}>
-              {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt="" className="h-full w-full object-cover" />}
-              {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
+        {bannerOn ? (
+          /* Header on the banner's fade, like TikTok: no box; the logo ringed in the page colour, the name large,
+             the numbers in a quiet row. */
+          <section className={`relative text-center ${wide ? "lg:hidden" : ""}`} style={{ paddingTop: `calc(clamp(280px, 42svh, 380px) - ${d.hideBranding ? 134 : 186}px)` }}>
+            <div className="mx-auto w-fit rounded-full p-[5px] shadow-[0_14px_34px_-16px_rgba(0,0,0,.55)]" style={{ background: "var(--pg-fade)" }}>
+              <Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={96} ring />
             </div>
-          )}
-          <div className={`px-5 pb-6 text-center ${d.cover === "plain" ? "pt-7" : ""} ${wide ? "lg:flex lg:items-start lg:gap-8 lg:px-10 lg:pb-9 lg:text-left" : ""}`}>
-            <div className={`relative z-10 mx-auto grid h-[92px] w-[92px] place-items-center rounded-full bg-[var(--pg-card)] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)] ${d.cover === "photo" ? "-mt-11" : ""} ${wide ? "lg:mx-0 lg:h-[140px] lg:w-[140px] lg:shrink-0" + (d.cover === "photo" ? " lg:-mt-20" : "") : ""}`}>
-              <span className={wide ? "lg:hidden" : ""}><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring /></span>
-              {wide && <span className="hidden lg:block"><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={132} ring /></span>}
-            </div>
-            <div className={wide ? "lg:min-w-0 lg:flex-1 lg:pt-1" : ""}>
-            <h1 className={`mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)] ${wide ? "lg:text-[42px] lg:leading-[1.05]" : ""}`} style={headStyle}>{link.title}{link.user.verifiedAt && <VerifiedBadge seller={link.title} since={link.user.createdAt.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} how={link.user.verifiedHow} />}</h1>
+            <h1 className="mt-3 text-[28px] font-semibold leading-[1.1] tracking-[-0.035em] text-[var(--pg-ink)]" style={headStyle}>{link.title}{link.user.verifiedAt && <VerifiedBadge seller={link.title} since={link.user.createdAt.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} how={link.user.verifiedHow} />}</h1>
             {motto && <p className="mt-1 text-[14.5px] font-medium italic text-[var(--pg-ink-2)]">{motto}</p>}
             {(category || link.city) && <p className="mt-1 text-[13.5px] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join(" · ")}</p>}
-            {link.bio && <p className={`mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)] ${wide ? "lg:mx-0 lg:max-w-[640px] lg:text-[16px]" : ""}`}>{link.bio}</p>}
             {d.stats && stats.length > 0 && (
-              <div className={`mt-5 grid divide-x divide-[var(--pg-line)] rounded-[18px] bg-[var(--pg-card-2)] py-3 shadow-[inset_0_0_0_1px_var(--pg-line)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"} ${wide ? "lg:max-w-[460px] lg:text-left [&>div]:lg:px-5" : ""}`}>
+              <div className="mx-auto mt-4 flex max-w-[400px] items-start justify-center gap-7">
                 {stats.map((x) => (
-                  <div key={x.l} className="px-2">
-                    <p className="text-[17px] font-semibold tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-tight text-[var(--pg-muted)]">{x.l}</p>
+                  <div key={x.l} className="min-w-0 max-w-[112px]">
+                    <p className="text-[19px] font-semibold leading-none tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p>
+                    <p className="mt-1 text-[11.5px] leading-tight text-[var(--pg-muted)]">{x.l}</p>
                   </div>
                 ))}
               </div>
             )}
+            {link.bio && <p className="mx-auto mt-4 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)]">{link.bio}</p>}
+          </section>
+        ) : (
+          <section className={`overflow-hidden ${card} shadow-[0_0_0_1px_var(--pg-line),0_20px_50px_-30px_rgba(17,24,20,.35)] ${wide ? "lg:hidden" : ""}`}>
+            {d.cover === "photo" && (
+              <div className={`relative h-40 overflow-hidden bg-[var(--pg-soft)] sm:h-48 ${wide ? "lg:h-[300px]" : ""}`}>
+                {cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={cover} alt="" className="h-full w-full object-cover" />}
+                {cover && <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />}
+              </div>
+            )}
+            <div className={`px-5 pb-6 text-center ${d.cover === "plain" ? "pt-7" : ""} ${wide ? "lg:flex lg:items-start lg:gap-8 lg:px-10 lg:pb-9 lg:text-left" : ""}`}>
+              <div className={`relative z-10 mx-auto grid h-[92px] w-[92px] place-items-center rounded-full bg-[var(--pg-card)] shadow-[0_10px_24px_-10px_rgba(0,0,0,.45)] ${d.cover === "photo" ? "-mt-11" : ""} ${wide ? "lg:mx-0 lg:h-[140px] lg:w-[140px] lg:shrink-0" + (d.cover === "photo" ? " lg:-mt-20" : "") : ""}`}>
+                <span className={wide ? "lg:hidden" : ""}><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={86} ring /></span>
+                {wide && <span className="hidden lg:block"><Avatar name={link.title} src={logo ? `/api/photo/${logo}` : null} size={132} ring /></span>}
+              </div>
+              <div className={wide ? "lg:min-w-0 lg:flex-1 lg:pt-1" : ""}>
+              <h1 className={`mt-3 text-[25px] font-semibold leading-tight tracking-[-0.03em] text-[var(--pg-ink)] ${wide ? "lg:text-[42px] lg:leading-[1.05]" : ""}`} style={headStyle}>{link.title}{link.user.verifiedAt && <VerifiedBadge seller={link.title} since={link.user.createdAt.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} how={link.user.verifiedHow} />}</h1>
+              {motto && <p className="mt-1 text-[14.5px] font-medium italic text-[var(--pg-ink-2)]">{motto}</p>}
+              {(category || link.city) && <p className="mt-1 text-[13.5px] text-[var(--pg-muted)]">{[category, link.city].filter(Boolean).join(" · ")}</p>}
+              {link.bio && <p className={`mx-auto mt-3 max-w-[360px] whitespace-pre-line text-[15px] leading-relaxed text-[var(--pg-ink-2)] ${wide ? "lg:mx-0 lg:max-w-[640px] lg:text-[16px]" : ""}`}>{link.bio}</p>}
+              {d.stats && stats.length > 0 && (
+                <div className={`mt-5 grid divide-x divide-[var(--pg-line)] rounded-[18px] bg-[var(--pg-card-2)] py-3 shadow-[inset_0_0_0_1px_var(--pg-line)] ${stats.length === 3 ? "grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-1"} ${wide ? "lg:max-w-[460px] lg:text-left [&>div]:lg:px-5" : ""}`}>
+                  {stats.map((x) => (
+                    <div key={x.l} className="px-2">
+                      <p className="text-[17px] font-semibold tracking-[-0.02em] tabular text-[var(--pg-ink)]">{x.v}</p>
+                      <p className="mt-0.5 text-[11.5px] leading-tight text-[var(--pg-muted)]">{x.l}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
+        {bannerOn && d.announcement && <div className="mt-5"><Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={d.announceLink || chatHref} external={!!d.announceLink} preview={!!draft} /></div>}
 
         {showShop && (
           <a href={`/${link.slug}/shop${via ? `?via=${via}` : ""}`} className={`mt-3 flex items-center gap-3.5 px-3.5 py-3 transition active:scale-[.99] ${card}`}>

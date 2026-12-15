@@ -31,6 +31,20 @@ export const SECTIONS = { socials: "Social links", gallery: "Photos", reviews: "
 export type Section = keyof typeof SECTIONS;
 const SECTION_KEYS = Object.keys(SECTIONS) as Section[];
 
+/** Banner colours (when there's no banner photo, or the seller picks a colour): curated, calm, never the whole page. */
+export const BANNER_FILLS = {
+  theme: { name: "Your theme" },
+  midnight: { name: "Midnight", bg: "linear-gradient(160deg, #0b1220 0%, #1e2a4a 100%)" },
+  forest: { name: "Forest", bg: "linear-gradient(160deg, #04140b 0%, #0a6b3f 100%)" },
+  graphite: { name: "Graphite", bg: "linear-gradient(160deg, #151719 0%, #3b3f44 100%)" },
+  ocean: { name: "Ocean", bg: "linear-gradient(160deg, #01102f 0%, #0436a8 55%, #1f6bff 100%)" },
+  plum: { name: "Plum", bg: "linear-gradient(160deg, #12031f 0%, #3f0f7a 60%, #6c2bd9 100%)" },
+  sunset: { name: "Sunset", bg: "linear-gradient(160deg, #22073a 0%, #8f1157 55%, #ff5a3c 100%)" },
+  sand: { name: "Sand", bg: "linear-gradient(160deg, #f3eadb 0%, #d9bf94 100%)" },
+  blush: { name: "Blush", bg: "linear-gradient(160deg, #fbe7ec 0%, #eba3b5 100%)" },
+} as const;
+export type BannerFill = keyof typeof BANNER_FILLS;
+
 export type PageDesign = {
   theme: PageTheme; mode: "light" | "dark"; font: PageFont; button: ButtonStyle;
   cta: string; announcement: string; cover: "photo" | "plain"; stats: boolean;
@@ -42,9 +56,12 @@ export type PageDesign = {
   order: Section[]; hidden: Section[];
   // Business only
   hideBranding: boolean; gradientBg: boolean;
+  // Top banner (switch `banner`), for every plan: photo (if uploaded) or a colour; focal point; light top → scrim.
+  bannerMode: "photo" | "color"; bannerFill: BannerFill; bannerX: number; bannerY: number; bannerLight: boolean;
 };
+export const BANNER_KEYS = ["bannerMode", "bannerFill", "bannerX", "bannerY", "bannerLight"] as const;
 
-export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", liquidOn: false, liquidColor: "emerald", liquidSpeed: 1, liquidStrength: 0.45, liquidSoft: 60, liquidFlow: "drift", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false };
+export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", liquidOn: false, liquidColor: "emerald", liquidSpeed: 1, liquidStrength: 0.45, liquidSoft: 60, liquidFlow: "drift", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false, bannerMode: "photo", bannerFill: "theme", bannerX: 50, bannerY: 50, bannerLight: false };
 
 /** A web address for the announcement button: https only (http upgraded, bare domains accepted), else "". */
 export function cleanLink(v: unknown): string {
@@ -89,7 +106,21 @@ export function parseDesign(raw: string | null | undefined): PageDesign {
     order: (() => { const o = [...order]; if (o.length && !o.includes("reviews")) o.splice(o.includes("gallery") ? o.indexOf("gallery") + 1 : o.length, 0, "reviews"); return [...new Set([...o, ...SECTION_KEYS])]; })(),
     hidden: Array.isArray(j.hidden) ? j.hidden.filter((s): s is Section => SECTION_KEYS.includes(s as Section)) : [],
     hideBranding: !!j.hideBranding, gradientBg: !!j.gradientBg,
+    bannerMode: j.bannerMode === "color" ? "color" : "photo",
+    bannerFill: pick(j.bannerFill, Object.keys(BANNER_FILLS) as BannerFill[], "theme"),
+    bannerX: num(j.bannerX, 0, 100, 50), bannerY: num(j.bannerY, 0, 100, 50), bannerLight: !!j.bannerLight,
   };
+}
+
+/** Only the banner settings of a design (the banner is for every plan, so they survive the plan check). */
+export const bannerOf = (d: PageDesign) => ({ bannerMode: d.bannerMode, bannerFill: d.bannerFill, bannerX: d.bannerX, bannerY: d.bannerY, bannerLight: d.bannerLight });
+
+/** The band's colour: a curated fill, or for "theme" the theme's own gradient (or a deep wash of its accent). */
+export function bannerBackground(d: PageDesign) {
+  if (d.bannerFill !== "theme") return BANNER_FILLS[d.bannerFill].bg;
+  const t = PAGE_THEMES[d.theme];
+  if ("gradient" in t) return t.gradient;
+  return d.mode === "dark" ? `linear-gradient(160deg, ${t.dark} 0%, ${t.accent} 140%)` : `linear-gradient(160deg, ${t.accent} 0%, ${t.tint} 120%)`;
 }
 
 /** Which customisation a seller can use now. Trial counts as Pro. */
@@ -103,9 +134,9 @@ export function pageTier(u: BillingUser): "none" | "pro" | "business" {
 export function effectiveDesign(raw: string, u: BillingUser & { liquidGrant?: boolean }): PageDesign {
   const tier = pageTier(u);
   if (tier === "none") {
-    if (!u.liquidGrant) return DEFAULT_DESIGN;
     const p = parseDesign(raw);
-    return { ...DEFAULT_DESIGN, liquidOn: p.liquidOn, liquidColor: p.liquidColor, liquidSpeed: p.liquidSpeed, liquidStrength: p.liquidStrength, liquidSoft: p.liquidSoft, liquidFlow: p.liquidFlow };
+    if (!u.liquidGrant) return { ...DEFAULT_DESIGN, ...bannerOf(p) };
+    return { ...DEFAULT_DESIGN, ...bannerOf(p), liquidOn: p.liquidOn, liquidColor: p.liquidColor, liquidSpeed: p.liquidSpeed, liquidStrength: p.liquidStrength, liquidSoft: p.liquidSoft, liquidFlow: p.liquidFlow };
   }
   const d = parseDesign(raw);
   return tier === "business" ? d : { ...d, hideBranding: false, gradientBg: false };

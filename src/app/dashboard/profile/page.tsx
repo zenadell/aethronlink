@@ -8,7 +8,8 @@ import { Suspense } from "react";
 import { CopyButton } from "@/components/copy";
 import { DetailsForm, PhotoStrip, PreviewFrame, ProfileHeader, SocialsEditor } from "@/components/profile-editor";
 import { PageDesigner } from "@/components/page-designer";
-import { pageTier, parseDesign } from "@/lib/page-design";
+import { BannerEditor } from "@/components/banner-editor";
+import { bannerBackground, bannerOf, designVars, effectiveDesign, pageTier, parseDesign } from "@/lib/page-design";
 import { access, limitsFor, tierName } from "@/lib/plans";
 import { LandingSwitch } from "@/components/landing-switch";
 import { ShopField } from "@/components/shop-field";
@@ -31,7 +32,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     db.link.findUniqueOrThrow({ where: { id: pick.id } }),
     db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
   ]);
-  const [reviewsFor, mottoOn, designOn, shopFor, shopLive, shopTaps] = await Promise.all([featureFor("buyerReviews", user), featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } })]);
+  const [reviewsFor, mottoOn, designOn, shopFor, shopLive, shopTaps, bannerFor] = await Promise.all([featureFor("buyerReviews", user), featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } }), featureFor("banner", user)]);
   const pv = await previewAssets(link.id);
   const [okRow, missRow] = await Promise.all([db.setting.findUnique({ where: { key: `socialok:${link.id}` } }), db.setting.findUnique({ where: { key: `socialcheck:${link.id}` } })]);
   const parseList = (v?: string) => { try { return v ? (JSON.parse(v) as string[]) : []; } catch { return []; } };
@@ -66,6 +67,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
         <Suspense><GuideSpot /></Suspense>
         <div id="guide-logo" className="scroll-mt-28" /><ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />
+        {bannerFor && (() => {
+          const eff = effectiveDesign(link.design, user);
+          return <BannerEditor key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null}
+            init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} />;
+        })()}
         <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} />
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}

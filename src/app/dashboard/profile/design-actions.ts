@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { pageTier, parseDesign, type PageDesign } from "@/lib/page-design";
+import { bannerOf, pageTier, parseDesign, type PageDesign } from "@/lib/page-design";
 
 /** Saves the seller's page design. Pro: everything but the Business extras; Starter can't save (the page stays default). */
 export async function savePageDesign(linkId: string, design: PageDesign): Promise<{ ok: true } | { ok: false; error: string; upgrade?: boolean }> {
@@ -24,7 +24,24 @@ export async function savePageDesign(linkId: string, design: PageDesign): Promis
     return { ok: true };
   }
   const clean = tier === "business" ? d : { ...d, hideBranding: false, gradientBg: false };
-  await db.link.update({ where: { id: link.id }, data: { design: JSON.stringify(clean) } });
+  // the banner is saved by its own editor: keep what's stored
+  const cur = await db.link.findUnique({ where: { id: link.id }, select: { design: true } });
+  await db.link.update({ where: { id: link.id }, data: { design: JSON.stringify({ ...clean, ...bannerOf(parseDesign(cur?.design)) }) } });
+  revalidatePath(`/p/${link.slug}`);
+  revalidatePath("/dashboard/profile");
+  return { ok: true };
+}
+
+/** Saves the top banner (every plan): photo or colour, which colour, the focal point, and whether the top is light. */
+export async function saveBanner(linkId: string, b: Partial<Pick<PageDesign, "bannerMode" | "bannerFill" | "bannerX" | "bannerY" | "bannerLight">>): Promise<{ ok: boolean; error?: string }> {
+  const user = await requireUser();
+  const link = await db.link.findFirst({ where: { id: String(linkId), userId: user.id }, select: { id: true, slug: true, design: true } });
+  if (!link) return { ok: false, error: "Link not found." };
+  let stored: Record<string, unknown> = {};
+  try { stored = link.design ? JSON.parse(link.design) : {}; } catch { stored = {}; }
+  // parse through the design cleaner so only valid values are kept, then write just the banner fields back
+  const clean = bannerOf(parseDesign(JSON.stringify({ ...stored, ...b })));
+  await db.link.update({ where: { id: link.id }, data: { design: JSON.stringify({ ...stored, ...clean }) } });
   revalidatePath(`/p/${link.slug}`);
   revalidatePath("/dashboard/profile");
   return { ok: true };
