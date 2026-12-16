@@ -47,7 +47,7 @@ export default async function ReviewsAdmin() {
 
       <div className="pt-6">
         <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Buyer reviews on seller pages</h2>
-        <p className="mt-1 text-[14px] text-muted">Buyers review sellers from a link the seller sends after a sale. They go live at once; sellers can only report them. Hide any that are fake, abusive or contain contact details. Reported now: {reported}.</p>
+        <p className="mt-1 text-[14px] text-muted">Buyers review sellers from a link the seller sends after a sale. They go live at once; sellers can only report them. Hide any that are fake, abusive or contain contact details. If a buyer reviewed the wrong business by mistake, tap “Let them rewrite it”, then send them the review link again. Reported now: {reported}.</p>
       </div>
       {buyer.length === 0 ? (
         <p className="rounded-[18px] bg-white px-5 py-8 text-center text-[14px] text-muted shadow-[0_0_0_1px_rgba(0,0,0,.06)]">No buyer reviews yet.</p>
@@ -56,15 +56,17 @@ export default async function ReviewsAdmin() {
           {buyer.map((r) => (
             <li key={r.id} className="rounded-[18px] bg-white p-5 shadow-[0_0_0_1px_rgba(0,0,0,.06)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2"><Stars value={r.rating} /><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${r.status === "live" ? "bg-[#e3f9ee] text-[#05663a]" : r.status === "hidden" ? "bg-black/[.06] text-muted" : "bg-[#fff4d6] text-[#8a5a00]"}`}>{r.status}</span></div>
+                <div className="flex items-center gap-2"><Stars value={r.rating} /><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${r.status === "live" ? "bg-[#e3f9ee] text-[#05663a]" : r.status === "hidden" || r.status === "redo" ? "bg-black/[.06] text-muted" : "bg-[#fff4d6] text-[#8a5a00]"}`}>{r.status === "redo" ? "taken down, can rewrite" : r.status === "reported" && r.reason === "mistake" ? "reported: posted by mistake" : r.status}</span>{r.editedAt && <span className="text-[11.5px] text-muted">edited</span>}</div>
                 <span className="text-[12px] text-muted">{r.createdAt.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })} · <a href={`/p/${pageOf(r.linkId)?.slug}#reviews`} target="_blank" rel="noreferrer" className="underline">{pageOf(r.linkId)?.title ?? "page"}</a></span>
               </div>
               <p className="mt-3 text-[15px] leading-relaxed text-ink">&ldquo;{r.text}&rdquo;</p>
+              {r.original && <p className="mt-2 rounded-[12px] bg-black/[.03] px-3 py-2 text-[13px] text-muted">First version ({r.original.split("|")[0]}★): &ldquo;{r.original.slice(r.original.indexOf("|") + 1)}&rdquo;</p>}
               <p className="mt-2 text-[13px] text-muted">{r.name}</p>
-              <div className="mt-3 flex gap-2">
-                <form action={setBuyerReviewStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={r.status === "hidden" ? "live" : "hidden"} />
-                  <button className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold ${r.status === "hidden" ? "bg-[#00c46a] text-[#06140c]" : "bg-black/[.05] text-ink-2"}`}>{r.status === "hidden" ? "Show again" : "Hide"}</button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <form action={setBuyerReviewStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={r.status === "hidden" || r.status === "redo" ? "live" : "hidden"} />
+                  <button className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold ${r.status === "hidden" || r.status === "redo" ? "bg-[#00c46a] text-[#06140c]" : "bg-black/[.05] text-ink-2"}`}>{r.status === "hidden" || r.status === "redo" ? "Show again" : "Hide"}</button>
                 </form>
+                {r.status !== "redo" && <form action={setBuyerReviewStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="redo" /><button className="h-8 rounded-full bg-black/[.05] px-3.5 text-[12.5px] font-semibold text-ink-2">Let them rewrite it</button></form>}
                 {r.status === "reported" && <form action={setBuyerReviewStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="live" /><button className="h-8 rounded-full bg-black/[.05] px-3.5 text-[12.5px] font-semibold text-ink-2">Keep (not fake)</button></form>}
               </div>
             </li>

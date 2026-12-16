@@ -169,6 +169,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   // Section labels: small capitals on the banner page (the quiet, printed look), the old label otherwise.
   const label = bannerOn ? "text-[11.5px] font-semibold uppercase tracking-[.14em] text-[var(--pg-muted)]" : "text-[13px] font-medium text-[var(--pg-muted)]";
   const headStyle: React.CSSProperties = d.font === "modern" ? {} : { fontFamily: d.font === "bold" ? "var(--pg-head), Impact, sans-serif" : "var(--pg-head), Georgia, serif", fontWeight: d.font === "elegant" ? 700 : 400, letterSpacing: d.font === "bold" ? "0.01em" : "-0.01em", ...(d.font === "bold" ? { textTransform: "uppercase" } : {}) };
+  const official = link.user.role === "admin"; // Knotfy's own page: its reviewers use Knotfy, they didn't order from a shop
   // Buyer reviews (Admin → Features); admins see them before launch to check how they look.
   const reviewsOn = (await featureOn("buyerReviews")) || (await viewerIsAdmin());
   const rv = reviewsOn ? await sellerReviews(t.link.id) : { count: 0, avg: 0, items: [] };
@@ -178,17 +179,17 @@ export default async function ProfilePage({ params, searchParams }: P) {
         <>
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className={label}>Reviews from buyers</h2>
+              <h2 className={label}>{official ? `${link.title} reviews` : "Reviews from buyers"}</h2>
               <p className="mt-1 flex items-center gap-2 text-[var(--pg-ink)]"><span className="text-[26px] font-semibold leading-none tracking-[-0.02em]">{rv.avg.toFixed(1)}</span><Stars value={rv.avg} size={17} /></p>
             </div>
-            <span className="pb-0.5 text-[13px] text-[var(--pg-muted)]">{rv.count} {rv.count === 1 ? "review" : "reviews"}</span>
+            <span className="shrink-0 whitespace-nowrap pb-0.5 text-[13px] text-[var(--pg-muted)]">{rv.count} {rv.count === 1 ? "review" : "reviews"}</span>
           </div>
           <ul className="mt-4 divide-y divide-[var(--pg-line)]">
             {rv.items.slice(0, 3).map((r) => (
               <li key={r.id} className="py-3.5 first:pt-0 last:pb-0">
                 <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold text-[var(--pg-ink)]">{r.name}</span><Stars value={r.rating} size={13} /></div>
                 <p className="mt-1 text-[14px] leading-relaxed text-[var(--pg-ink)]">{r.text}</p>
-                <p className="mt-1 text-[12px] text-[var(--pg-muted)]">{r.date}</p>
+                <p className="mt-1 text-[12px] text-[var(--pg-muted)]">{r.date}{r.edited ? " · Edited" : ""}</p>
               </li>
             ))}
           </ul>
@@ -200,17 +201,17 @@ export default async function ProfilePage({ params, searchParams }: P) {
                   <li key={r.id} className="py-3.5">
                     <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold text-[var(--pg-ink)]">{r.name}</span><Stars value={r.rating} size={13} /></div>
                     <p className="mt-1 text-[14px] leading-relaxed text-[var(--pg-ink)]">{r.text}</p>
-                    <p className="mt-1 text-[12px] text-[var(--pg-muted)]">{r.date}</p>
+                    <p className="mt-1 text-[12px] text-[var(--pg-muted)]">{r.date}{r.edited ? " · Edited" : ""}</p>
                   </li>
                 ))}
               </ul>
             </details>
           )}
-          <Link href={`/p/${link.slug}/review`} className="mt-3 flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold text-[var(--pg-ink)] shadow-[0_0_0_1px_var(--pg-line)]">Bought from {link.title}? Write a review</Link>
+          <Link href={`/p/${link.slug}/review`} className="mt-3 flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold text-[var(--pg-ink)] shadow-[0_0_0_1px_var(--pg-line)]">{official ? `Using ${link.title}?` : `Bought from ${link.title}?`} Write a review</Link>
         </>
       ) : (
         <Link href={`/p/${link.slug}/review`} className="flex items-center justify-between gap-3">
-          <span><span className="block text-[14.5px] font-semibold text-[var(--pg-ink)]">Bought from {link.title}?</span><span className="block text-[13px] text-[var(--pg-muted)]">Be the first to leave a review</span></span>
+          <span><span className="block text-[14.5px] font-semibold text-[var(--pg-ink)]">{official ? `Using ${link.title}?` : `Bought from ${link.title}?`}</span><span className="block text-[13px] text-[var(--pg-muted)]">Be the first to leave a review</span></span>
           <Stars value={0} size={15} />
         </Link>
       )}

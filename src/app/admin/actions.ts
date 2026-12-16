@@ -401,11 +401,11 @@ export async function sendNextTipNow(fd: FormData) {
   back(id);
 }
 
-/** Buyer reviews on seller pages: hide one that breaks the rules, or put it back. */
+/** Buyer reviews on seller pages: hide one that breaks the rules, take one down so the buyer can rewrite it, or put it back. */
 export async function setBuyerReviewStatus(fd: FormData) {
   const admin = await requireAdmin();
   const id = String(fd.get("id")), status = String(fd.get("status"));
-  if (!["live", "hidden"].includes(status)) return;
+  if (!["live", "hidden", "redo"].includes(status)) return; // redo: taken down, and the buyer may write it again
   const r = await db.buyerReview.update({ where: { id }, data: { status } }).catch(() => null);
   if (!r) return;
   const link = await db.link.findUnique({ where: { id: r.linkId }, select: { slug: true } });

@@ -30,17 +30,18 @@ export async function eligibility(userId: string): Promise<{ ok: boolean; checks
   const [sales, recent, reviews, reports] = await Promise.all([
     db.sale.count({ where: { linkId: { in: ids } } }),
     db.sale.findMany({ where: { linkId: { in: ids }, createdAt: { gte: months[2] } }, select: { createdAt: true } }),
-    db.buyerReview.findMany({ where: { linkId: { in: ids }, status: "live" }, select: { rating: true } }),
+    db.buyerReview.findMany({ where: { linkId: { in: ids }, status: "live" }, select: { rating: true, ipHash: true } }),
     db.report.count({ where: { linkId: { in: ids }, createdAt: { gte: new Date(now - RULES.reportWindowDays * 864e5) } } }),
   ]);
   const days = Math.floor((now - user.createdAt.getTime()) / 864e5);
   const active = months.filter((m, i) => recent.some((s) => s.createdAt >= m && (i === 0 || s.createdAt < months[i - 1]))).length;
+  const voices = new Set(reviews.map((r) => r.ipHash)).size; // for the badge, reviews from one network count once
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
   const checks: Check[] = [
     { key: "age", ok: days >= RULES.minDays, label: "On Knotfy for 2 months", detail: days >= RULES.minDays ? `${days} days` : `${days} of ${RULES.minDays} days` },
     { key: "active", ok: active >= RULES.activeMonths, label: "Selling steadily", detail: `Sales in ${active} of the last 3 months (need ${RULES.activeMonths})` },
     { key: "sales", ok: sales >= RULES.minSales, label: "10 sales logged", detail: `${Math.min(sales, RULES.minSales)} of ${RULES.minSales}` },
-    { key: "reviews", ok: reviews.length >= RULES.minReviews && avg >= RULES.minRating, label: "Buyers vouch for you", detail: reviews.length ? `${reviews.length} buyer review${reviews.length === 1 ? "" : "s"}, ${avg.toFixed(1)}★ (need ${RULES.minReviews}, ${RULES.minRating}★+)` : `No buyer reviews yet (need ${RULES.minReviews})` },
+    { key: "reviews", ok: voices >= RULES.minReviews && avg >= RULES.minRating, label: "Buyers vouch for you", detail: reviews.length ? `${voices} buyer review${voices === 1 ? "" : "s"}, ${avg.toFixed(1)}★ (need ${RULES.minReviews}, ${RULES.minRating}★+)` : `No buyer reviews yet (need ${RULES.minReviews})` },
     { key: "reports", ok: reports === 0, label: "No buyer complaints", detail: reports ? `${reports} report${reports === 1 ? "" : "s"} in the last 6 months` : "None in the last 6 months" },
     { key: "email", ok: !!user.emailVerifiedAt && !user.suspendedAt, label: "Account in good standing", detail: user.suspendedAt ? "Account suspended" : user.emailVerifiedAt ? "Email confirmed" : "Confirm your email first" },
   ];

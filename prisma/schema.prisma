@@ -834,8 +834,12 @@ model BuyerReview {
   name      String
   rating    Int      // 1..5
   text      String
-  status    String   @default("live") // live | reported | hidden
+  status    String   @default("live") // live | reported | hidden | redo (taken down so the buyer can write it again)
+  reason    String   @default("") // why the seller reported it: fake | mistake
   ipHash    String
+  device    String   @default("") // hash of a random id kept in the buyer's browser: lets them, and only them, correct it
+  original  String   @default("") // the first version, kept for the Knotfy team when a review is edited: "4|text"
+  editedAt  DateTime?
   createdAt DateTime @default(now())
 
   @@index([linkId, status, createdAt])
