@@ -13,7 +13,7 @@ export type ViewerPhoto = { id: string; name: string | null; price: string | nul
  * pop-up: the whole photo (never cropped), its name and price, swipe or arrows to the next, and a
  * button to order it on WhatsApp. Not a plain enlargement.
  */
-export function PhotoGallery({ photos, seller, logo, cta, chatHref }: { photos: ViewerPhoto[]; seller: string; logo: string | null; cta: string; chatHref: string }) {
+export function PhotoGallery({ photos, seller, logo, cta, ctaHref, chatHref }: { photos: ViewerPhoto[]; seller: string; logo: string | null; cta: string; ctaHref: string; chatHref: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const [at, setAt] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
@@ -128,7 +128,7 @@ export function PhotoGallery({ photos, seller, logo, cta, chatHref }: { photos: 
   }, [open, go]);
 
   const cur = photos[at];
-  const ask = cur?.name ? `${chatHref}${chatHref.includes("?") ? "&" : "?"}item=${encodeURIComponent(cur.name)}` : chatHref;
+  const ask = cur?.name ? `${chatHref}${chatHref.includes("?") ? "&" : "?"}item=${encodeURIComponent(cur.name)}` : ctaHref;
 
   return (
     <>

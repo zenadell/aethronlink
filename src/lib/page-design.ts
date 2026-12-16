@@ -47,6 +47,7 @@ export type BannerFill = keyof typeof BANNER_FILLS;
 
 export type PageDesign = {
   theme: PageTheme; mode: "light" | "dark"; font: PageFont; button: ButtonStyle;
+  ctaTo: "whatsapp" | "join"; // where the main button goes; "join" (Knotfy sign-up) only works on Knotfy's own pages
   cta: string; announcement: string; cover: "photo" | "plain"; stats: boolean;
   announceStyle: "bar" | "popup"; announceTitle: string;
   // The announcement's own button: its text, and where it goes (empty = the seller's WhatsApp).
@@ -61,7 +62,7 @@ export type PageDesign = {
 };
 export const BANNER_KEYS = ["bannerMode", "bannerFill", "bannerX", "bannerY", "bannerLight"] as const;
 
-export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", liquidOn: false, liquidColor: "emerald", liquidSpeed: 1, liquidStrength: 0.45, liquidSoft: 60, liquidFlow: "drift", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false, bannerMode: "photo", bannerFill: "theme", bannerX: 50, bannerY: 50, bannerLight: false };
+export const DEFAULT_DESIGN: PageDesign = { theme: "knotfy", mode: "light", font: "modern", button: "pill", ctaTo: "whatsapp", cta: "", announcement: "", announceStyle: "bar", announceTitle: "", announceCta: "", announceLink: "", liquidOn: false, liquidColor: "emerald", liquidSpeed: 1, liquidStrength: 0.45, liquidSoft: 60, liquidFlow: "drift", cover: "photo", stats: true, order: SECTION_KEYS, hidden: [], hideBranding: false, gradientBg: false, bannerMode: "photo", bannerFill: "theme", bannerX: 50, bannerY: 50, bannerLight: false };
 
 /** A web address for the announcement button: https only (http upgraded, bare domains accepted), else "". */
 export function cleanLink(v: unknown): string {
@@ -88,6 +89,7 @@ export function parseDesign(raw: string | null | undefined): PageDesign {
     mode: j.mode === "dark" ? "dark" : "light",
     font: pick(j.font, Object.keys(PAGE_FONTS) as PageFont[], "modern"),
     button: pick(j.button, Object.keys(BUTTONS) as ButtonStyle[], "pill"),
+    ctaTo: j.ctaTo === "join" ? "join" : "whatsapp",
     cta: String(j.cta ?? "").slice(0, 28),
     announcement: String(j.announcement ?? "").slice(0, 160),
     announceStyle: j.announceStyle === "popup" ? "popup" : "bar",

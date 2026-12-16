@@ -156,6 +156,10 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const d = draft?.design && draft.as
     ? (() => { const x = parseDesign(JSON.stringify(draft.design)); return draft.as === "business" ? x : { ...x, hideBranding: false, gradientBg: false }; })() // "see it on your page" for a higher plan
     : effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
+  // Knotfy's own pages can point the main button at sign-up instead of WhatsApp. Sellers' buttons always open their chat.
+  const joins = d.ctaTo === "join" && link.user.role === "admin";
+  const mainHref = joins ? join : chatHref;
+  const mainCta = joins ? (d.cta && !/whats\s*app/i.test(d.cta) ? d.cta : "Join Knotfy") : d.cta || "Chat on WhatsApp";
   // Top banner (switch `banner`; admins see it while it's off, ?banner=0 hides it to compare). It replaces the cover card
   // and retires the full-page gradient: one picture at the top that melts into a calm page.
   const bannerOn = sp.banner !== "0" && ((await featureOn("banner")) || (await viewerIsAdmin()));
@@ -242,7 +246,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
     gallery: photos.length > 0 && (
       <section key="gallery" className="mt-5">
         <h2 className={`px-1 ${label}`}>From {link.title}</h2>
-        <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.cta || "Chat on WhatsApp"} chatHref={chatHref}
+        <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={mainCta} ctaHref={mainHref} chatHref={chatHref}
           photos={photos.map((id) => { const it = itemOf(id); return { id, name: it?.name || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
       </section>
     ),
@@ -320,9 +324,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
               </div>
               <div className="flex items-center gap-3 pb-1">
                 <ShareButton url={pageUrl} title={link.title} />
-                <a href={chatHref} className="flex h-[52px] items-center gap-2.5 rounded-[var(--pg-radius)] px-8 text-[15.5px] font-semibold transition hover:opacity-90 active:scale-[.98]" style={{ background: "var(--pg-ink)", color: "var(--pg-fade)" }}>
+                <a href={mainHref} className="flex h-[52px] items-center gap-2.5 rounded-[var(--pg-radius)] px-8 text-[15.5px] font-semibold transition hover:opacity-90 active:scale-[.98]" style={{ background: "var(--pg-ink)", color: "var(--pg-fade)" }}>
                   <ChatGlyph />
-                  {d.cta || "Chat on WhatsApp"}
+                  {mainCta}
                 </a>
               </div>
             </div>
@@ -378,11 +382,11 @@ export default async function ProfilePage({ params, searchParams }: P) {
                 )}
               </div>
               <div className="shrink-0 pt-10 text-center">
-                <a href={chatHref} className="flex h-[56px] items-center gap-2.5 rounded-[var(--pg-radius)] px-8 text-[16px] font-semibold transition hover:brightness-105 active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
+                <a href={mainHref} className="flex h-[56px] items-center gap-2.5 rounded-[var(--pg-radius)] px-8 text-[16px] font-semibold transition hover:brightness-105 active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
-                  {d.cta || "Chat on WhatsApp"}
+                  {mainCta}
                 </a>
-                <p className="mt-2.5 text-[12px] text-[var(--pg-muted)]">Opens a chat on WhatsApp</p>
+                {!joins && <p className="mt-2.5 text-[12px] text-[var(--pg-muted)]">Opens a chat on WhatsApp</p>}
               </div>
             </div>
           </section>
@@ -413,9 +417,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
                 ))}
               </div>
             )}
-            <a id="kn-cta" href={chatHref} className="mt-6 flex h-[52px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[15.5px] font-semibold transition active:scale-[.98]" style={{ background: "var(--pg-ink)", color: "var(--pg-fade)" }}>
+            <a id="kn-cta" href={mainHref} className="mt-6 flex h-[52px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[15.5px] font-semibold transition active:scale-[.98]" style={{ background: "var(--pg-ink)", color: "var(--pg-fade)" }}>
               <ChatGlyph />
-              {d.cta || "Chat on WhatsApp"}
+              {mainCta}
             </a>
           </section>
         ) : (
@@ -513,7 +517,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
             </div>
           );
         })()}
-        {wide && <WideChatPill href={chatHref} label={d.cta || "Chat on WhatsApp"} style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }} />}
+        {wide && <WideChatPill href={mainHref} label={mainCta} style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }} />}
 
         {!d.hideBranding && (
           <>
@@ -534,10 +538,10 @@ export default async function ProfilePage({ params, searchParams }: P) {
         )}
       </main>
 
-      {bannerOn ? <div className={wide ? "lg:hidden" : ""}><StickyCta href={chatHref} label={d.cta || "Chat on WhatsApp"} watch="kn-cta" /></div> : <div className={`fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6 ${wide ? "lg:hidden" : ""}`} style={{ background: "linear-gradient(to top, var(--pg-fade) 0%, color-mix(in srgb, var(--pg-fade) 95%, transparent) 55%, transparent 100%)" }}>
-        <a href={chatHref} className="mx-auto flex h-[54px] max-w-[448px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[16px] font-semibold transition active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
+      {bannerOn ? <div className={wide ? "lg:hidden" : ""}><StickyCta href={mainHref} label={mainCta} watch="kn-cta" /></div> : <div className={`fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-6 ${wide ? "lg:hidden" : ""}`} style={{ background: "linear-gradient(to top, var(--pg-fade) 0%, color-mix(in srgb, var(--pg-fade) 95%, transparent) 55%, transparent 100%)" }}>
+        <a href={mainHref} className="mx-auto flex h-[54px] max-w-[448px] items-center justify-center gap-2.5 rounded-[var(--pg-radius)] text-[16px] font-semibold transition active:scale-[.98]" style={{ background: "var(--pg-btn)", color: "var(--pg-btn-ink)", boxShadow: "var(--pg-btn-shadow)" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
-          {d.cta || "Chat on WhatsApp"}
+          {mainCta}
         </a>
       </div>}
     </div>

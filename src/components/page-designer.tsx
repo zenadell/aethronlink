@@ -29,7 +29,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
  * Page design (Pro and Business): curated themes, light/dark, fonts, buttons, button text, an
  * announcement, cover style and sections. Starter sees it locked with the way to upgrade.
  */
-export function PageDesigner({ linkId, initial, tier, previewHref, hideSections = [], liquidGrant = false, coverChoice = true }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string; hideSections?: Section[]; liquidGrant?: boolean; coverChoice?: boolean }) {
+export function PageDesigner({ linkId, initial, tier, previewHref, hideSections = [], liquidGrant = false, coverChoice = true, official = false }: { linkId: string; initial: PageDesign; tier: "none" | "pro" | "business"; previewHref: string; hideSections?: Section[]; liquidGrant?: boolean; coverChoice?: boolean; official?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -85,7 +85,15 @@ export function PageDesigner({ linkId, initial, tier, previewHref, hideSections 
             {(Object.keys(BUTTONS) as (keyof typeof BUTTONS)[]).map((b) => <button key={b} type="button" onClick={() => set("button", b)} className={`${chip(d.button === b)} ${b === "rounded" ? "!rounded-[10px]" : b === "square" ? "!rounded-[4px]" : ""}`}>{BUTTONS[b]}</button>)}
           </div>
         </Row>
-        <Row label="Main button text" hint="Leave empty for “Chat on WhatsApp”">
+        {official && (
+          <Row label="Main button goes to" hint="Only on Knotfy's own pages">
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => set("ctaTo", "whatsapp")} className={chip(d.ctaTo !== "join")}>My WhatsApp</button>
+              <button type="button" onClick={() => set("ctaTo", "join")} className={chip(d.ctaTo === "join")}>Join Knotfy</button>
+            </div>
+          </Row>
+        )}
+        <Row label="Main button text" hint={official && d.ctaTo === "join" ? "Leave empty for “Join Knotfy”" : "Leave empty for “Chat on WhatsApp”"}>
           <input value={d.cta} onChange={(e) => set("cta", e.target.value.slice(0, 28))} placeholder="Order on WhatsApp" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
         </Row>
         <Row label="Announcement" hint="A sale, new stock, holiday hours…">
