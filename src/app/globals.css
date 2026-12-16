@@ -365,3 +365,6 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 @keyframes kn-pl-rise { 0% { transform: translate3d(0, 25%, 0) scale(.95); } 100% { transform: translate3d(6%, -35%, 0) scale(1.12); } }
 .kn-pl-swirl { animation: kn-liquid-spin calc(60s / var(--pl-speed, 1)) linear infinite; }
 @media (prefers-reduced-motion: reduce) { .kn-pl, .kn-pl-swirl, .kn-seal-sweep { animation: none !important; } }
+
+/* The dot under the photo in focus fills up until the next photo slides in. */
+@keyframes pg-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
