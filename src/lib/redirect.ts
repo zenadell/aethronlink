@@ -2,11 +2,13 @@ import { NextResponse, after, type NextRequest } from "next/server";
 import { sendFirstChat } from "./mail/messages";
 import { db } from "./db";
 import { parseUA } from "./ua";
-import { newRef, stampMessage } from "./ref";
+import { stampMessage } from "./ref";
+import { countTap, keepVisitor } from "./taps";
 import { waIntent, waScheme, waWeb } from "./whatsapp";
 import { access } from "./plans";
 import { iconUrl, previewAssets } from "./preview";
 import { RESERVED } from "./slug";
+import { JOIN_PREFIX, ctaPage, effectiveDesign, ownPage } from "./page-design";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const NO_STORE = { "Cache-Control": "no-store, max-age=0", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" };
@@ -128,28 +130,10 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
     return NextResponse.redirect(to, { status: 302, headers: NO_STORE });
   }
 
-  let referrer: string | null = null;
-  try { const r = req.headers.get("referer"); referrer = r ? new URL(r).hostname.replace(/^www\./, "") : null; } catch {}
-  const country = req.headers.get("x-vercel-ip-country") ?? req.headers.get("cf-ipcountry");
-  const region = req.headers.get("x-vercel-ip-country-region");
-  const cityRaw = req.headers.get("x-vercel-ip-city");
-  const city = cityRaw ? decodeURIComponent(cityRaw) : null;
-
-  const prefix = channel?.prefix ?? "D";
-  let ref = newRef(prefix);
-  for (let i = 0; i < 4; i++) {
-    try {
-      await db.handoff.create({
-        data: { linkId: link.id, channelId: channel?.id, ref, device: ua.device, inApp: ua.inApp, referrer, country, region, city },
-      });
-      break;
-    } catch {
-      ref = newRef(prefix);
-    }
-  }
+  const { ref, vid, fresh } = await countTap(req, { linkId: link.id, channelId: channel?.id, prefix: channel?.prefix ?? "D" });
 
   // After the buyer is on their way: the seller's "first buyer" email, once ever.
-  after(async () => {
+  if (fresh) after(async () => {
     const sent = await db.emailLog.findUnique({ where: { userId_kind_key: { userId: link.userId, kind: "first_chat", key: "once" } }, select: { id: true } });
     if (sent) return;
     const owner = await db.user.findUnique({ where: { id: link.userId } });
@@ -167,7 +151,7 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
 
   // Normal browsers and desktop: a plain temporary redirect works and is fastest.
   if (!ua.inApp || ua.os === "other") {
-    return NextResponse.redirect(web, { status: 302, headers: NO_STORE });
+    return keepVisitor(NextResponse.redirect(web, { status: 302, headers: NO_STORE }), vid);
   }
 
   // In-app browsers (Instagram, TikTok, Facebook…) often refuse to hand wa.me to the app.
@@ -180,5 +164,24 @@ export async function handleRedirect(req: NextRequest, slug: string, channelKey?
 <div class="h" id="h">${ua.os === "ios" ? "Still here? Tap <b>•••</b> at the top and choose <b>Open in browser</b>." : "Still here? Tap <b>⋮</b> and choose <b>Open in browser</b>."}</div>
 <div class="f">Powered by <a href="/">Knotfy</a></div></div>
 <script>location.href=${JSON.stringify(native)};setTimeout(function(){document.getElementById('h').style.display='block'},1600)</script>`;
-  return new NextResponse(shell(link.title, body), { headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } });
+  return keepVisitor(new NextResponse(shell(link.title, body), { headers: { "Content-Type": "text/html; charset=utf-8", ...NO_STORE } }), vid);
+}
+
+/**
+ * Knotfy's own pages: the main button (and the announcement's button) can open a web page instead of WhatsApp. They
+ * pass through here so the tap is counted like a chat. Null when this page's button isn't set that way.
+ */
+export async function handleJoin(req: NextRequest, slug: string) {
+  const link = await db.link.findUnique({
+    where: { slug: slug.toLowerCase() },
+    select: { id: true, slug: true, status: true, design: true, user: { select: { role: true, plan: true, planExpiresAt: true, trialEndsAt: true, giftTier: true, giftEndsAt: true, suspendedAt: true, liquidGrant: true } } },
+  });
+  if (!link || link.status !== "active" || link.user.role !== "admin" || !access(link.user).linksLive) return null;
+  const d = effectiveDesign(link.design, link.user);
+  const to = req.nextUrl.searchParams.get("b") === "offer" ? d.announceLink && ownPage(d.announceLink, link.slug) : ctaPage(d, link.slug);
+  if (!to) return null;
+  const via = (req.nextUrl.searchParams.get("via") ?? "page").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
+  const channel = await db.channel.findFirst({ where: { linkId: link.id, key: via }, select: { id: true } });
+  const { vid } = await countTap(req, { linkId: link.id, channelId: channel?.id, prefix: JOIN_PREFIX });
+  return keepVisitor(NextResponse.redirect(new URL(to, req.nextUrl.origin), { status: 302, headers: NO_STORE }), vid);
 }

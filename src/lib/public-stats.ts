@@ -11,7 +11,7 @@ export const publicStats = unstable_cache(async () => {
   const realUser = { emailVerifiedAt: { not: null }, NOT: [{ email: { endsWith: "@example.com" } }, { email: { endsWith: ".test" } }] };
   const [sellers, chats, sales] = await Promise.all([
     db.user.count({ where: { ...realUser, links: { some: {} } } }),
-    db.handoff.count({ where: { isBot: false, link: { user: realUser } } }),
+    db.handoff.count({ where: { isBot: false, NOT: { ref: { startsWith: "JN-" } }, link: { user: realUser } } }),
     db.sale.aggregate({ where: { currency: "NGN", link: { user: realUser } }, _sum: { amount: true } }),
   ]);
   return { sellers, chats, salesNaira: Math.round((sales._sum.amount ?? 0) / 100) };

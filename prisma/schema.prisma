@@ -185,9 +185,11 @@ model Handoff {
   region     String?
   city       String?
   isBot      Boolean  @default(false)
+  visitor    String?  // the same person tapping again today (a hash for this link only, see lib/taps.ts)
   sale       Sale?
 
   @@index([linkId, occurredAt])
+  @@index([linkId, visitor])
 }
 
 model Sale {

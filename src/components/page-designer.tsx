@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { savePageDesign } from "@/app/dashboard/profile/design-actions";
-import { BUTTONS, PAGE_FONTS, PAGE_THEMES, SECTIONS, type PageDesign, type PageTheme, type Section } from "@/lib/page-design";
+import { BUTTONS, PAGE_FONTS, PAGE_THEMES, SECTIONS, cleanLink, type PageDesign, type PageTheme, type Section } from "@/lib/page-design";
 import { StatusSheet } from "./status-sheet";
 import { draftUrl, setDraft } from "@/lib/preview-draft";
 import { PageUpsell } from "./page-upsell";
@@ -88,12 +88,19 @@ export function PageDesigner({ linkId, initial, tier, previewHref, hideSections 
         {official && (
           <Row label="Main button goes to" hint="Only on Knotfy's own pages">
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => set("ctaTo", "whatsapp")} className={chip(d.ctaTo !== "join")}>My WhatsApp</button>
-              <button type="button" onClick={() => set("ctaTo", "join")} className={chip(d.ctaTo === "join")}>Join Knotfy</button>
+              <button type="button" onClick={() => set("ctaTo", "whatsapp")} className={chip(d.ctaTo === "whatsapp")}>My WhatsApp</button>
+              <button type="button" onClick={() => set("ctaTo", "join")} className={chip(d.ctaTo === "join")}>Sign-up page</button>
+              <button type="button" onClick={() => setD((x) => ({ ...x, ctaTo: "link", ctaLink: x.ctaLink || "knotfy.com" }))} className={chip(d.ctaTo === "link")}>Any page</button>
             </div>
+            {d.ctaTo === "link" && (
+              <>
+                <input value={d.ctaLink} onChange={(e) => set("ctaLink", e.target.value.slice(0, 300))} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="knotfy.com" aria-label="Main button link" className="mt-2 h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
+                <p className={`mt-1.5 text-[11.5px] ${cleanLink(d.ctaLink) ? "text-muted" : "text-[#b42318]"}`}>{cleanLink(d.ctaLink) ? "Your website, a price page, a post… Taps are counted on your page." : "Type a web address, like knotfy.com. Until then the button opens the sign-up page."}</p>
+              </>
+            )}
           </Row>
         )}
-        <Row label="Main button text" hint={official && d.ctaTo === "join" ? "Leave empty for “Join Knotfy”" : "Leave empty for “Chat on WhatsApp”"}>
+        <Row label="Main button text" hint={official && d.ctaTo !== "whatsapp" ? "Leave empty for “Join Knotfy”" : "Leave empty for “Chat on WhatsApp”"}>
           <input value={d.cta} onChange={(e) => set("cta", e.target.value.slice(0, 28))} placeholder="Order on WhatsApp" className="h-11 w-full rounded-xl bg-[#f6f6f3] px-3.5 text-[16px] outline-none focus:shadow-[0_0_0_1.5px_var(--brand)] sm:text-[14px]" />
         </Row>
         <Row label="Announcement" hint="A sale, new stock, holiday hours…">

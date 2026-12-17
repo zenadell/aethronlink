@@ -12,7 +12,7 @@ import { Avatar } from "@/components/avatar";
 import { googleProducts, limitsFor } from "@/lib/plans";
 import { onGoogle } from "@/lib/google-fast";
 import { fmtMoney } from "@/lib/money";
-import { bannerBackground, bannerGlow, designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
+import { bannerBackground, bannerGlow, ctaPage, designVars, effectiveDesign, parseDesign, type Section } from "@/lib/page-design";
 import { pageFontClass } from "@/lib/page-fonts";
 import { getUserId } from "@/lib/auth";
 import { PhotoGallery } from "@/components/photo-viewer";
@@ -146,20 +146,24 @@ export default async function ProfilePage({ params, searchParams }: P) {
       },
     ].filter(Boolean),
   };
-  const stats = [
-    chats30 > 0 && { v: chats30.toLocaleString(), l: chats30 === 1 ? "buyer chatted this month" : "buyers chatted this month", s: chats30 === 1 ? "buyer this month" : "buyers this month" },
-    sales90 >= 3 && { v: sales90.toLocaleString(), l: "sales in 90 days", s: "sales, 90 days" },
-    { v: duration(link.user.createdAt), l: "on Knotfy", s: "on Knotfy" },
-  ].filter(Boolean) as { v: string; l: string; s: string }[];
-
   // The seller's own look (Pro/Business); everyone else gets the default Knotfy look.
   const d = draft?.design && draft.as
     ? (() => { const x = parseDesign(JSON.stringify(draft.design)); return draft.as === "business" ? x : { ...x, hideBranding: false, gradientBg: false }; })() // "see it on your page" for a higher plan
     : effectiveDesign(draft?.design ? JSON.stringify(draft.design) : link.design, link.user);
   // Knotfy's own pages can point the main button at sign-up instead of WhatsApp. Sellers' buttons always open their chat.
-  const joins = d.ctaTo === "join" && link.user.role === "admin";
-  const mainHref = joins ? join : chatHref;
+  // The tap goes through /<name>/join, which counts it; the dashboard preview of unsaved changes opens the page itself.
+  const ctaTarget = link.user.role === "admin" ? ctaPage(d, link.slug) : "";
+  const joins = !!ctaTarget;
+  const joinHref = `/${link.slug}/join?via=${via || "page"}`;
+  const mainHref = !joins ? chatHref : draft ? ctaTarget : joinHref;
+  const announceHref = !d.announceLink ? chatHref : link.user.role === "admin" && !draft ? `${joinHref}&b=offer` : d.announceLink;
   const mainCta = joins ? (d.cta && !/whats\s*app/i.test(d.cta) ? d.cta : "Join Knotfy") : d.cta || "Chat on WhatsApp";
+  const stats = [
+    // On Knotfy's own page the button may open a web page, so those are people who tapped, not buyers who chatted.
+    chats30 > 0 && (joins ? { v: chats30.toLocaleString(), l: chats30 === 1 ? "person tapped this month" : "people tapped this month", s: chats30 === 1 ? "person this month" : "people this month" } : { v: chats30.toLocaleString(), l: chats30 === 1 ? "buyer chatted this month" : "buyers chatted this month", s: chats30 === 1 ? "buyer this month" : "buyers this month" }),
+    sales90 >= 3 && { v: sales90.toLocaleString(), l: "sales in 90 days", s: "sales, 90 days" },
+    { v: duration(link.user.createdAt), l: "on Knotfy", s: "on Knotfy" },
+  ].filter(Boolean) as { v: string; l: string; s: string }[];
   // Top banner (switch `banner`; admins see it while it's off, ?banner=0 hides it to compare). It replaces the cover card
   // and retires the full-page gradient: one picture at the top that melts into a calm page.
   const bannerOn = sp.banner !== "0" && ((await featureOn("banner")) || (await viewerIsAdmin()));
@@ -315,7 +319,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
         </div>
       )}
       <main className={`mx-auto max-w-[480px] px-4 ${bannerOn ? "px-5" : d.hideBranding ? "pt-5" : "pt-3"} ${wide ? "lg:max-w-[1180px] lg:px-8 lg:pt-6" : ""}`}>
-        {d.announcement && !bannerOn && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={d.announceLink || chatHref} external={!!d.announceLink} preview={!!draft} />}
+        {d.announcement && !bannerOn && <Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={announceHref} external={!!d.announceLink} preview={!!draft} />}
         {wide && bannerOn && (
           /* Laptop, banner page: the phone header laid out wide, straight on the page (no card). */
           <section className="relative hidden pt-[238px] lg:block">
@@ -455,7 +459,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
             </div>
           </section>
         )}
-        {bannerOn && d.announcement && <div className="mt-4"><Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={d.announceLink || chatHref} external={!!d.announceLink} preview={!!draft} /></div>}
+        {bannerOn && d.announcement && <div className="mt-4"><Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={announceHref} external={!!d.announceLink} preview={!!draft} /></div>}
 
         {showShop && (
           <a href={`/${link.slug}/shop${via ? `?via=${via}` : ""}`} className={`mt-3 flex items-center gap-3.5 px-3.5 py-3 transition active:scale-[.99] ${card}`}>

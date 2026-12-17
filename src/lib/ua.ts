@@ -17,7 +17,7 @@ const IN_APP: [RegExp, string][] = [
 ];
 
 export function parseUA(ua: string): UAInfo {
-  const isBot = /bot|crawler|spider|crawling|facebookexternalhit|WhatsApp\/|Slackbot|Discordbot|preview|curl|wget|python-requests|HeadlessChrome/i.test(ua);
+  const isBot = /bot|crawler|spider|crawling|facebookexternalhit|WhatsApp\/|Slackbot|Discordbot|preview|curl|wget|python-requests|HeadlessChrome|GoogleOther|Google-|meta-external|okhttp|python-httpx|Go-http-client|node-fetch|axios|^node$/i.test(ua);
   const os = /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : "other";
   const device = /iPad|Tablet/i.test(ua) ? "tablet" : /Mobi|iPhone|Android/i.test(ua) ? "mobile" : "desktop";
   const inApp = IN_APP.find(([re]) => re.test(ua))?.[1] ?? null;

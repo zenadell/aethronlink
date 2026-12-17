@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { handleRedirect } from "@/lib/redirect";
+import { handleJoin, handleRedirect } from "@/lib/redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       return NextResponse.redirect(link.shopUrl, { status: 302 });
     }
     if (link) return NextResponse.redirect(new URL(`/p/${link.slug}`, req.url), { status: 302 });
+  }
+  if (channel.toLowerCase() === "join") {
+    const res = await handleJoin(req, slug);
+    if (res) return res;
   }
   return handleRedirect(req, slug, channel);
 }

@@ -8,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(req: NextRequest) {
   const res = NextResponse.next();
   syncSignedInHint(req, res);
+  // Seller pages: a one-day id, so one person tapping the chat button twice is counted once (lib/taps.ts).
+  if (req.nextUrl.pathname.startsWith("/p/") && !req.cookies.get("kn_vid")) res.cookies.set("kn_vid", crypto.randomUUID(), { maxAge: 864e2, sameSite: "lax", httpOnly: true, path: "/" });
   if (req.cookies.get("al_ft")) return res;
   const sp = req.nextUrl.searchParams;
   const ua = req.headers.get("user-agent") ?? "";
