@@ -323,7 +323,8 @@ export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState
   const bytes = Buffer.from(m[1], "base64");
   if (bytes.length > 700_000) return { error: "That photo is too large. Try a smaller one." };
   if (kind === "logo" || kind === "banner") {
-    await db.linkPhoto.deleteMany({ where: { linkId: link.id, kind } });
+    // A new banner photo also replaces the banner video, if there was one.
+    await db.linkPhoto.deleteMany({ where: { linkId: link.id, kind: kind === "banner" ? { in: ["banner", "bannervideo"] } : kind } });
   } else if ((await db.linkPhoto.count({ where: { linkId: link.id, kind: "photo" } })) >= MAX_PHOTOS) {
     return { error: `You can show up to ${MAX_PHOTOS} photos. Remove one to add another.` };
   }
@@ -340,11 +341,41 @@ export async function uploadPhoto(_: FormState, fd: FormData): Promise<FormState
   return { ok: kind === "logo" ? "Logo updated." : kind === "banner" ? "Banner updated." : first ? "Cover updated." : "Photo added." };
 }
 
+/**
+ * The banner video: the small silent clip made in the seller's browser (lib/banner-clip.ts) and its first frame, which is
+ * saved as the banner photo. Everything that knows the banner photo keeps working, and it shows until the clip loads.
+ */
+export async function uploadBannerVideo(fd: FormData): Promise<{ ok: true; videoId: string; photoId: string } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const link = await ownLink(user.id, String(fd.get("linkId")));
+  const { featureFor } = await import("@/lib/features");
+  if (!(await featureFor("bannerVideo", user))) return { ok: false, error: "Banner videos are coming soon." };
+  const still = String(fd.get("poster") ?? "").match(JPEG);
+  const file = fd.get("video");
+  if (!still || !(file instanceof Blob)) return { ok: false, error: "That video couldn't be read. Try another one." };
+  const poster = Buffer.from(still[1], "base64");
+  if (file.size > 2.5 * 1024 * 1024 || poster.length > 700_000) return { ok: false, error: "That video is too large. Try a shorter one." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mp4 = Buffer.from(bytes.subarray(4, 8)).toString("latin1") === "ftyp";
+  const webm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (!mp4 && !webm) return { ok: false, error: "That video couldn't be read. Try another one." };
+  const [, photo, video] = await db.$transaction([
+    db.linkPhoto.deleteMany({ where: { linkId: link.id, kind: { in: ["banner", "bannervideo"] } } }),
+    db.linkPhoto.create({ data: { linkId: link.id, kind: "banner", data: new Uint8Array(poster) }, select: { id: true } }),
+    db.linkPhoto.create({ data: { linkId: link.id, kind: "bannervideo", data: bytes }, select: { id: true } }),
+  ]);
+  await photosChanged(link.id, link.slug, user);
+  revalidatePath("/dashboard/profile");
+  revalidatePath(`/p/${link.slug}`);
+  return { ok: true, videoId: video.id, photoId: photo.id };
+}
+
 export async function deletePhoto(fd: FormData) {
   const user = await requireUser();
-  const photo = await db.linkPhoto.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } }, select: { id: true, link: { select: { id: true, slug: true } } } });
+  const photo = await db.linkPhoto.findFirst({ where: { id: String(fd.get("id")), link: { userId: user.id } }, select: { id: true, kind: true, link: { select: { id: true, slug: true } } } });
   if (!photo) return;
   await db.linkPhoto.delete({ where: { id: photo.id } });
+  if (photo.kind === "banner") await db.linkPhoto.deleteMany({ where: { linkId: photo.link.id, kind: "bannervideo" } }); // the photo is the video's first frame
   await photosChanged(photo.link.id, photo.link.slug, user);
   revalidatePath("/dashboard/profile");
   revalidatePath(`/dashboard/links/${photo.link.id}`);

@@ -29,5 +29,5 @@ export async function getTrustPage(slug: string) {
     db.link.count({ where: { id: link.id, previewImage: { not: null } } }),
     db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
   ]);
-  return { link, sales90, chats30, hasImage: img > 0, logo: photos.find((p) => p.kind === "logo")?.id ?? null, banner: photos.find((p) => p.kind === "banner")?.id ?? null, photos: photos.filter((p) => p.kind === "photo").map((p) => p.id), items: photos.filter((p) => p.kind === "photo").map(({ id, name, price }) => ({ id, name, price })) };
+  return { link, sales90, chats30, hasImage: img > 0, logo: photos.find((p) => p.kind === "logo")?.id ?? null, banner: photos.find((p) => p.kind === "banner")?.id ?? null, bannerVideo: photos.find((p) => p.kind === "bannervideo")?.id ?? null, photos: photos.filter((p) => p.kind === "photo").map((p) => p.id), items: photos.filter((p) => p.kind === "photo").map(({ id, name, price }) => ({ id, name, price })) };
 }

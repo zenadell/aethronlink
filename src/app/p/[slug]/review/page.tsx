@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Avatar } from "@/components/avatar";
 import { BannerColor, BannerPhoto } from "@/components/banner-photo";
+import { BannerVideo } from "@/components/banner-video";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { ReviewForm } from "./form";
 import { featureOn } from "@/lib/features";
@@ -34,10 +35,11 @@ export default async function ReviewPage({ params }: P) {
   const admin = !!viewer && (await db.user.findUnique({ where: { id: viewer }, select: { role: true } }))?.role === "admin";
   const [open, bannerLive] = await Promise.all([featureOn("buyerReviews"), featureOn("banner")]);
   if (!open && !admin) notFound();
-  const { link, logo, banner } = t;
+  const { link, logo, banner, bannerVideo } = t;
   const bannerOn = bannerLive || admin;
   const d = effectiveDesign(link.design, link.user);
   const photo = d.bannerMode === "photo" && banner ? banner : null;
+  const clip = photo && bannerVideo && (admin || link.user.role === "admin" || (await featureOn("bannerVideo"))) ? bannerVideo : null;
   const dark = d.mode === "dark";
   const official = link.user.role === "admin"; // Knotfy's own page: people review Knotfy itself, not an order
   const found = await myReview(link.id, (await cookies()).get(DEVICE_COOKIE)?.value);
@@ -48,7 +50,9 @@ export default async function ReviewPage({ params }: P) {
     <div className={`relative isolate min-h-dvh overflow-x-clip pb-12 text-[var(--pg-ink)] ${pageFontClass(d.font)}`} style={{ ...designVars({ ...d, gradientBg: false, liquidOn: false }), background: "var(--pg-bg)" } as React.CSSProperties}>
       {bannerOn && (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[330px] overflow-hidden">
-          {photo
+          {photo && clip
+            ? <BannerVideo id={clip} src={`/api/photo/${photo}`} x={d.bannerX} y={d.bannerY} light={d.bannerLight} dark={dark} eager />
+            : photo
             ? <BannerPhoto src={`/api/photo/${photo}`} x={d.bannerX} y={d.bannerY} light={d.bannerLight} dark={dark} eager />
             : <BannerColor fill={bannerBackground(d)} glow={bannerGlow(d)} dark={dark} />}
         </div>

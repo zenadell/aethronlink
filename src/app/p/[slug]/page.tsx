@@ -19,6 +19,7 @@ import { PhotoGallery } from "@/components/photo-viewer";
 import { PageLiquid } from "@/components/page-liquid";
 import { ChatGlyph, ShareButton, StickyCta } from "@/components/page-cta";
 import { BannerColor, BannerPhoto } from "@/components/banner-photo";
+import { BannerVideo } from "@/components/banner-video";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { Announcement } from "@/components/announcement";
 import { featureOn } from "@/lib/features";
@@ -83,7 +84,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const via = (sp.via ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
   const t = await getTrustPage(slug);
   if (!t) notFound();
-  const { sales90, chats30, logo, photos, items, banner } = t;
+  const { sales90, chats30, logo, photos, items, banner, bannerVideo } = t;
   const productPages = googleProducts(t.link.user);
   const itemOf = (id: string) => items.find((x) => x.id === id);
   // Unsaved edits from the seller's own dashboard preview. Only the signed-in owner ever sees a draft.
@@ -168,6 +169,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   // and retires the full-page gradient: one picture at the top that melts into a calm page.
   const bannerOn = sp.banner !== "0" && ((await featureOn("banner")) || (await viewerIsAdmin()));
   const bannerPhoto = bannerOn && d.bannerMode === "photo" && banner ? banner : null;
+  const clip = bannerPhoto && bannerVideo && (link.user.role === "admin" || (await featureOn("bannerVideo")) || (await viewerIsAdmin())) ? bannerVideo : null;
   const look = bannerOn ? { ...d, gradientBg: false, liquidOn: false } : d; // neither is drawn here, so cards take their plain, solid colours
   const card = "rounded-[var(--pg-card-radius)] bg-[var(--pg-card)] shadow-[0_0_0_1px_var(--pg-line)]";
   // Section labels: small capitals on the banner page (the quiet, printed look), the old label otherwise.
@@ -296,7 +298,9 @@ export default async function ProfilePage({ params, searchParams }: P) {
       {bannerOn && <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 opacity-[.07] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />}
       {bannerOn && (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden lg:!h-[500px]" style={{ height: `calc(${BAND_H} + 130px)` }}>
-          {bannerPhoto
+          {bannerPhoto && clip
+            ? <BannerVideo id={clip} src={`/api/photo/${bannerPhoto}`} x={d.bannerX} y={d.bannerY} light={d.bannerLight} dark={d.mode === "dark"} eager />
+            : bannerPhoto
             ? <BannerPhoto src={`/api/photo/${bannerPhoto}`} x={d.bannerX} y={d.bannerY} light={d.bannerLight} dark={d.mode === "dark"} eager />
             : <BannerColor fill={bannerBackground(d)} glow={bannerGlow(d)} dark={d.mode === "dark"} />}
         </div>

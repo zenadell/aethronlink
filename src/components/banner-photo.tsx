@@ -21,22 +21,29 @@ function melt(from: number, to: number): React.CSSProperties {
 const PHOTO = 74; // % of the height the photo covers
 const SHARP = melt(32, 70), SOFT = melt(36, 80), TAIL = melt(46, 100);
 
-export function BannerPhoto({ src, x, y, light, dark, eager = false }: { src: string; x: number; y: number; light: boolean; dark: boolean; eager?: boolean }) {
+/** The three copies, bottom to top: each one's mask, and how its picture is cropped and toned. */
+export function bannerLayers(x: number, y: number, dark: boolean): [React.CSSProperties, React.CSSProperties][] {
   const box: React.CSSProperties = { height: `${PHOTO}%`, objectPosition: `${x}% ${y}%` };
   // Nobody can see detail in a blur, so it is simply stretched to reach the bottom.
   const blur = (px: number, tone: string): React.CSSProperties => ({ ...box, filter: `blur(${px}px) ${tone}`, transform: `scale(1.12, ${(108 / PHOTO).toFixed(2)})`, transformOrigin: "50% 0" });
-  const layers: [React.CSSProperties, React.CSSProperties][] = [
+  return [
     // Low contrast first, so shadows lift (or lights dim) towards the page without any colour clipping to a hard edge.
     [TAIL, blur(44, dark ? "contrast(.6) brightness(.36) saturate(1.9)" : "contrast(.42) brightness(1.5) saturate(2.6)")],
     [SOFT, blur(22, dark ? "brightness(.66) saturate(1.25)" : "contrast(.85) brightness(1.08) saturate(1.3)")],
     [SHARP, box],
   ];
+}
+
+/** `over` (the banner video) puts a moving copy on top of each still one. */
+export function BannerPhoto({ src, x, y, light, dark, eager = false, over }: { src: string; x: number; y: number; light: boolean; dark: boolean; eager?: boolean; over?: React.ReactNode[] }) {
+  const layers = bannerLayers(x, y, dark);
   return (
     <>
       {layers.map(([mask, img], i) => (
         <div key={i} className="absolute inset-0 overflow-hidden" style={mask}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" draggable={false} fetchPriority={eager && i === 2 ? "high" : undefined} className="w-full max-w-none object-cover" style={img} />
+          {over?.[i]}
         </div>
       ))}
       {light && <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />}
