@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     ...["/product", "/agent", "/ads", "/pricing", "/about", "/contact", "/blog"].map((u) => ({ url: `${base}${u}`, changeFrequency: "weekly" as const, priority: 0.8 })),
-    ...POSTS.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: p.date, changeFrequency: "monthly" as const, priority: 0.6 })),
+    ...POSTS.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: p.updated ?? p.date, images: [`${base}/blog/${p.slug}/cover.jpg`], changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: `${base}/explore`, changeFrequency: "daily", priority: 0.9 },
     ...CATEGORIES.filter((c) => listings.some((l) => l.category === c.key)).map((c) => ({ url: `${base}/explore/${c.key}`, changeFrequency: "daily" as const, priority: 0.6 })),
     ...places.cities.map((c) => ({ url: `${base}/explore/all/${c.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),

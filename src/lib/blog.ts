@@ -1,76 +1,98 @@
-/** Knotfy blog: practical guides for people who sell on WhatsApp. */
-export type Block = { h: string } | { p: string } | { list: string[] } | { tip: string };
-export type Post = { slug: string; title: string; excerpt: string; date: string; minutes: number; tag: string; body: Block[] };
+/**
+ * Knotfy blog. The words live in lib/posts/<slug>.ts as light markdown, the pictures in public/blog/<slug>/.
+ * A block is whatever sits between two blank lines:
+ *   ## heading, ### small heading · - bullets · 1. steps · | a | b | table (first row is the header)
+ *   !name | alt text | caption = picture · ```Title … ``` = something to copy · "? question" then the answer = FAQ
+ * Inside text: **bold** and [link](url).
+ */
+import { body as likeButDontBuy } from "./posts/why-people-like-but-dont-buy";
+import { body as checkSeller } from "./posts/how-to-check-an-online-seller";
+import { body as pricing } from "./posts/how-to-price-what-you-sell";
+import { body as refunds } from "./posts/refund-policy-for-online-sellers";
+import { body as whichPost } from "./posts/which-post-made-you-money";
+import { body as status } from "./posts/sell-more-on-whatsapp-status";
+import { body as ban } from "./posts/protect-your-business-from-a-whatsapp-ban";
+
+export type Post = { slug: string; title: string; seoTitle?: string; excerpt: string; date: string; updated?: string; tag: string; coverAlt: string; body: string; minutes: number };
+export type Block =
+  | { t: "h2" | "h3"; text: string; id: string } | { t: "p"; text: string } | { t: "ul" | "ol"; items: string[]; start: number }
+  | { t: "img"; name: string; alt: string; caption: string } | { t: "table"; head: string[]; rows: string[][] }
+  | { t: "copy"; title: string; text: string } | { t: "faq"; q: string; a: string };
+
+export const AUTHOR = { name: "Tim Nweke", role: "Founder of Knotfy" };
+
+const minutes = (body: string) => Math.max(3, Math.round(body.split(/\s+/).length / 220));
+const post = (p: Omit<Post, "minutes">): Post => ({ ...p, minutes: minutes(p.body) });
 
 export const POSTS: Post[] = [
-  {
-    slug: "which-post-made-you-money",
+  post({
+    slug: "why-people-like-but-dont-buy", tag: "Selling", date: "2026-12-17",
+    title: "Why people like your posts but don't buy",
+    excerpt: "Between a like and a payment there's a short road with five places where buyers quietly turn back. Here's how to find yours and fix it this week.",
+    coverAlt: "A seller sits on a stool looking at her phone. Hearts float around her, with 148 likes and 0 orders.", body: likeButDontBuy,
+  }),
+  post({
+    slug: "how-to-check-an-online-seller", tag: "Buying safely", date: "2026-12-17",
+    title: "How to check an online seller before you send money", seoTitle: "How to check an online seller in Nigeria before you pay",
+    excerpt: "Six checks that take about ten minutes, the signs worth worrying about, and exactly what to do in the first hour if you've already paid the wrong person.",
+    coverAlt: "A man thinks carefully between two phones showing the same bag at the same price.", body: checkSeller,
+  }),
+  post({
+    slug: "how-to-price-what-you-sell", tag: "Money", date: "2026-12-17",
+    title: "How to price what you sell, with the full sums", seoTitle: "How to price your products: a simple guide for online sellers",
+    excerpt: "She thought she made ₦6,000 on every bag. It was ₦2,700. We take one price apart, naira by naira, so you can do the same with yours.",
+    coverAlt: "A grandmother in a green headwrap thinks about the price of three handbags.", body: pricing,
+  }),
+  post({
+    slug: "refund-policy-for-online-sellers", tag: "Trust", date: "2026-12-17",
+    title: "“No refund” isn't always legal. Here's a better policy to copy", seoTitle: "Refund policy for online sellers in Nigeria: the law and a free template",
+    excerpt: "A company in Enugu was ordered to pay ₦500,000 over its no-refund policy. What Nigerian law says in plain words, and a policy you can paste today.",
+    coverAlt: "A seller and a happy customer on either side of a signed returns and refunds policy.", body: refunds,
+  }),
+  post({
+    slug: "which-post-made-you-money", tag: "Growth", date: "2026-11-18", updated: "2026-12-17",
     title: "How to find out which post actually made you money",
-    excerpt: "You post on Instagram, TikTok and your Status every day. Here's a simple way to know which one pays the bills.",
-    date: "2026-11-18", minutes: 5, tag: "Growth",
-    body: [
-      { p: "Most sellers on WhatsApp work hard on content. A new photo on Instagram, a video on TikTok, a few posts on Status every day. Chats come in, some people pay, and at the end of the month there's money in the account. But if someone asked which of those posts brought the money, most sellers would guess." },
-      { p: "Guessing is expensive. You might be spending hours on a platform that brings almost nothing, while ignoring the one that quietly brings most of your buyers." },
-      { h: "Why it's hard to tell" },
-      { p: "When a buyer taps the WhatsApp link in your bio or on your post, all you see is a new chat. Nothing in the chat says where they came from. Asking “where did you see us?” works sometimes, but buyers forget, and you forget to ask." },
-      { h: "Step 1: Use a different link in each place" },
-      { p: "The fix is simple: never share the same link everywhere. Give each place its own link. One for your Instagram bio, one for your WhatsApp Status, one for TikTok, one for Facebook, one for your flyers." },
-      { list: ["Instagram bio: yourname/ig", "WhatsApp Status: yourname/status", "TikTok bio: yourname/tt", "Facebook: yourname/fb", "Flyers and packaging: a QR code"] },
-      { p: "All of them open the same WhatsApp chat. The only difference is the label, so you know where each buyer found you." },
-      { h: "Step 2: Tag every chat" },
-      { p: "With Knotfy, each link adds a tiny code to the buyer's first message, like “(ref IG-K7Q2)”. Buyers send it without thinking, and you see at a glance that this chat came from Instagram." },
-      { h: "Step 3: Log the sale when they pay" },
-      { p: "When someone pays, take five seconds to log it: paste their first message or drop in the payment screenshot, and the sale is filed under the right place. Do this for every sale for two weeks and the pattern becomes obvious." },
-      { h: "Step 4: Do more of what works" },
-      { p: "After two weeks, look at revenue by place, not just chats. A platform that brings 50 chats and no sales is worth less than one that brings 10 chats and 6 sales. Move your time and ad money to the winner." },
-      { tip: "Knotfy does all four steps for you: separate links, tagged chats, sales logged from a screenshot, and a Monday report of what each platform made." },
-    ],
-  },
-  {
-    slug: "sell-more-on-whatsapp-status",
-    title: "7 habits of sellers who get paid from WhatsApp Status",
-    excerpt: "Status is where your warmest buyers already are. These small habits turn views into orders.",
-    date: "2026-11-18", minutes: 4, tag: "Selling",
-    body: [
-      { p: "Your WhatsApp Status is seen by people who already have your number. That makes it one of the warmest places to sell. But many sellers post and hope. These seven habits make a real difference." },
-      { h: "1. Post the product, not just the vibe" },
-      { p: "Show the item clearly, in good light, with the price or a starting price. Buyers who have to ask for the price often don't." },
-      { h: "2. One clear call to action" },
-      { p: "End every post with one thing to do: “Tap the link to order” or “Reply ORDER”. A single instruction gets more replies than a list of options." },
-      { h: "3. Put a link in the caption" },
-      { p: "A tappable link that opens your chat with a ready message removes one step for the buyer. Use a Status-only link so you can see how many orders Status actually brings." },
-      { h: "4. Post when your buyers are free" },
-      { p: "Look at when your chats come in. Many sellers find evenings and lunchtime work best. Post an hour before your busiest time." },
-      { h: "5. Show proof" },
-      { p: "Delivery photos, happy customer messages (with permission), and restock alerts build trust and urgency at the same time." },
-      { h: "6. Follow up on every “how much?”" },
-      { p: "People who asked but didn't buy are your best leads. A short, friendly follow-up the next day often closes the sale." },
-      { h: "7. Measure, then repeat" },
-      { p: "Track which Status posts bring paying buyers, and post more of those. What gets measured gets repeated." },
-      { tip: "Your Knotfy agent can write Status captions with your tracked link already inside, and remind you who to follow up." },
-    ],
-  },
-  {
-    slug: "protect-your-business-from-a-whatsapp-ban",
-    title: "What to do before WhatsApp bans your business number",
-    excerpt: "A ban can wipe out every link you've ever shared. Ten minutes of preparation means you lose nothing.",
-    date: "2026-11-18", minutes: 4, tag: "Protection",
-    body: [
-      { p: "WhatsApp bans numbers it thinks are sending spam, sometimes by mistake. For a seller, that can mean every link in every bio, every printed flyer and every saved contact suddenly leads nowhere." },
-      { h: "Why good sellers get banned" },
-      { list: ["Sending the same message to many people who haven't saved your number", "Adding people to groups without asking", "Many people reporting or blocking you in a short time", "Using unofficial versions of WhatsApp"] },
-      { h: "1. Keep a backup number ready" },
-      { p: "Get a second line and set up WhatsApp Business on it now, before you need it. Save your best customers on both." },
-      { h: "2. Don't put your raw number everywhere" },
-      { p: "If your number is printed on flyers and written in every bio, a ban means changing all of them. Use one link that points to your number instead. If the number changes, you update the link once and everything keeps working." },
-      { h: "3. Keep your own customer list" },
-      { p: "Don't rely only on WhatsApp to remember who your customers are. Keep a simple customer book with names, numbers and what they bought." },
-      { h: "4. Message people who expect you" },
-      { p: "Broadcast only to people who saved your number, keep messages useful, and make it easy to say no. Fewer reports means fewer bans." },
-      { tip: "On Knotfy, add a backup number to your link. If your main number is banned, one tap moves every link, bio and printed QR code to the backup, and your customer book stays safe." },
-    ],
-  },
+    excerpt: "Ninety chats from one app, eighteen from another, and the eighteen made more than three times the money (our example). How to see the same thing for your own business, for free.",
+    coverAlt: "A seller smiles at her phone beside bars comparing Instagram, TikTok, Status and a flyer. Status is the tallest.", body: whichPost,
+  }),
+  post({
+    slug: "sell-more-on-whatsapp-status", tag: "Selling", date: "2026-11-18", updated: "2026-12-17",
+    title: "7 habits of sellers who get paid from WhatsApp Status", seoTitle: "How to sell on WhatsApp Status: 7 habits that work",
+    excerpt: "The people watching your Status already have your number. Seven habits, a week of posts to copy, and a follow-up message that doesn't beg.",
+    coverAlt: "A seller holds up her phone beside three Status posts showing a cake, small chops and a dress with their prices.", body: status,
+  }),
+  post({
+    slug: "protect-your-business-from-a-whatsapp-ban", tag: "Protection", date: "2026-11-18", updated: "2026-12-17",
+    title: "What to do before WhatsApp bans your business number", seoTitle: "WhatsApp banned my business number: what to do, and how to prepare",
+    excerpt: "When a number is banned you can't open your chats or your backup. One hour of preparation today keeps your customers, and here's what to do if it's too late.",
+    coverAlt: "A shocked seller beside a phone that says this number can't use WhatsApp, while customers' messages pile up.", body: ban,
+  }),
 ];
 
+const cells = (l: string) => l.replace(/^\|\s*|\s*\|$/g, "").split(/\s*\|\s*/);
+export const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*/g, "");
+const idOf = (s: string) => plain(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export function blocksOf(body: string): Block[] {
+  const out: Block[] = [];
+  // Things to copy may hold blank lines, so they're lifted out first.
+  for (const [i, part] of body.split("```").entries()) {
+    if (i % 2) { const nl = part.indexOf("\n"); out.push({ t: "copy", title: part.slice(0, nl).trim(), text: part.slice(nl + 1).trim() }); continue; }
+    for (const raw of part.split(/\n\s*\n/)) {
+      const b = raw.trim(), lines = b.split("\n");
+      if (!b) continue;
+      if (b.startsWith("### ")) out.push({ t: "h3", text: b.slice(4), id: idOf(b.slice(4)) });
+      else if (b.startsWith("## ")) out.push({ t: "h2", text: b.slice(3), id: idOf(b.slice(3)) });
+      else if (b.startsWith("!")) { const [name, alt, caption] = b.slice(1).split(" | "); out.push({ t: "img", name, alt, caption }); }
+      else if (b.startsWith("|")) { const [head, ...rows] = lines.map(cells); out.push({ t: "table", head, rows }); }
+      else if (b.startsWith("? ")) out.push({ t: "faq", q: lines[0].slice(2), a: lines.slice(1).join(" ") });
+      else if (b.startsWith("- ")) out.push({ t: "ul", items: lines.map((l) => l.slice(2)), start: 1 });
+      else if (/^\d+\. /.test(b)) out.push({ t: "ol", items: lines.map((l) => l.replace(/^\d+\. /, "")), start: parseInt(b) });
+      else out.push({ t: "p", text: lines.join(" ") });
+    }
+  }
+  return out;
+}
+
 export const postBySlug = (slug: string) => POSTS.find((p) => p.slug === slug) ?? null;
-export const fmtPostDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+export const fmtPostDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
