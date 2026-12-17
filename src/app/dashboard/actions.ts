@@ -1,4 +1,5 @@
 "use server";
+import { after } from "next/server";
 import { listingPaths, pingIndexNow } from "@/lib/indexnow";
 import { cookies } from "next/headers";
 import { CATEGORIES } from "@/lib/categories";
@@ -354,11 +355,14 @@ export async function uploadBannerVideo(fd: FormData): Promise<{ ok: true; video
   const file = fd.get("video");
   if (!still || !(file instanceof Blob)) return { ok: false, error: "That video couldn't be read. Try another one." };
   const poster = Buffer.from(still[1], "base64");
-  if (file.size > 2.5 * 1024 * 1024 || poster.length > 700_000) return { ok: false, error: "That video is too large. Try a shorter one." };
+  if (file.size > 3 * 1024 * 1024 || poster.length > 700_000) return { ok: false, error: "That video is too large. Try a shorter one." };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mp4 = Buffer.from(bytes.subarray(4, 8)).toString("latin1") === "ftyp";
   const webm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
   if (!mp4 && !webm) return { ok: false, error: "That video couldn't be read. Try another one." };
+  const { checkStills, watchClip } = await import("@/lib/clip-check");
+  const bad = await checkStills(poster, fd.getAll("frame").map(String), link.slug);
+  if (bad) return { ok: false, error: bad };
   const [, photo, video] = await db.$transaction([
     db.linkPhoto.deleteMany({ where: { linkId: link.id, kind: { in: ["banner", "bannervideo"] } } }),
     db.linkPhoto.create({ data: { linkId: link.id, kind: "banner", data: new Uint8Array(poster) }, select: { id: true } }),
@@ -367,6 +371,7 @@ export async function uploadBannerVideo(fd: FormData): Promise<{ ok: true; video
   await photosChanged(link.id, link.slug, user);
   revalidatePath("/dashboard/profile");
   revalidatePath(`/p/${link.slug}`);
+  after(() => watchClip(video.id, photo.id));
   return { ok: true, videoId: video.id, photoId: photo.id };
 }
 

@@ -24,5 +24,7 @@ export async function GET(req: NextRequest) {
   const { db } = await import("@/lib/db");
   const logsCleared = await db.sysLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 14 * 864e5) } } }).then((r) => r.count).catch(() => 0);
   await db.aiJob.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 3 * 864e5) } } }).catch(() => null);
-  return NextResponse.json({ ...lifecycle, logsCleared, giftsEnded, giftsWarned, progressSent, communitySent, comebacks, socials, instagram });
+  // Banner videos the AI couldn't watch when they went up: try again (lib/clip-check.ts).
+  const clipsWatched = await (await import("@/lib/clip-check")).watchMissed(2).catch(() => 0);
+  return NextResponse.json({ ...lifecycle, clipsWatched, logsCleared, giftsEnded, giftsWarned, progressSent, communitySent, comebacks, socials, instagram });
 }

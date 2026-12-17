@@ -2,11 +2,22 @@
  * Turns any phone video into a small, silent clip for the top of a seller's page, in the seller's own browser: the big
  * original never leaves their phone. The end of the clip is dissolved into its beginning while it is made, so the last
  * frame and the first frame are the same picture and it can loop for ever without a jump.
+ * No video is ever refused for being "too busy": phones differ a lot in how well they squeeze a video, so if a try comes
+ * out too big it is made again, a step smaller, until it fits.
  */
 export const CLIP_SECONDS = 8;              // the longest finished clip
-export const SOURCE_MB = 150;               // the biggest video a seller can pick
-export const CLIP_BYTES = 2.5 * 1024 * 1024; // the biggest finished clip (what buyers download)
-const FADE = 1.1, LONG = 1280, SHORT = 720, BITRATE = 1_700_000;
+export const SOURCE_MB = 500;               // the biggest video a seller can pick
+export const CLIP_BYTES = 3 * 1024 * 1024;   // the biggest finished clip (what buyers download)
+const FADE = 1.1, MIN_SECONDS = 1;
+/** Each try: the short side in pixels, the data rate, and the longest clip. The last ones fit on any phone. */
+const TRIES = [
+  { side: 720, rate: 1_700_000, seconds: CLIP_SECONDS },
+  { side: 540, rate: 1_300_000, seconds: CLIP_SECONDS },
+  { side: 400, rate: 900_000, seconds: CLIP_SECONDS },
+  { side: 320, rate: 600_000, seconds: 6 },
+  { side: 240, rate: 400_000, seconds: 4 },
+];
+const FPS = 30;
 
 export class ClipError extends Error {}
 const TYPES = ["video/mp4;codecs=avc1.4D401F", "video/mp4;codecs=avc1.42E01F", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
@@ -29,15 +40,32 @@ export async function openVideo(file: File) {
     if (v.readyState < 1) await once(v, "loadedmetadata");
     if (!v.videoWidth || !Number.isFinite(v.duration)) throw new Error();
   } catch { URL.revokeObjectURL(url); throw new ClipError("That video can't be opened here. Try another one, or save it as MP4."); }
-  if (v.duration < 2) { URL.revokeObjectURL(url); throw new ClipError("That video is too short. Pick one of at least 2 seconds."); }
+  if (v.duration < MIN_SECONDS) { URL.revokeObjectURL(url); throw new ClipError("That video is too short. Pick one of at least 1 second."); }
   return { url, seconds: v.duration };
 }
 
-/** Makes the clip from `start`. Takes about as long as the clip itself, so `onProgress` (0 to 1) keeps the seller company. */
-export async function makeClip(url: string, seconds: number, start: number, onProgress: (p: number) => void): Promise<{ video: Blob; poster: string; light: boolean }> {
+export type Clip = { video: Blob; poster: string; frames: string[]; light: boolean };
+
+/**
+ * Makes the clip from `start`, smaller and smaller until it fits. Each try takes at most as long as the clip itself;
+ * `onProgress` (0 to 1) keeps the seller company and never runs backwards.
+ */
+export async function makeClip(url: string, seconds: number, start: number, onProgress: (p: number) => void): Promise<Clip> {
+  let shown = 0;
+  for (let i = 0; i < TRIES.length;) {
+    const from = shown;
+    const made = await attempt(url, seconds, start, TRIES[i], (p) => { shown = Math.max(shown, from + (0.99 - from) * p); onProgress(shown); });
+    if (typeof made !== "number") { onProgress(1); return made; }
+    i += made > 2 ? 2 : 1; // far too big: skip a step, so the seller waits less
+  }
+  throw new ClipError("Your video couldn't be prepared. Try again, or pick another one.");
+}
+
+/** One try. When it came out (or is clearly going to come out) too big: how many times too big. */
+async function attempt(url: string, seconds: number, start: number, size: (typeof TRIES)[number], onProgress: (p: number) => void): Promise<Clip | number> {
   const type = typeof MediaRecorder === "undefined" ? undefined : TYPES.find((t) => MediaRecorder.isTypeSupported(t));
   if (!type || !HTMLCanvasElement.prototype.captureStream) throw new ClipError("This browser can't prepare videos. Try Chrome or Safari.");
-  const take = Math.min(seconds - start, CLIP_SECONDS + FADE);
+  const take = Math.min(seconds - start, size.seconds + FADE);
   const fade = Math.min(FADE, take / 4), out = take - fade;
 
   // Browsers only decode videos that are really on the page, so both sit there, too small to notice.
@@ -60,7 +88,7 @@ export async function makeClip(url: string, seconds: number, start: number, onPr
   try {
     const [a, b] = [await open(start), await open(start + out)]; // the clip itself, and its own ending to dissolve from
     const w = a.videoWidth, h = a.videoHeight;
-    const k = Math.min(1, LONG / Math.max(w, h), SHORT / Math.min(w, h));
+    const k = Math.min(1, size.side / Math.min(w, h), (size.side * 16) / 9 / Math.max(w, h));
     const c = document.createElement("canvas");
     c.width = Math.round((w * k) / 2) * 2; c.height = Math.round((h * k) / 2) * 2;
     const ctx = c.getContext("2d", { alpha: false })!;
@@ -75,31 +103,47 @@ export async function makeClip(url: string, seconds: number, start: number, onPr
     let q = 0.84, poster = c.toDataURL("image/jpeg", q);
     while (poster.length > 600_000 && q > 0.5) { q -= 0.08; poster = c.toDataURL("image/jpeg", q); }
 
+    // A few small stills along the way, for the safety check.
+    const frames: string[] = [], mini = document.createElement("canvas");
+    const mk = Math.min(1, 320 / Math.max(c.width, c.height));
+    mini.width = Math.max(2, Math.round(c.width * mk)); mini.height = Math.max(2, Math.round(c.height * mk));
+    const snap = () => { mini.getContext("2d")!.drawImage(c, 0, 0, mini.width, mini.height); frames.push(mini.toDataURL("image/jpeg", 0.7)); };
+
     const parts: Blob[] = [];
-    rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: BITRATE });
-    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    let bytes = 0;
+    rec = new MediaRecorder(c.captureStream(FPS), { mimeType: type, videoBitsPerSecond: size.rate });
+    rec.ondataavailable = (e) => { if (e.data.size) { parts.push(e.data); bytes += e.data.size; } };
     const stopped = new Promise<void>((ok) => { rec!.onstop = () => ok(); });
     await Promise.all([a.play(), b.play()]);
-    rec.start();
-    await new Promise<void>((ok, no) => {
+    rec.start(500);
+    const over = await new Promise<number>((ok, no) => {
       hidden.on = () => no(new ClipError("Keep this page open while your video is being prepared, then try again."));
-      let last = -1, still = performance.now();
+      let last = -1, still = performance.now(), drawn = 0;
       const step = () => {
         const t = a.currentTime - start;
         if (t !== last) { last = t; still = performance.now(); } else if (performance.now() - still > 6000) return no(new ClipError("Your video stopped halfway. Try again, or pick a smaller one."));
+        // Some phones draw 60 or 120 times a second; every extra picture only makes the clip bigger.
+        const due = performance.now() - drawn >= 1000 / FPS - 4;
+        if (!due && t < out && !a.ended) { raf = requestAnimationFrame(step); return; }
+        drawn = performance.now();
         draw(a, 1);
         if (t < fade && !b.ended) draw(b, 1 - ease(Math.max(0, t) / fade)); else if (!b.paused) b.pause();
         onProgress(Math.min(1, Math.max(0, t / out)));
-        if (t >= out || a.ended) ok(); else raf = requestAnimationFrame(step);
+        if (frames.length < 5 && t >= (out * (frames.length + 0.5)) / 5) snap();
+        const heading = ((bytes / Math.max(t, 0.5)) * out) / CLIP_BYTES;
+        if (bytes > CLIP_BYTES || (t > 1.5 && t < out - 1 && heading > 1.35)) return ok(Math.max(1.01, heading)); // no need to wait for the end
+        if (t >= out || a.ended) ok(0); else raf = requestAnimationFrame(step);
       };
       step();
     });
     rec.stop();
     await stopped;
+    if (over) return over;
     const video = new Blob(parts, { type: type.split(";")[0] });
     if (!video.size) throw new ClipError("Your video couldn't be prepared. Try again, or pick another one.");
-    if (video.size > CLIP_BYTES) throw new ClipError("That video has too much going on to stay small. Pick a calmer or shorter one.");
-    return { video, poster, light };
+    if (video.size > CLIP_BYTES) return video.size / CLIP_BYTES;
+    if (!frames.length) snap();
+    return { video, poster, frames, light };
   } catch (e) {
     throw e instanceof ClipError && e.message !== "unreadable" ? e : new ClipError("Your video couldn't be prepared. Try again, or pick another one.");
   } finally {

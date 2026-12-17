@@ -118,10 +118,10 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
   async function applyVideo(url: string, seconds: number, at: number) {
     setPick(null); setMaking(0); setErr("");
     try {
-      const { video: clip, poster, light } = await makeClip(url, seconds, at, setMaking);
+      const { video: clip, poster, frames, light } = await makeClip(url, seconds, at, setMaking);
       setMaking(1);
       const fd = new FormData();
-      fd.set("linkId", linkId); fd.set("video", clip, "banner"); fd.set("poster", poster);
+      fd.set("linkId", linkId); fd.set("video", clip, "banner"); fd.set("poster", poster); frames.forEach((x) => fd.append("frame", x));
       const r = await uploadBannerVideo(fd);
       if (!r.ok) { setErr(r.error); return; }
       const look = { bannerMode: "photo" as const, bannerLight: light, bannerX: 50, bannerY: 50 };
@@ -162,7 +162,7 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
           {making !== null && (
             <div role="status" className="absolute inset-0 grid place-items-center bg-black/55 px-8 text-center text-white">
               <div className="w-full max-w-[240px] pb-16">
-                <p className="text-[15px] font-semibold">{making < 1 ? "Preparing your video…" : "Saving your video…"}</p>
+                <p className="text-[15px] font-semibold">{making < 1 ? "Preparing your video…" : "Checking and saving your video…"}</p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-[#00c46a]" style={{ width: `${Math.round(making * 100)}%` }} /></div>
                 <p className="mt-2.5 text-[12.5px] text-white/80">Keep this page open for a few seconds</p>
               </div>
@@ -198,6 +198,7 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
             {(videoOn ? (["color", "photo", "video"] as const) : (["color", "photo"] as const)).map((m) => { const on = m === now; return <button key={m} type="button" aria-pressed={on} disabled={busy || making !== null} onClick={() => choose(m)} className={`h-9 rounded-full px-4 ${videoOn ? "flex-1" : ""} ${on ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,.12)]" : "text-ink-2"}`}>{m === "photo" ? "Photo" : m === "video" ? "Video" : "Colour"}</button>; })}
           </div>
         </div>
+        {err && <p role="alert" className="rounded-[14px] bg-[#fff1ea] px-4 py-3 text-[13.5px] font-medium leading-snug text-[#b93815]">{err}</p>}
         {!usePhoto && (
           <div className="flex flex-wrap gap-2.5">
             {(Object.keys(BANNER_FILLS) as BannerFill[]).map((k) => (
@@ -210,7 +211,7 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
         {now === "video" && (
           <button type="button" disabled={making !== null} onClick={() => clipFile.current?.click()} className="h-11 w-full rounded-full bg-black/[.05] text-[14px] font-semibold text-ink disabled:opacity-50">Use another video</button>
         )}
-        {videoOn && <p className="text-[12px] text-muted">{now === "video" ? `Pick any video up to ${SOURCE_MB} MB. We keep ${CLIP_SECONDS} seconds and make it small for your buyers.` : `Videos: up to ${SOURCE_MB} MB. You pick the ${CLIP_SECONDS} seconds to show.`}</p>}
+        {videoOn && <p className="text-[12px] text-muted">{now === "video" ? `Pick any video up to ${SOURCE_MB} MB. Knotfy makes it small for your buyers. No sexual or abusive videos.` : `Videos: up to ${SOURCE_MB} MB. You pick the ${CLIP_SECONDS} seconds to show.`}</p>}
         {now !== "video" && (usePhoto || (!photo && photos.length > 0)) && (
           <div>
             <p className="text-[12.5px] text-muted">{usePhoto ? "Use another photo" : "Or use one of your photos"}</p>
@@ -225,7 +226,6 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
             </div>
           </div>
         )}
-        {err && <p role="alert" className="text-[13px] font-medium text-[#c2410c]">{err}</p>}
         {(logo || usePhoto) && (
           <div className="flex gap-5 text-[12.5px] text-muted">
             {usePhoto && <form action={deletePhoto}><input type="hidden" name="id" value={photo!} /><button className="underline-offset-2 hover:text-ink hover:underline">Remove {word}</button></form>}
