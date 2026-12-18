@@ -155,7 +155,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
   const field = "h-14 w-full rounded-[16px] bg-white px-4 text-[17px] outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c] placeholder:text-black/30";
   const h1 = "text-[28px] font-semibold leading-tight tracking-[-0.02em]";
-  const label = "mt-6 text-[13px] font-medium text-black/50";
+  const label = "mt-8 text-[13.5px] font-medium text-black/50";
   const preview: SetupPreviewData = {
     title, kind, city, about, bio, writing: thinking && !bio, logo, cover, phone: phoneOk, currency, focus: step,
     products: shots.map((s) => ({ key: s.key, thumb: s.thumb, name: s.name, price: s.price })),
@@ -163,7 +163,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
   const nextLabel = step === "products" ? (thinking ? "Looking at your photos…" : "Create my page") : step === "images" && !logo && !cover ? "Skip for now" : "Continue";
 
   return (
-    <div className="mx-auto w-full max-w-[560px] pb-32 xl:grid xl:max-w-[908px] xl:grid-cols-[560px_300px] xl:gap-12">
+    <div className="mx-auto w-full max-w-[560px] pb-52 xl:grid xl:max-w-[908px] xl:grid-cols-[560px_300px] xl:gap-12">
      <div className="min-w-0">
       <div className="flex items-center gap-3">
         {idx > 0 && step !== "saving" ? (
@@ -213,10 +213,10 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
         <section className="mt-6">
           <h1 className={h1}>About your business</h1>
           <p className="mt-2 text-[15px] text-black/55">So we can describe you well and show you in the right place.</p>
-          <div className="mt-5 grid grid-cols-2 gap-1 rounded-[18px] bg-black/[.05] p-1">
+          <div className="mt-7 grid grid-cols-2 gap-1.5 rounded-[20px] bg-black/[.05] p-1.5">
             {([[false, "I sell products", "Bags, clothes, food…"], [true, "I offer a trade or service", "Builder, plumber, painter…"]] as const).map(([v, t, sub]) => (
               <button key={String(v)} type="button" aria-pressed={isTrade === v} onClick={() => { setIsTrade(v); if (v) setCategory("services"); else if (category === "services") setCategory(""); }}
-                className={`rounded-[14px] px-3 py-2.5 text-left transition ${isTrade === v ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,.12)]" : "text-black/55"}`}>
+                className={`rounded-[15px] px-3.5 py-3.5 text-left transition ${isTrade === v ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,.12)]" : "text-black/55"}`}>
                 <span className="block text-[13.5px] font-semibold text-ink">{t}</span>
                 <span className="block text-[11.5px] text-black/50">{sub}</span>
               </button>
@@ -225,7 +225,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
           {isTrade ? (<>
             <p className={label}>What&apos;s your trade?</p>
             <input value={tradeName} onChange={(e) => setTradeName(e.target.value)} maxLength={40} placeholder="e.g. Builder, Plumber, Electrician" className={`${field} mt-2 h-12 text-[15.5px]`} />
-            <p className="mt-2 text-[12.5px] text-black/50">Your page will show your projects, experience and a Request a quote button. You can add the rest later in Profile.</p>
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-black/50">Your page will show your projects, experience and a Request a quote button. You can add the rest later in Profile.</p>
           </>) : (<>
           <p className={label}>What do you sell?</p>
           <div role="radiogroup" aria-label="What you sell" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -248,8 +248,8 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
           </>)}
           <p className={label}>Where are you based?</p>
           <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="e.g. Lekki, Lagos" className={`${field} mt-2 h-12 text-[15.5px]`} />
-          <p className={label}>In a few words, what do you sell? <span className="font-normal text-black/35">(optional)</span></p>
-          <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={2} maxLength={300} placeholder="e.g. Handmade leather bags and totes, made to order" className="mt-2 w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15.5px] leading-relaxed outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c]" />
+          <p className={label}>{isTrade ? "In a few words, what work do you do?" : "In a few words, what do you sell?"} <span className="font-normal text-black/35">(optional)</span></p>
+          <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={2} maxLength={300} placeholder={isTrade ? "e.g. I build houses and duplexes, from foundation to roofing" : "e.g. Handmade leather bags and totes, made to order"} className="mt-2 w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15.5px] leading-relaxed outline-none shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] focus:shadow-[inset_0_0_0_2px_#0a9f5c]" />
           <p className="mt-1.5 text-[12.5px] text-black/40">We&apos;ll use this to write your page&apos;s description for you.</p>
         </section>
       )}
@@ -334,7 +334,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
       </aside>
 
       {step !== "saving" && (
-        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-30 px-4 pb-3 pt-6 lg:bottom-0 lg:pl-[256px]" style={{ background: "linear-gradient(to top, var(--background, #f6f6f4) 60%, transparent)" }}>
+        <div data-action-bar className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-30 px-4 pb-3 pt-6 lg:bottom-0 lg:pl-[256px]" style={{ background: "linear-gradient(to top, var(--background, #f6f6f4) 60%, transparent)" }}>
           <div className="mx-auto max-w-[560px] xl:max-w-[908px]">
            <div className="xl:w-[560px]">
             <button type="button" disabled={!canNext} onClick={next} className="h-14 w-full rounded-full bg-[#111] text-[16px] font-semibold text-white transition disabled:opacity-35">{nextLabel}</button>

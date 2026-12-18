@@ -368,3 +368,8 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #fff inset; -webkit-text
 
 /* The dot under the photo in focus fills up until the next photo slides in. */
 @keyframes pg-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* "Need help?" moves up out of the way when a page has a fixed action bar (Continue, Save…) on phones. */
+@media (max-width: 1023px) {
+  body:has([data-action-bar]) .kn-help { bottom: calc(env(safe-area-inset-bottom) + 176px); transition: bottom .3s cubic-bezier(.16,1,.3,1); }
+}
