@@ -74,19 +74,11 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
   const [err, setErr] = useState("");
   const [moving, setMoving] = useState(false); // only then does a finger move the photo; otherwise it scrolls the page as usual
   const [, start] = useTransition();
-  const file = useRef<HTMLInputElement>(null), clipFile = useRef<HTMLInputElement>(null);
+  const file = useRef<HTMLInputElement>(null), clipFile = useRef<HTMLInputElement>(null), any = useRef<HTMLInputElement>(null);
   const [pick, setPick] = useState<{ url: string; seconds: number; start: number } | null>(null); // a longer video: choose which part
   const [making, setMaking] = useState<number | null>(null); // 0 to 1 while the clip is being made
   const drag = useRef<{ x: number; y: number; bx: number; by: number; w: number; h: number } | null>(null);
-  // A photo tapped with none added yet opens the photo picker straight away.
-  // With a video there, its first frame is the photo: picking "Photo" then means choosing a new one.
-  const choose = (m: Top) => {
-    if (m === "color") { if (b.bannerMode !== "color") save({ bannerMode: "color" }); }
-    else if (m === "video" ? !video : !photo || !!video) (m === "video" ? clipFile : file).current?.click();
-    else if (b.bannerMode !== "photo") save({ bannerMode: "photo" });
-  };
   const usePhoto = !!photo && b.bannerMode === "photo";
-  const now: Top = !usePhoto ? "color" : video ? "video" : "photo";
   const word = video ? "video" : "photo";
   const fill = b.bannerFill === "theme" ? themeFill : BANNER_FILLS[b.bannerFill].bg;
 
@@ -145,6 +137,7 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
   return (
     <section id="banner" className="scroll-mt-28 overflow-hidden rounded-[24px] bg-white shadow-[0_0_0_1px_rgba(17,24,20,.07),0_1px_2px_rgba(17,24,20,.04)]">
       <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
+      <input ref={any} type="file" accept={videoOn ? "image/*,video/*" : "image/*"} aria-label="Choose a photo or video" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (f.type.startsWith("video/")) { if (videoOn) pickVideo(f); else setErr("Videos aren't available yet. Pick a photo."); } else upload(f); }} />
       <input ref={clipFile} type="file" accept="video/*" aria-label="Choose a video" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pickVideo(f); }} />
       {pick && <PickPart {...pick} onStart={(start) => setPick({ ...pick, start })} onUse={() => applyVideo(pick.url, pick.seconds, pick.start)} onClose={dropPick} />}
 
@@ -189,39 +182,26 @@ export function PageTop({ linkId, title, subtitle, logo, photo, video, videoOn, 
       </div>
 
       <div className="space-y-4 border-t border-black/[.06] p-5">
-        <div className={videoOn ? "space-y-3" : "flex items-center justify-between gap-3"}>
-          <div>
-            <p className="text-[15px] font-semibold text-ink">Top of your page</p>
-            <p className="mt-0.5 text-[12.5px] text-muted">{videoOn ? `A colour, a photo, or a short video. Videos play silently for up to ${CLIP_SECONDS} seconds and repeat.` : "A calm colour, or your own photo"}</p>
-          </div>
-          <div className="flex shrink-0 rounded-full bg-black/[.05] p-1 text-[13px] font-medium">
-            {(videoOn ? (["color", "photo", "video"] as const) : (["color", "photo"] as const)).map((m) => { const on = m === now; return <button key={m} type="button" aria-pressed={on} disabled={busy || making !== null} onClick={() => choose(m)} className={`h-9 rounded-full px-4 ${videoOn ? "flex-1" : ""} ${on ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,.12)]" : "text-ink-2"}`}>{m === "photo" ? "Photo" : m === "video" ? "Video" : "Colour"}</button>; })}
-          </div>
+        <div>
+          <p className="text-[15px] font-semibold text-ink">Top of your page</p>
+          <p className="mt-0.5 text-[12.5px] text-muted">{videoOn ? "A photo or video of your work, or a colour." : "A photo of your work, or a colour."}</p>
         </div>
         {err && <p role="alert" className="rounded-[14px] bg-[#fff1ea] px-4 py-3 text-[13.5px] font-medium leading-snug text-[#b93815]">{err}</p>}
-        {!usePhoto && (
-          <div className="flex flex-wrap gap-2.5">
-            {(Object.keys(BANNER_FILLS) as BannerFill[]).map((k) => (
-              <button key={k} type="button" onClick={() => save({ bannerFill: k })} aria-pressed={b.bannerFill === k} title={BANNER_FILLS[k].name} aria-label={BANNER_FILLS[k].name}
-                className={`h-10 w-10 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)] ${b.bannerFill === k ? "ring-2 ring-ink ring-offset-2" : ""}`}
-                style={{ background: k === "theme" ? themeFill : BANNER_FILLS[k].bg }} />
-            ))}
-          </div>
-        )}
-        {now === "video" && (
-          <button type="button" disabled={making !== null} onClick={() => clipFile.current?.click()} className="h-11 w-full rounded-full bg-black/[.05] text-[14px] font-semibold text-ink disabled:opacity-50">Use another video</button>
-        )}
-        {videoOn && <p className="text-[12px] text-muted">{now === "video" ? `Pick any video up to ${SOURCE_MB} MB. Knotfy makes it small for your buyers. No sexual or abusive videos.` : `Videos: up to ${SOURCE_MB} MB. You pick the ${CLIP_SECONDS} seconds to show.`}</p>}
-        {now !== "video" && (usePhoto || (!photo && photos.length > 0)) && (
+        {/* One button for everything: the phone opens the gallery, and Knotfy sees whether it's a photo or a video. */}
+        <button type="button" disabled={busy || making !== null} onClick={() => any.current?.click()} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition active:scale-[.98] disabled:opacity-50">
+          <Camera />{usePhoto ? (videoOn ? "Change photo or video" : "Change photo") : videoOn ? "Add a photo or video" : "Add a photo"}
+        </button>
+        {videoOn && <p className="-mt-2 text-center text-[12px] text-muted">Videos up to {SOURCE_MB} MB play silently for {CLIP_SECONDS} seconds and repeat. No sexual or abusive videos.</p>}
+        {usePhoto ? (
+          <button type="button" onClick={() => save({ bannerMode: "color" })} className="w-full text-center text-[13.5px] font-medium text-ink-2 underline-offset-2 hover:underline">Use a colour instead</button>
+        ) : (
           <div>
-            <p className="text-[12.5px] text-muted">{usePhoto ? "Use another photo" : "Or use one of your photos"}</p>
-            <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-              <button type="button" disabled={busy} onClick={() => file.current?.click()} className="grid h-16 w-16 shrink-0 place-items-center rounded-[14px] text-[11px] font-medium text-ink-2 shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] disabled:opacity-50"><span className="grid justify-items-center gap-1"><Camera />Upload</span></button>
-              {photos.map((id, i) => (
-                <button key={id} type="button" disabled={busy} onClick={() => pickPhoto(id)} aria-label={`Use photo ${i + 1} at the top of your page`} className="h-16 w-16 shrink-0 overflow-hidden rounded-[14px] shadow-[0_0_0_1px_rgba(17,24,20,.08)] disabled:opacity-50">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/photo/${id}`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                </button>
+            <p className="text-[12.5px] text-muted">Or pick a colour</p>
+            <div className="mt-2 flex flex-wrap gap-2.5">
+              {(Object.keys(BANNER_FILLS) as BannerFill[]).map((k) => (
+                <button key={k} type="button" onClick={() => save({ bannerFill: k })} aria-pressed={b.bannerFill === k} title={BANNER_FILLS[k].name} aria-label={BANNER_FILLS[k].name}
+                  className={`h-10 w-10 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)] ${b.bannerFill === k ? "ring-2 ring-ink ring-offset-2" : ""}`}
+                  style={{ background: k === "theme" ? themeFill : BANNER_FILLS[k].bg }} />
               ))}
             </div>
           </div>
