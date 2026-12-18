@@ -263,7 +263,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
       <section key="gallery" className="mt-5">
         <h2 className={`px-1 ${label}`}>{tr.on ? "Projects" : prop ? "Listings" : stay ? "Rooms and apartments" : `From ${link.title}`}</h2>
         <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={mainCta} ctaHref={mainHref} chatHref={chatHref}
-          photos={photos.map((id) => { const it = itemOf(id); return { id, name: it?.name || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
+          photos={photos.map((id) => { const it = itemOf(id); return { id, name: [it?.name, it?.place].filter(Boolean).join(" · ") || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
       </section>
     ),
     confirm: (

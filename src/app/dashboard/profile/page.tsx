@@ -30,7 +30,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const pick = links.find((l) => l.id === want) ?? links[0];
   const [link, media] = await Promise.all([
     db.link.findUniqueOrThrow({ where: { id: pick.id } }),
-    db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true, name: true, price: true }, orderBy: { position: "asc" } }),
+    db.linkPhoto.findMany({ where: { linkId: pick.id }, select: { id: true, kind: true, name: true, price: true, bigPrice: true, place: true }, orderBy: { position: "asc" } }),
   ]);
   const [reviewsFor, mottoOn, designOn, shopFor, shopLive, shopTaps, bannerFor, videoFor] = await Promise.all([featureFor("buyerReviews", user), featureFor("motto", user), featureFor("pageDesign", user), featureFor("shop", user), featureOn("shop"), db.shopTap.count({ where: { linkId: pick.id, createdAt: { gte: new Date(Date.now() - 30 * 864e5) } } }), featureFor("banner", user), featureFor("bannerVideo", user)]);
   const pv = await previewAssets(link.id);
@@ -73,7 +73,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           return <PageTop key={`bn-${link.id}`} linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} photo={media.find((m) => m.kind === "banner")?.id ?? null} video={videoFor ? media.find((m) => m.kind === "bannervideo")?.id ?? null : null} videoOn={videoFor} photos={photos}
             init={bannerOf(eff)} themeFill={bannerBackground({ ...eff, bannerFill: "theme" })} glows={Object.fromEntries((Object.keys(BANNER_FILLS) as BannerFill[]).map((f) => [f, bannerGlow({ ...eff, bannerFill: f })])) as Record<BannerFill, string>} pageBg={designVars({ ...eff, gradientBg: false })["--pg-bg"]} dark={eff.mode === "dark"} previewHref={`/p/${link.slug}`} />;
         })() : <ProfileHeader linkId={link.id} title={link.title} subtitle={subtitle} logo={logo} cover={photos[0] ?? null} previewHref={`/p/${link.slug}`} />}
-        <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} cover={!bannerFor} />
+        <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price, bigPrice, place }) => ({ id, name, price: price ?? bigPrice, place }))} currency={user.currency} cover={!bannerFor} />
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
         <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} startTrade={(await searchParams).kind === "trade"} />

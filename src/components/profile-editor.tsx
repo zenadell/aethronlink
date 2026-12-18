@@ -132,7 +132,7 @@ export function ProfileHeader({ linkId, title, subtitle, logo, cover, previewHre
 }
 
 /* ── 2. Photos: a tidy strip, add tile the same size ── */
-type Item = { id: string; name: string; price: number | null };
+type Item = { id: string; name: string; price: number | null; place?: string };
 
 /** Name and price for one product photo. */
 function ItemDetails({ item, currency, onDone }: { item: Item; currency: string; onDone: () => void }) {
@@ -145,7 +145,8 @@ function ItemDetails({ item, currency, onDone }: { item: Item; currency: string;
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/api/photo/${item.id}`} alt="" className="h-[74px] w-[58px] shrink-0 rounded-[10px] object-cover" />
         <div className="min-w-0 flex-1 space-y-2">
-          <input name="name" defaultValue={item.name} maxLength={80} placeholder="Product name, e.g. Leather tote bag" className="h-10 w-full min-w-0 rounded-[10px] bg-black/[.04] px-3 text-[14px] outline-none placeholder:text-faint focus:bg-black/[.06]" />
+          <input name="name" defaultValue={item.name} maxLength={80} placeholder="Name, e.g. Leather tote bag or 4-bed duplex" className="h-10 w-full min-w-0 rounded-[10px] bg-black/[.04] px-3 text-[14px] outline-none placeholder:text-faint focus:bg-black/[.06]" />
+          <input name="place" defaultValue={item.place ?? ""} maxLength={80} placeholder="Location, e.g. Abakaliki, Ebonyi (optional)" className="h-10 w-full min-w-0 rounded-[10px] bg-black/[.04] px-3 text-[14px] outline-none placeholder:text-faint focus:bg-black/[.06]" />
           <div className="flex items-center rounded-[10px] bg-black/[.04] focus-within:bg-black/[.06]">
             <span className="pl-3 text-[13px] text-muted">{currency}</span>
             <input name="price" inputMode="decimal" defaultValue={item.price != null ? String(item.price / 100) : ""} placeholder="Price (optional)" className="h-10 w-0 min-w-0 flex-1 bg-transparent px-2 text-[14px] outline-none placeholder:text-faint" />

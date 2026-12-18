@@ -400,8 +400,11 @@ export async function updatePhotoDetails(_: FormState, fd: FormData): Promise<Fo
   const name = String(fd.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   const rawPrice = String(fd.get("price") ?? "").replace(/[^0-9.]/g, "");
   const n = rawPrice ? Number(rawPrice) : NaN;
-  if (rawPrice && (!Number.isFinite(n) || n <= 0 || n > 1e9)) return { error: "Enter the price as a number, like 25000." };
-  await db.linkPhoto.update({ where: { id: photo.id }, data: { name, price: rawPrice ? Math.round(n * 100) : null } });
+  if (rawPrice && (!Number.isFinite(n) || n <= 0 || n > 1e13)) return { error: "Enter the price as a number, like 25000." };
+  const minor = rawPrice ? Math.round(n * 100) : null;
+  const big = minor != null && minor > 2_000_000_000; // too big for the price column (houses, land)
+  const place = String(fd.get("place") ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  await db.linkPhoto.update({ where: { id: photo.id }, data: { name, price: big ? null : minor, bigPrice: big ? minor : null, ...(fd.has("place") ? { place } : {}) } });
   await photosChanged(photo.link.id, photo.link.slug, user);
   if (name && googleProducts(user)) pingIndexNow([`/p/${photo.link.slug}/item/${photo.id}`]);
   revalidatePath("/dashboard/profile");

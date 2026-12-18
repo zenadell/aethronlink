@@ -151,6 +151,8 @@ model LinkPhoto {
   position  Int      @default(0)
   name      String   @default("") // product name (optional); Business pages get a Google page per named product
   price     Int?     // minor units of the seller's currency (kobo, cents)
+  bigPrice  Float?   // minor units when too big for `price` (houses, land: ₦50m+); read with priceOf()
+  place     String   @default("") // where it is or was done (a project's town, a listing's area)
   createdAt DateTime @default(now())
 
   @@index([linkId, kind])
