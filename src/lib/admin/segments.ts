@@ -8,6 +8,7 @@ export const DESTINATIONS = {
   "/dashboard?help=setup": "Walk them through setting up their page (Smart helper)",
   "/dashboard/bio-link": "Put my link in my bio (step-by-step)",
   "/dashboard/profile": "Their profile",
+  "/dashboard/profile?kind=trade": "Set up a trade or service page (builders, plumbers…)",
   "/dashboard/billing": "Plans",
   "/dashboard/community": "Knotfy community",
 } as const;
@@ -23,6 +24,16 @@ export const PLACEHOLDERS = { "{first}": "their first name", "{business}": "thei
 
 /** Ready-made announcements (seller-as-hero copy, true claims only), loaded into the composer with one tap. */
 export const PRESETS = {
+  trades: {
+    label: "Now open to trades and services",
+    segment: "all",
+    subject: "Knotfy is now open to builders, plumbers and every trade",
+    heading: "Your work, on one page that wins clients",
+    body: "Hi {first},\n\nA client hears about a builder and wants to hire him. Before paying anyone, they want to see his past jobs, how long he has done this, and whether he is free. Most tradespeople have nothing to show them except a WhatsApp chat.\n\nKnotfy now has pages made for trades and services: builders, plumbers, electricians, welders, painters, carpenters, tilers and more. Your page shows your finished projects in photos and video, your years of experience, the jobs you have done, the towns you work in, and when you are free. Clients tap Request a quote and it opens your WhatsApp.\n\nKnow someone who does this kind of work? Forward this to them.\n\nSell products instead? Nothing changes for you. Set up or open your seller page here: https://knotfy.com/dashboard/profile",
+    cta: "Set up a trade page",
+    href: "/dashboard/profile?kind=trade",
+    image: "",
+  },
   bio: {
     label: "Put your link in your bio",
     segment: "haspage",

@@ -312,14 +312,14 @@ function BioWriter({ linkId, onWrite, getCurrent }: { linkId: string; onWrite: (
   );
 }
 
-export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?: boolean }) {
+export function DetailsForm({ link, mottoOn = false, startTrade = false }: { link: Details; mottoOn?: boolean; startTrade?: boolean }) {
   const [cat, setCat] = useState(link.category ?? "");
   const tr = parseTrade(link.trade);
-  const [isTrade, setIsTrade] = useState(tr.on);
+  const [isTrade, setIsTrade] = useState(tr.on || startTrade);
   const formRef = useRef<HTMLFormElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(startTrade && !tr.on); // opened from the trades announcement: ready to save
   const [sheet, setSheet] = useState(false);
   useEffect(() => { if (state?.ok) { setDirty(false); setDraft("fields", null); } }, [state]);
   useEffect(() => () => setDraft("fields", null), []);

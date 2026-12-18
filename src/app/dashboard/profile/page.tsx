@@ -22,7 +22,7 @@ import { sellerReviews } from "@/lib/buyer-reviews";
 
 export const metadata = { title: "Profile · Knotfy" };
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ link?: string; kind?: string }> }) {
   const user = await requireUser();
   const links = await db.link.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { id: true, title: true, slug: true } });
   if (!links.length) return null; // the first-run screen covers this
@@ -76,7 +76,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div id="guide-photos" className="scroll-mt-28" /><PhotoStrip linkId={link.id} photos={photos} items={media.filter((m) => m.kind === "photo").map(({ id, name, price }) => ({ id, name, price }))} currency={user.currency} cover={!bannerFor} />
         <div id="guide-social" className="scroll-mt-28" /><SocialsEditor key={link.id} linkId={link.id} confirmed={socialOk} missing={socialMissing} initial={readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok })} limit={limitsFor(user).socials} planName={access(user).state === "trial" ? "Your trial" : tierName(user.tier)} />
         {shopFor && <ShopField key={`s-${link.id}-${link.shopUrl}`} linkId={link.id} initial={link.shopUrl} name={link.shopUrl ? shopName(link.shopUrl) : null} taps={shopTaps} live={shopLive} />}
-        <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} />
+        <DetailsForm key={`d-${link.id}`} link={link} mottoOn={mottoOn} startTrade={(await searchParams).kind === "trade"} />
         {reviewsFor && <BuyerReviewsCard official={user.role === "admin"} title={link.title} reviewUrl={`${(process.env.NEXT_PUBLIC_APP_URL ?? "https://knotfy.com").replace(/\/$/, "")}/p/${link.slug}/review`} rv={await sellerReviews(link.id)} />}
         <SharePreview linkId={link.id} img={`/api/preview/${link.id}?v=${pv.v}`} title={link.previewTitle || link.title} text={link.previewText || link.bio || "Tap to chat on WhatsApp"} host={`${host}/${link.slug}`} custom={!!(link.previewImage || link.previewTitle || link.previewText)} />
         {designOn && <PageDesigner key={`pd-${link.id}`} official={user.role === "admin"} linkId={link.id} hideSections={reviewsFor ? [] : ["reviews"]} initial={parseDesign(link.design)} tier={pageTier(user)} liquidGrant={!!(user as { liquidGrant?: boolean }).liquidGrant} previewHref={`/p/${link.slug}`} coverChoice={!bannerFor} />}
