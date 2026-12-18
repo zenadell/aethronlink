@@ -1,3 +1,4 @@
+import { isFree, parseTrade } from "@/lib/trade";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -90,6 +91,8 @@ export default async function ProfilePage({ params, searchParams }: P) {
   // Unsaved edits from the seller's own dashboard preview. Only the signed-in owner ever sees a draft.
   const draft = sp.draft ? await readDraft(sp.draft, t.link.userId) : null;
   const link = draft?.fields ? { ...t.link, ...draft.fields } : t.link;
+  const tr = parseTrade(link.trade); // builders, plumbers…: projects and quotes instead of products and orders
+  const towns = link.deliveryAreas.split(/[,;\n]|\band\b/).map((x) => x.trim()).filter(Boolean);
   // v2 Shop button: live for everyone once switched on in admin; before that only an admin sees it (to test).
   // The seller looking at their own page (same signed-in browser): show the way back to the dashboard.
   // Not inside the dashboard's own preview (?draft=), where it would be in the way.
@@ -98,14 +101,14 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
   const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok }).slice(0, limitsFor(link.user).socials); // Starter 2, Pro 5, Business all
   const policies = [
-    ["Delivery time", link.deliveryTime],
-    ["Delivers to", link.deliveryAreas],
+    [tr.on ? "How long jobs take" : "Delivery time", link.deliveryTime],
+    [tr.on ? "Works in" : "Delivers to", link.deliveryAreas],
     ["Payment", link.paymentMethods],
-    ["Refunds & returns", link.refundPolicy],
+    [tr.on ? "Guarantee" : "Refunds & returns", link.refundPolicy],
   ].filter(([, v]) => v.trim());
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const cover = photos[0] ? `/api/photo/${photos[0]}` : t.hasImage ? `/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}` : null;
-  const category = link.category && link.category !== "other" ? categoryName(link.category) : (link.categoryLabel ?? "");
+  const category = tr.on && tr.trade ? tr.trade : link.category && link.category !== "other" ? categoryName(link.category) : (link.categoryLabel ?? "");
   // Motto under the name: switched on from Admin → Features (admins always see it, to test).
   const motto = link.motto && ((await featureOn("motto")) || (await viewerIsAdmin())) ? link.motto : "";
   // Laptop design: switched on from Admin → Features; admins can preview it with ?wide=1.
@@ -158,8 +161,13 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const joinHref = `/${link.slug}/join?via=${via || "page"}`;
   const mainHref = !joins ? chatHref : draft ? ctaTarget : joinHref;
   const announceHref = !d.announceLink ? chatHref : link.user.role === "admin" && !draft ? `${joinHref}&b=offer` : d.announceLink;
-  const mainCta = joins ? (d.cta && !/whats\s*app/i.test(d.cta) ? d.cta : "Join Knotfy") : d.cta || "Chat on WhatsApp";
-  const stats = [
+  const mainCta = joins ? (d.cta && !/whats\s*app/i.test(d.cta) ? d.cta : "Join Knotfy") : tr.on && (!d.cta || /order|buy|shop/i.test(d.cta)) ? "Request a quote" : d.cta || "Chat on WhatsApp";
+  const tradeStats = !tr.on ? [] : [
+    tr.jobs > 0 && { v: tr.jobs.toLocaleString(), l: tr.jobs === 1 ? "job finished" : "jobs finished", s: "jobs done" },
+    tr.years > 0 && { v: `${tr.years} yrs`, l: "experience", s: "experience" },
+    towns.length > 0 && { v: String(towns.length), l: towns.length === 1 ? "town served" : "towns served", s: towns.length === 1 ? "town" : "towns" },
+  ].filter(Boolean) as { v: string; l: string; s: string }[];
+  const stats = tradeStats.length ? tradeStats : [
     // On Knotfy's own page the button may open a web page, so those are people who tapped, not buyers who chatted.
     chats30 > 0 && (joins ? { v: chats30.toLocaleString(), l: chats30 === 1 ? "person tapped this month" : "people tapped this month", s: chats30 === 1 ? "person this month" : "people this month" } : { v: chats30.toLocaleString(), l: chats30 === 1 ? "buyer chatted this month" : "buyers chatted this month", s: chats30 === 1 ? "buyer this month" : "buyers this month" }),
     sales90 >= 3 && { v: sales90.toLocaleString(), l: "sales in 90 days", s: "sales, 90 days" },
@@ -252,7 +260,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
     ),
     gallery: photos.length > 0 && (
       <section key="gallery" className="mt-5">
-        <h2 className={`px-1 ${label}`}>From {link.title}</h2>
+        <h2 className={`px-1 ${label}`}>{tr.on ? "Projects" : `From ${link.title}`}</h2>
         <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={mainCta} ctaHref={mainHref} chatHref={chatHref}
           photos={photos.map((id) => { const it = itemOf(id); return { id, name: it?.name || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
       </section>
@@ -261,7 +269,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
       <section key="confirm" className={`mt-5 px-5 py-2 ${card}`}>
         <h2 className={`pt-3 ${label}`}>What Knotfy can confirm</h2>
         <ul className="divide-y divide-[var(--pg-line)]">
-          <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>Selling with Knotfy for <b className="font-medium text-[var(--pg-ink)]">{duration(link.user.createdAt)}</b></Fact>
+          <Fact icon={I("M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z")}>{tr.on ? "Working" : "Selling"} with Knotfy for <b className="font-medium text-[var(--pg-ink)]">{duration(link.user.createdAt)}</b></Fact>
           <Fact icon={I("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")}>
             Same WhatsApp number for <b className="font-medium text-[var(--pg-ink)]">{duration(link.phoneSince)}</b>
             <span className="mt-0.5 block font-mono text-[12.5px] text-[var(--pg-muted)]">{maskPhone(phone)}</span>
@@ -272,7 +280,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
     ),
     promises: policies.length > 0 && (
       <section key="promises" className={`mt-3 p-5 ${card}`}>
-        <h2 className={label}>The seller&apos;s promises</h2>
+        <h2 className={label}>{tr.on ? "Promises to clients" : <>The seller&apos;s promises</>}</h2>
         <dl className="mt-3 space-y-4">
           {policies.map(([k, v]) => (
             <div key={k}>
@@ -285,9 +293,11 @@ export default async function ProfilePage({ params, searchParams }: P) {
     ),
     safety: (
       <section key="safety" className="mt-3 rounded-[var(--pg-card-radius)] bg-[var(--pg-card-2)] p-5 text-[13.5px] leading-relaxed text-[var(--pg-ink-2)] shadow-[0_0_0_1px_var(--pg-line)]">
-        <p className={bannerOn ? label : "font-medium text-[var(--pg-ink)]"}>Buying safely</p>
-        <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>
-        <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-[var(--pg-muted)] underline underline-offset-4">Report a problem with this seller</Link>
+        <p className={bannerOn ? label : "font-medium text-[var(--pg-ink)]"}>{tr.on ? "Hiring safely" : "Buying safely"}</p>
+        {tr.on
+          ? <p className="mt-1">Only deal with the number shown above. Agree on the price, the stages, when each payment is due and the finish date before work starts, and pay by stage as the work is done, not everything at once.</p>
+          : <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>}
+        <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-[var(--pg-muted)] underline underline-offset-4">Report a problem with this {tr.on ? "business" : "seller"}</Link>
       </section>
     ),
   };
@@ -463,6 +473,25 @@ export default async function ProfilePage({ params, searchParams }: P) {
             </div>
           </section>
         )}
+        {tr.on && (tr.available || tr.services.length > 0) && (
+          <section className={`mt-5 p-5 ${card}`}>
+            {tr.available && (
+              <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold ${isFree(tr.available) ? "bg-[#e3f6ec] text-[#0b5a36]" : "bg-[#fdf1dc] text-[#7a4a06]"}`}>
+                <span className={`h-2 w-2 rounded-full ${isFree(tr.available) ? "animate-pulse bg-[#16a35f]" : "bg-[#d98a12]"}`} />
+                {tr.available}
+              </span>
+            )}
+            {tr.services.length > 0 && (
+              <>
+                <h2 className={`${tr.available ? "mt-4" : ""} ${label}`}>What {tr.trade ? `this ${tr.trade.toLowerCase()} does` : "I do"}</h2>
+                <ul className="mt-2.5 flex flex-wrap gap-2">
+                  {tr.services.map((x) => <li key={x} className="rounded-full bg-[var(--pg-soft)] px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--pg-ink)] shadow-[inset_0_0_0_1px_var(--pg-line)]">{x}</li>)}
+                </ul>
+              </>
+            )}
+            {towns.length > 0 && <p className="mt-4 flex items-center gap-1.5 text-[13.5px] text-[var(--pg-muted)]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>Works in {towns.join(", ")}</p>}
+          </section>
+        )}
         {bannerOn && d.announcement && <div className="mt-4"><Announcement text={d.announcement} title={d.announceTitle} style={draft?.as ? "bar" : d.announceStyle} seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={d.announceCta || (d.announceLink ? "Open" : "Chat on WhatsApp")} chatHref={announceHref} external={!!d.announceLink} preview={!!draft} /></div>}
 
         {showShop && (
@@ -488,10 +517,10 @@ export default async function ProfilePage({ params, searchParams }: P) {
                   <section>
                     <div className="flex items-end justify-between border-b border-[var(--pg-line)] pb-4">
                       <div>
-                        <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--pg-muted)]">Products</p>
-                        <h2 className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em] text-[var(--pg-ink)]" style={headStyle}>From {link.title}</h2>
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--pg-muted)]">{tr.on ? "Projects" : "Products"}</p>
+                        <h2 className="mt-1.5 text-[26px] font-semibold tracking-[-0.025em] text-[var(--pg-ink)]" style={headStyle}>{tr.on ? `Work by ${link.title}` : `From ${link.title}`}</h2>
                       </div>
-                      <span className="pb-1 text-[13px] text-[var(--pg-muted)]">{photos.length} {photos.length === 1 ? "item" : "items"}</span>
+                      <span className="pb-1 text-[13px] text-[var(--pg-muted)]">{photos.length} {tr.on ? (photos.length === 1 ? "project" : "projects") : photos.length === 1 ? "item" : "items"}</span>
                     </div>
                     <div className="mt-6 grid grid-cols-3 gap-x-6 gap-y-8">
                       {photos.map((id) => {

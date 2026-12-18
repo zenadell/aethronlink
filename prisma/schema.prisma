@@ -128,6 +128,7 @@ model Link {
   instagram      String     @default("")
   tiktok         String     @default("")
   socials        String     @default("[]") // JSON: [{ p: "instagram", h: "amakabags" }, ...]
+  trade          String     @default("") // trade mode (builders, plumbers…), JSON: see src/lib/trade.ts
   design         String     @default("") // page customisation (Pro/Business), JSON: see src/lib/page-design.ts
   photos         LinkPhoto[]
   reports        Report[]

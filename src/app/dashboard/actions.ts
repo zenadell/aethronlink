@@ -1,4 +1,5 @@
 "use server";
+import { tradeFromForm } from "@/lib/trade";
 import { after } from "next/server";
 import { listingPaths, pingIndexNow } from "@/lib/indexnow";
 import { cookies } from "next/headers";
@@ -283,6 +284,7 @@ export async function updateTrust(_: FormState, fd: FormData): Promise<FormState
       refundPolicy: clip(fd.get("refundPolicy"), 400),
       instagram: handle(fd.get("instagram")),
       tiktok: handle(fd.get("tiktok")),
+      ...(fd.has("tradeOn") ? { trade: tradeFromForm(fd) } : {}),
       ...(fd.has("motto") ? { motto: clip(fd.get("motto"), 60) } : {}),
       ...(fd.has("category") ? (() => {
         const c = String(fd.get("category") ?? "");

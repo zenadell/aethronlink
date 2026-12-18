@@ -1,4 +1,5 @@
 "use client";
+import { parseTrade } from "@/lib/trade";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { confirmSocial, deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
@@ -265,7 +266,7 @@ export function SocialsEditor({ linkId, initial, limit, planName, confirmed = []
 }
 
 /* ── 4. About + promises: a grouped list, label above each value ── */
-type Details = { id: string; slug?: string; bio: string; city: string; motto?: string; category?: string; categoryLabel?: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string };
+type Details = { id: string; slug?: string; bio: string; city: string; motto?: string; category?: string; categoryLabel?: string; deliveryTime: string; deliveryAreas: string; paymentMethods: string; refundPolicy: string; instagram: string; tiktok: string; trade?: string };
 
 function Row({ label, children, id }: { label: string; children: React.ReactNode; id?: string }) {
   return (
@@ -313,6 +314,8 @@ function BioWriter({ linkId, onWrite, getCurrent }: { linkId: string; onWrite: (
 
 export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?: boolean }) {
   const [cat, setCat] = useState(link.category ?? "");
+  const tr = parseTrade(link.trade);
+  const [isTrade, setIsTrade] = useState(tr.on);
   const formRef = useRef<HTMLFormElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(updateTrust, undefined);
@@ -335,11 +338,37 @@ export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?
         actions={state?.error ? [{ label: "Close" }, { label: "Try again", primary: true }] : [{ label: "Close" }, ...(link.slug ? [{ label: "View live", href: `/p/${link.slug}`, external: true, primary: true }] : [])]} />
       <input type="hidden" name="id" value={link.id} />
       <input type="hidden" name="instagram" value={link.instagram} /><input type="hidden" name="tiktok" value={link.tiktok} />
+      <input type="hidden" name="tradeOn" value={isTrade ? "1" : "0"} />
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">What kind of business?</h2>
+        <div className="grid grid-cols-2 gap-1 rounded-[18px] bg-black/[.045] p-1">
+          {[[false, "I sell products", "Bags, clothes, food…"], [true, "I offer a trade or service", "Builder, plumber, painter…"]].map(([v, t, sub]) => (
+            <button key={String(v)} type="button" onClick={() => { setIsTrade(v as boolean); setDirty(true); }} aria-pressed={isTrade === v}
+              className={`rounded-[14px] px-3 py-2.5 text-left transition ${isTrade === v ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,.12)]" : "text-muted"}`}>
+              <span className="block text-[13.5px] font-semibold text-ink">{t as string}</span>
+              <span className="block text-[11.5px] text-muted">{sub as string}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      {isTrade && (
+        <section>
+          <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">Your trade</h2>
+          <div className={group}>
+            <Row label="Your trade"><input name="tradeName" maxLength={40} defaultValue={tr.trade} placeholder="Builder" className={field} /></Row>
+            <Row label="Years of experience"><input name="tradeYears" type="number" inputMode="numeric" min={0} max={80} defaultValue={tr.years || ""} placeholder="12" className={field} /></Row>
+            <Row label="Jobs finished so far"><input name="tradeJobs" type="number" inputMode="numeric" min={0} defaultValue={tr.jobs || ""} placeholder="38" className={field} /></Row>
+            <Row label="When are you free?"><input name="tradeAvailable" maxLength={40} defaultValue={tr.available} placeholder="Available now, or Booked until 20 Jan" className={field} /></Row>
+            <Row label="What you do (separate with commas)"><textarea name="tradeServices" rows={2} defaultValue={tr.services.join(", ")} placeholder="New buildings, Renovation, Roofing, POP ceilings" className={field} /></Row>
+          </div>
+          <p className="mt-2 px-1 text-[12px] leading-relaxed text-faint">Add photos and videos of finished jobs below as your projects. Name each one, like &quot;4-bed duplex, Enugu · 7 months&quot;.</p>
+        </section>
+      )}
       <section>
         <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">About</h2>
         <div className={group}>
           {mottoOn && <Row id="guide-motto" label="Motto (a short line under your name)"><input name="motto" maxLength={60} defaultValue={link.motto ?? ""} placeholder="e.g. Beauty, lifestyle and more" className={field} /></Row>}
-          <Row id="guide-category" label="What you sell">
+          <Row id="guide-category" label={isTrade ? "Category" : "What you sell"}>
             <select name="category" value={cat} onChange={(e) => setCat(e.target.value)} className={`${field} -ml-0.5 appearance-none`}>
               <option value="">Choose…</option>
               {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.key === "other" ? "Something else" : c.name}</option>)}
@@ -354,12 +383,12 @@ export function DetailsForm({ link, mottoOn = false }: { link: Details; mottoOn?
       </section>
       <div id="guide-promises" className="scroll-mt-28" />
       <section>
-        <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">Your promises to buyers</h2>
+        <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">{isTrade ? "Your promises to clients" : "Your promises to buyers"}</h2>
         <div className={group}>
-          <Row label="Delivery time"><input name="deliveryTime" defaultValue={link.deliveryTime} placeholder="1–2 days in Lagos, 3–5 days elsewhere" className={field} /></Row>
-          <Row label="Delivers to"><input name="deliveryAreas" defaultValue={link.deliveryAreas} placeholder="Nationwide via GIG Logistics" className={field} /></Row>
-          <Row label="Payment"><input name="paymentMethods" defaultValue={link.paymentMethods} placeholder="Bank transfer, pay on delivery in Lagos" className={field} /></Row>
-          <Row label="Refunds & returns"><textarea name="refundPolicy" rows={2} maxLength={400} defaultValue={link.refundPolicy} placeholder="Wrong or damaged item? Full refund or exchange within 3 days." className={field} /></Row>
+          <Row label={isTrade ? "How long jobs take" : "Delivery time"}><input name="deliveryTime" defaultValue={link.deliveryTime} placeholder={isTrade ? "A bungalow takes about 4 months" : "1–2 days in Lagos, 3–5 days elsewhere"} className={field} /></Row>
+          <Row label={isTrade ? "Towns you work in" : "Delivers to"}><input name="deliveryAreas" defaultValue={link.deliveryAreas} placeholder={isTrade ? "Enugu, Nsukka, Awka" : "Nationwide via GIG Logistics"} className={field} /></Row>
+          <Row label="Payment"><input name="paymentMethods" defaultValue={link.paymentMethods} placeholder={isTrade ? "Part payment to start, the rest at each stage" : "Bank transfer, pay on delivery in Lagos"} className={field} /></Row>
+          <Row label={isTrade ? "Your guarantee" : "Refunds & returns"}><textarea name="refundPolicy" rows={2} maxLength={400} defaultValue={link.refundPolicy} placeholder={isTrade ? "Any crack or leak from my work in 6 months, I fix it free." : "Wrong or damaged item? Full refund or exchange within 3 days."} className={field} /></Row>
         </div>
         <p className="mt-2 px-1 text-[12px] leading-relaxed text-faint">Knotfy also shows facts you can&apos;t edit: time on Knotfy, how long you&apos;ve kept your number, and sales you&apos;ve logged.</p>
       </section>
