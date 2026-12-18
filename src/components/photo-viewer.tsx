@@ -26,7 +26,7 @@ export function PhotoGallery({ photos, seller, logo, cta, ctaHref, chatHref }: {
   const [focus, setFocus] = useState(0);
   const [fill, setFill] = useState<number | "full" | "empty">("full");
   const [turn, setTurn] = useState(0);
-  const inView = useRef(false);
+  const inView = useRef(true);
   const held = useRef(false);
   const looking = open != null;
 
@@ -97,7 +97,7 @@ export function PhotoGallery({ photos, seller, logo, cta, ctaHref, chatHref }: {
     if (!el || !loop) return;
     again.current = arm;
     settle();
-    const io = new IntersectionObserver(([e]) => { inView.current = e.isIntersecting; if (!e.isIntersecting) stopGlide(); arm(STAY); }, { threshold: 0.6 });
+    const io = new IntersectionObserver(() => { inView.current = true; arm(STAY); }, { threshold: 0 }); // keeps sliding on and off screen: buyers scrolling past catch it moving
     const tab = () => { stopGlide(); arm(STAY); };
     io.observe(el);
     document.addEventListener("visibilitychange", tab);

@@ -92,6 +92,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const draft = sp.draft ? await readDraft(sp.draft, t.link.userId) : null;
   const link = draft?.fields ? { ...t.link, ...draft.fields } : t.link;
   const tr = parseTrade(link.trade); // builders, plumbers…: projects and quotes instead of products and orders
+  const prop = !tr.on && link.category === "property", stay = !tr.on && link.category === "shortlets"; // estate agents and shortlets get their own words
   const towns = link.deliveryAreas.split(/[,;\n]|\band\b/).map((x) => x.trim()).filter(Boolean);
   // v2 Shop button: live for everyone once switched on in admin; before that only an admin sees it (to test).
   // The seller looking at their own page (same signed-in browser): show the way back to the dashboard.
@@ -101,10 +102,10 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const phone = formatPhone(link.useBackup && link.backupPhone ? link.backupPhone : link.primaryPhone);
   const socials = readSocials(link.socials, { instagram: link.instagram, tiktok: link.tiktok }).slice(0, limitsFor(link.user).socials); // Starter 2, Pro 5, Business all
   const policies = [
-    [tr.on ? "How long jobs take" : "Delivery time", link.deliveryTime],
-    [tr.on ? "Works in" : "Delivers to", link.deliveryAreas],
+    [tr.on ? "How long jobs take" : prop ? "Inspection times" : stay ? "Check-in and check-out" : "Delivery time", link.deliveryTime],
+    [tr.on ? "Works in" : prop ? "Areas we cover" : stay ? "Locations" : "Delivers to", link.deliveryAreas],
     ["Payment", link.paymentMethods],
-    [tr.on ? "Guarantee" : "Refunds & returns", link.refundPolicy],
+    [tr.on ? "Guarantee" : prop ? "Fees and terms" : stay ? "Cancellation and caution fee" : "Refunds & returns", link.refundPolicy],
   ].filter(([, v]) => v.trim());
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const cover = photos[0] ? `/api/photo/${photos[0]}` : t.hasImage ? `/api/preview/${link.id}?v=${(link.previewAt ?? link.updatedAt).getTime().toString(36)}` : null;
@@ -161,7 +162,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   const joinHref = `/${link.slug}/join?via=${via || "page"}`;
   const mainHref = !joins ? chatHref : draft ? ctaTarget : joinHref;
   const announceHref = !d.announceLink ? chatHref : link.user.role === "admin" && !draft ? `${joinHref}&b=offer` : d.announceLink;
-  const mainCta = joins ? (d.cta && !/whats\s*app/i.test(d.cta) ? d.cta : "Join Knotfy") : tr.on && (!d.cta || /order|buy|shop/i.test(d.cta)) ? "Request a quote" : d.cta || "Chat on WhatsApp";
+  const mainCta = joins ? (d.cta && !/whats\s*app/i.test(d.cta) ? d.cta : "Join Knotfy") : (tr.on || prop || stay) && (!d.cta || /order|buy|shop/i.test(d.cta)) ? (tr.on ? "Request a quote" : prop ? "Book an inspection" : "Check availability") : d.cta || "Chat on WhatsApp";
   const tradeStats = !tr.on ? [] : [
     tr.jobs > 0 && { v: tr.jobs.toLocaleString(), l: tr.jobs === 1 ? "job finished" : "jobs finished", s: "jobs done" },
     tr.years > 0 && { v: `${tr.years} yrs`, l: "experience", s: "experience" },
@@ -221,11 +222,11 @@ export default async function ProfilePage({ params, searchParams }: P) {
               </ul>
             </details>
           )}
-          <Link href={`/p/${link.slug}/review`} className="mt-3 flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold text-[var(--pg-ink)] shadow-[0_0_0_1px_var(--pg-line)]">{official ? `Using ${link.title}?` : `Bought from ${link.title}?`} Write a review</Link>
+          <Link href={`/p/${link.slug}/review`} className="mt-3 flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold text-[var(--pg-ink)] shadow-[0_0_0_1px_var(--pg-line)]">{official ? `Using ${link.title}?` : tr.on ? `Worked with ${link.title}?` : `Bought from ${link.title}?`} Write a review</Link>
         </>
       ) : (
         <Link href={`/p/${link.slug}/review`} className="flex items-center justify-between gap-3">
-          <span><span className="block text-[14.5px] font-semibold text-[var(--pg-ink)]">{official ? `Using ${link.title}?` : `Bought from ${link.title}?`}</span><span className="block text-[13px] text-[var(--pg-muted)]">Be the first to leave a review</span></span>
+          <span><span className="block text-[14.5px] font-semibold text-[var(--pg-ink)]">{official ? `Using ${link.title}?` : tr.on ? `Worked with ${link.title}?` : `Bought from ${link.title}?`}</span><span className="block text-[13px] text-[var(--pg-muted)]">Be the first to leave a review</span></span>
           <Stars value={0} size={15} />
         </Link>
       )}
@@ -260,7 +261,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
     ),
     gallery: photos.length > 0 && (
       <section key="gallery" className="mt-5">
-        <h2 className={`px-1 ${label}`}>{tr.on ? "Projects" : `From ${link.title}`}</h2>
+        <h2 className={`px-1 ${label}`}>{tr.on ? "Projects" : prop ? "Listings" : stay ? "Rooms and apartments" : `From ${link.title}`}</h2>
         <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={mainCta} ctaHref={mainHref} chatHref={chatHref}
           photos={photos.map((id) => { const it = itemOf(id); return { id, name: it?.name || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
       </section>
@@ -293,8 +294,10 @@ export default async function ProfilePage({ params, searchParams }: P) {
     ),
     safety: (
       <section key="safety" className="mt-3 rounded-[var(--pg-card-radius)] bg-[var(--pg-card-2)] p-5 text-[13.5px] leading-relaxed text-[var(--pg-ink-2)] shadow-[0_0_0_1px_var(--pg-line)]">
-        <p className={bannerOn ? label : "font-medium text-[var(--pg-ink)]"}>{tr.on ? "Hiring safely" : "Buying safely"}</p>
-        {tr.on
+        <p className={bannerOn ? label : "font-medium text-[var(--pg-ink)]"}>{tr.on ? "Hiring safely" : prop ? "Renting or buying safely" : stay ? "Booking safely" : "Buying safely"}</p>
+        {prop ? <p className="mt-1">Only deal with the number shown above. Inspect the property in person before paying anything, ask to see the documents (such as the C of O or the landlord&apos;s authority), and get a receipt for every payment.</p>
+        : stay ? <p className="mt-1">Only deal with the number shown above. Ask for recent photos or a video call of the exact apartment, agree on the dates, price and caution fee in the chat, and get a receipt before you arrive.</p>
+        : tr.on
           ? <p className="mt-1">Only deal with the number shown above. Agree on the price, the stages, when each payment is due and the finish date before work starts, and pay by stage as the work is done, not everything at once.</p>
           : <p className="mt-1">Only pay the number shown above. If someone messages you from a different number claiming to be {link.title}, don&apos;t pay. Agree on the price, delivery date and refund terms in the chat before sending money.</p>}
         <Link href={`/p/${link.slug}/report`} className="mt-3 inline-block text-[13px] font-medium text-[var(--pg-muted)] underline underline-offset-4">Report a problem with this {tr.on ? "business" : "seller"}</Link>
@@ -483,7 +486,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
             )}
             {tr.services.length > 0 && (
               <>
-                <h2 className={`${tr.available ? "mt-4" : ""} ${label}`}>What {tr.trade ? `this ${tr.trade.toLowerCase()} does` : "I do"}</h2>
+                <h2 className={`${tr.available ? "mt-4" : ""} ${label}`}>What we do</h2>
                 <ul className="mt-2.5 flex flex-wrap gap-2">
                   {tr.services.map((x) => <li key={x} className="rounded-full bg-[var(--pg-soft)] px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--pg-ink)] shadow-[inset_0_0_0_1px_var(--pg-line)]">{x}</li>)}
                 </ul>
