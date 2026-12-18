@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { retryWelcomes, segmentCounts, sendTestEmail } from "../actions";
+import { PRESETS } from "@/lib/admin/segments";
 import { Composer } from "@/components/admin/composer";
 import { DirectComposer } from "@/components/admin/direct-composer";
 import { founder, team } from "@/lib/mail";
@@ -94,7 +95,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
         <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Email everyone (Announcements)</h2>
         <p className="mt-1 text-[13.5px] text-muted">One message to a whole group of sellers (everyone, everyone with a page, trials…), personalised for each person, by email and, if you like, as a dashboard pop-up. Use &ldquo;Send me a test&rdquo; first.</p>
       </div>
-      <Composer counts={counts} preset={preset === "bio" || preset === "menu" || preset === "helper" || preset === "winback" ? preset : undefined} />
+      <Composer counts={counts} preset={preset && preset in PRESETS ? (preset as keyof typeof PRESETS) : undefined} />
     </div>
   );
 }

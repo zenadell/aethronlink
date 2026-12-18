@@ -2,6 +2,7 @@
 import { parseTrade } from "@/lib/trade";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { confirmSocial, deletePhoto, updatePhotoDetails, updateSocials, updateTrust, uploadPhoto, type FormState } from "@/app/dashboard/actions";
 import { handleProblem } from "@/lib/social-check";
 import { fmtMoney } from "@/lib/money";
@@ -37,19 +38,40 @@ async function toJpeg(file: File, kind: "logo" | "photo") {
 }
 
 /** A hidden file input + form; `render` gets an open() function and the pending state. */
-export function Upload({ linkId, kind, first, render }: { linkId: string; kind: "logo" | "photo"; first?: boolean; render: (open: () => void, busy: boolean) => React.ReactNode }) {
+export function Upload({ linkId, kind, first, room = 1, onNote, render }: { linkId: string; kind: "logo" | "photo"; first?: boolean; room?: number; onNote?: (note: string) => void; render: (open: () => void, busy: boolean) => React.ReactNode }) {
   const [state, action, pending] = useActionState<FormState, FormData>(uploadPhoto, undefined);
   const file = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null), img = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
+  const router = useRouter();
+  // Several photos picked at once: add them one after another, in the order picked, until the page is full.
+  async function many(list: File[]) {
+    const take = list.slice(0, room);
+    let added = 0, err = "";
+    for (const [i, f] of take.entries()) {
+      onNote?.(`Adding photo ${i + 1} of ${take.length}…`);
+      const fd = new FormData();
+      fd.set("linkId", linkId); fd.set("kind", kind); fd.set("image", await toJpeg(f, kind));
+      if (first && i === 0) fd.set("first", "1");
+      const r = await uploadPhoto(undefined, fd).catch(() => ({ error: "Couldn't upload. Check your connection." } as FormState));
+      if (r?.error) { err = r.error; break; }
+      added++;
+    }
+    router.refresh();
+    const extra = list.length - take.length;
+    onNote?.(err ? `${added ? `Added ${added}. ` : ""}${err}` : `Added ${added} photo${added === 1 ? "" : "s"}.${extra > 0 ? ` Your page holds 6, so the last ${extra} ${extra === 1 ? "wasn't" : "weren't"} added.` : ""}`);
+  }
   return (
     <form ref={form} action={action} className="contents">
       <input type="hidden" name="linkId" value={linkId} /><input type="hidden" name="kind" value={kind} />
       {first && <input type="hidden" name="first" value="1" />}
       <input ref={img} type="hidden" name="image" />
-      <input ref={file} type="file" accept="image/*" className="hidden" onChange={async (e) => {
-        const f = e.target.files?.[0]; if (!f) return;
+      <input ref={file} type="file" accept="image/*" multiple={kind === "photo" && room > 1} className="hidden" onChange={async (e) => {
+        const files = Array.from(e.target.files ?? []); if (!files.length) return;
         setReading(true);
-        try { img.current!.value = await toJpeg(f, kind); form.current!.requestSubmit(); } finally { setReading(false); e.target.value = ""; }
+        try {
+          if (files.length > 1) await many(files);
+          else { img.current!.value = await toJpeg(files[0], kind); form.current!.requestSubmit(); }
+        } finally { setReading(false); e.target.value = ""; }
       }} />
       {render(() => file.current?.click(), pending || reading)}
       {state?.error && <span role="alert" className="sr-only">{state.error}</span>}
@@ -144,6 +166,7 @@ function ItemDetails({ item, currency, onDone }: { item: Item; currency: string;
 
 export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover = true }: { linkId: string; photos: string[]; items?: Item[]; currency?: string; cover?: boolean }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   const info = (id: string) => items.find((x) => x.id === id);
   const open = editing ? info(editing) : undefined;
   return (
@@ -170,13 +193,14 @@ export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover
           </div>
         ))}
         {photos.length < 6 && (
-          <Upload linkId={linkId} kind="photo" render={(open, busy) => (
+          <Upload linkId={linkId} kind="photo" room={6 - photos.length} onNote={setNote} render={(open, busy) => (
             <button type="button" onClick={open} disabled={busy} className="grid aspect-[92/116] w-full place-items-center rounded-[14px] bg-white text-muted sm:h-[116px] sm:w-[92px] shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.1)] transition hover:text-ink hover:shadow-[inset_0_0_0_1.5px_rgba(0,0,0,.25)]">
-              {busy ? <Spinner /> : <span className="text-center text-[11.5px] font-medium sm:text-[12px]"><span className="mx-auto mb-1 grid h-7 w-7 place-items-center rounded-full bg-black/[.05] text-[16px] leading-none text-ink">+</span>Add photo</span>}
+              {busy ? <Spinner /> : <span className="text-center text-[11.5px] font-medium sm:text-[12px]"><span className="mx-auto mb-1 grid h-7 w-7 place-items-center rounded-full bg-black/[.05] text-[16px] leading-none text-ink">+</span>{6 - photos.length > 1 ? "Add photos" : "Add photo"}</span>}
             </button>
           )} />
         )}
       </div>
+      {note && <p role="status" className="mt-2 px-1 text-[12.5px] font-medium text-[#0a7a47]">{note}</p>}
       {open && <ItemDetails key={open.id} item={open} currency={currency} onDone={() => setEditing(null)} />}
       {!open && photos.length > 0 && <p className="mt-2 px-1 text-[12px] text-faint">Tap a photo to add its name and price.</p>}
     </section>

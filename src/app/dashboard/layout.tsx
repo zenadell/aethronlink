@@ -26,6 +26,7 @@ import { stopViewing } from "../admin/actions";
 import { Avatar } from "@/components/avatar";
 import { AssistantDock } from "@/components/assistant/dock";
 import { NoticeSheet } from "@/components/notice-sheet";
+import { bannerNudge } from "@/lib/banner-nudge";
 import { WelcomeGuide } from "@/components/welcome-guide";
 import { ProgressNudge } from "@/components/progress-nudge";
 import { CommunityPopup } from "@/components/community-popup";
@@ -92,6 +93,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const main = links[0];
   // Smart helper (Admin → Features): notices when a seller is stuck and walks them through.
   const smart = !viewing && (isAdmin || fs.smartHelp);
+  if (main && !viewing && (isAdmin || fs.banner)) await bannerNudge(uid, main.id);
   // Second round: what needs the answers above (the two checks in the first round can also leave a notice).
   const [notice, rules, celebrate, progressFound, community, menuLogo, helpCtx] = await Promise.all([
     // A message from the Knotfy team (e.g. "You've been upgraded to Pro"), shown once.
