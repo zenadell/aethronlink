@@ -55,6 +55,8 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
   const [country, setCountry] = useState(defaultCountry);
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("");
+  const [isTrade, setIsTrade] = useState(false);
+  const [tradeName, setTradeName] = useState("");
   const [customType, setCustomType] = useState("");
   const [city, setCity] = useState("");
   const [about, setAbout] = useState("");
@@ -120,6 +122,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
     const fd = new FormData();
     fd.set("title", title.trim()); fd.set("slug", slug); fd.set("country", country); fd.set("primaryPhone", phone);
     fd.set("message", ""); fd.set("category", category); fd.set("categoryLabel", customType); fd.set("city", city); fd.set("bio", bio);
+    if (isTrade) fd.set("trade", JSON.stringify({ on: true, trade: tradeName.trim() }));
     const r = await createGuided(fd).catch(() => ({ error: "We couldn't reach Knotfy. Check your connection and try again." } as Awaited<ReturnType<typeof createGuided>>));
     if (!r.linkId) {
       setError(r.error ?? "Something went wrong.");
@@ -144,7 +147,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
 
   const canNext = step === "name" ? title.trim().length >= 2 && slug.length >= 3 && slugOk?.ok === true
     : step === "phone" ? !!phoneOk
-    : step === "about" ? !!category && (category !== "other" || customType.trim().length >= 2)
+    : step === "about" ? (isTrade ? tradeName.trim().length >= 2 : !!category && (category !== "other" || customType.trim().length >= 2))
     : step === "products" ? !reading && !thinking
     : true;
   const next = () => { setError(null); if (step === "products") void finish(); else setStep(STEPS[idx + 1]); };
@@ -210,6 +213,20 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
         <section className="mt-6">
           <h1 className={h1}>About your business</h1>
           <p className="mt-2 text-[15px] text-black/55">So we can describe you well and show you in the right place.</p>
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-[18px] bg-black/[.05] p-1">
+            {([[false, "I sell products", "Bags, clothes, food…"], [true, "I offer a trade or service", "Builder, plumber, painter…"]] as const).map(([v, t, sub]) => (
+              <button key={String(v)} type="button" aria-pressed={isTrade === v} onClick={() => { setIsTrade(v); if (v) setCategory("services"); else if (category === "services") setCategory(""); }}
+                className={`rounded-[14px] px-3 py-2.5 text-left transition ${isTrade === v ? "bg-white shadow-[0_1px_3px_rgba(0,0,0,.12)]" : "text-black/55"}`}>
+                <span className="block text-[13.5px] font-semibold text-ink">{t}</span>
+                <span className="block text-[11.5px] text-black/50">{sub}</span>
+              </button>
+            ))}
+          </div>
+          {isTrade ? (<>
+            <p className={label}>What&apos;s your trade?</p>
+            <input value={tradeName} onChange={(e) => setTradeName(e.target.value)} maxLength={40} placeholder="e.g. Builder, Plumber, Electrician" className={`${field} mt-2 h-12 text-[15.5px]`} />
+            <p className="mt-2 text-[12.5px] text-black/50">Your page will show your projects, experience and a Request a quote button. You can add the rest later in Profile.</p>
+          </>) : (<>
           <p className={label}>What do you sell?</p>
           <div role="radiogroup" aria-label="What you sell" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CATEGORIES.map((c) => {
@@ -228,6 +245,7 @@ export function GuidedSetup({ initialSlug, defaultCountry, currency, firstName }
           {category === "other" && (
             <input autoFocus value={customType} onChange={(e) => setCustomType(e.target.value)} maxLength={40} placeholder="What kind of business? e.g. Software developer" className={`${field} mt-3 h-12 text-[15.5px]`} />
           )}
+          </>)}
           <p className={label}>Where are you based?</p>
           <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="e.g. Lekki, Lagos" className={`${field} mt-2 h-12 text-[15.5px]`} />
           <p className={label}>In a few words, what do you sell? <span className="font-normal text-black/35">(optional)</span></p>

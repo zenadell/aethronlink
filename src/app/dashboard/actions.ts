@@ -108,6 +108,9 @@ async function createLinkCore(fd: FormData): Promise<FormState & { next?: string
   return { next, linkId: link.id };
 }
 
+/** Guided setup sends trade mode as JSON; turn it into the form fields tradeFromForm reads. */
+function tradeForm(raw: string) { const f = new FormData(); try { const j = JSON.parse(raw); f.set("tradeOn", j.on ? "1" : "0"); f.set("tradeName", String(j.trade ?? "")); } catch {} return f; }
+
 /** Guided setup (one question at a time): creates the page with the same rules, then saves city and description. */
 export async function createGuided(fd: FormData): Promise<{ error?: string; field?: "name" | "phone"; next?: string; linkId?: string }> {
   const r = await createLinkCore(fd);
@@ -118,7 +121,7 @@ export async function createGuided(fd: FormData): Promise<{ error?: string; fiel
   const city = String(fd.get("city") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const bio = String(fd.get("bio") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   const categoryLabel = String(fd.get("category") ?? "") === "other" ? String(fd.get("categoryLabel") ?? "").replace(/\s+/g, " ").trim().slice(0, 40) : "";
-  await db.link.update({ where: { id: r.linkId }, data: { ...(city ? { city } : {}), ...(bio ? { bio } : {}), ...(categoryLabel ? { categoryLabel } : {}) } }).catch(() => null);
+  await db.link.update({ where: { id: r.linkId }, data: { ...(city ? { city } : {}), ...(bio ? { bio } : {}), ...(categoryLabel ? { categoryLabel } : {}), ...(fd.get("trade") ? { trade: tradeFromForm(tradeForm(String(fd.get("trade")))) } : {}) } }).catch(() => null);
   return { next: r.next, linkId: r.linkId };
 }
 
