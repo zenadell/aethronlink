@@ -153,9 +153,30 @@ model LinkPhoto {
   price     Int?     // minor units of the seller's currency (kobo, cents)
   bigPrice  Float?   // minor units when too big for `price` (houses, land: ₦50m+); read with priceOf()
   place     String   @default("") // where it is or was done (a project's town, a listing's area)
+  story     String   @default("") // a project's few lines: what was done, for whom (album page)
+  took      String   @default("") // how long the job took, e.g. "6 weeks" (album page)
   createdAt DateTime @default(now())
+  album     AlbumMedia[]
 
   @@index([linkId, kind])
+}
+
+/// A project's album (trades first, then listings and products): more photos, one video, before/after and the
+/// Site Diary. It hangs off a page photo (LinkPhoto kind "photo"), whose own picture stays the cover.
+model AlbumMedia {
+  id        String    @id @default(cuid())
+  photoId   String
+  photo     LinkPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  kind      String    // photo | video | before | after
+  data      Bytes     // JPEG, or the small MP4/WebM made in the browser (lib/banner-clip.ts)
+  poster    Bytes?    // a video's first frame
+  caption   String    @default("")
+  day       String    @default("") // the date of this stage, YYYY-MM-DD (Site Diary); empty = no date
+  watched   Boolean   @default(false) // a video the AI has watched in full (lib/clip-check.ts)
+  position  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([photoId, position])
 }
 
 model Channel {

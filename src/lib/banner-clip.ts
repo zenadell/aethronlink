@@ -50,11 +50,15 @@ export type Clip = { video: Blob; poster: string; frames: string[]; light: boole
  * Makes the clip from `start`, smaller and smaller until it fits. Each try takes at most as long as the clip itself;
  * `onProgress` (0 to 1) keeps the seller company and never runs backwards.
  */
-export async function makeClip(url: string, seconds: number, start: number, onProgress: (p: number) => void): Promise<Clip> {
+/** Banner clips loop silently (8 s, 3 MB). Project videos play once and may run longer: `{ max: 20, bytes: 5 MB, loop: false }`. */
+export type ClipOpts = { max?: number; bytes?: number; loop?: boolean };
+
+export async function makeClip(url: string, seconds: number, start: number, onProgress: (p: number) => void, opts: ClipOpts = {}): Promise<Clip> {
+  const o = { max: opts.max ?? CLIP_SECONDS, bytes: opts.bytes ?? CLIP_BYTES, loop: opts.loop ?? true };
   let shown = 0;
   for (let i = 0; i < TRIES.length;) {
     const from = shown;
-    const made = await attempt(url, seconds, start, TRIES[i], (p) => { shown = Math.max(shown, from + (0.99 - from) * p); onProgress(shown); });
+    const made = await attempt(url, seconds, start, { ...TRIES[i], seconds: Math.round((TRIES[i].seconds * o.max) / CLIP_SECONDS) }, o, (p) => { shown = Math.max(shown, from + (0.99 - from) * p); onProgress(shown); });
     if (typeof made !== "number") { onProgress(1); return made; }
     i += made > 2 ? 2 : 1; // far too big: skip a step, so the seller waits less
   }
@@ -62,11 +66,12 @@ export async function makeClip(url: string, seconds: number, start: number, onPr
 }
 
 /** One try. When it came out (or is clearly going to come out) too big: how many times too big. */
-async function attempt(url: string, seconds: number, start: number, size: (typeof TRIES)[number], onProgress: (p: number) => void): Promise<Clip | number> {
+async function attempt(url: string, seconds: number, start: number, size: (typeof TRIES)[number], o: Required<ClipOpts>, onProgress: (p: number) => void): Promise<Clip | number> {
   const type = typeof MediaRecorder === "undefined" ? undefined : TYPES.find((t) => MediaRecorder.isTypeSupported(t));
   if (!type || !HTMLCanvasElement.prototype.captureStream) throw new ClipError("This browser can't prepare videos. Try Chrome or Safari.");
-  const take = Math.min(seconds - start, size.seconds + FADE);
-  const fade = Math.min(FADE, take / 4), out = take - fade;
+  const take = Math.min(seconds - start, size.seconds + (o.loop ? FADE : 0));
+  const fade = o.loop ? Math.min(FADE, take / 4) : 0, out = take - fade;
+  const LIMIT = o.bytes;
 
   // Browsers only decode videos that are really on the page, so both sit there, too small to notice.
   const holder = document.createElement("div");
@@ -86,7 +91,7 @@ async function attempt(url: string, seconds: number, start: number, size: (typeo
   const onHide = () => { if (document.hidden) hidden.on(); };
   document.addEventListener("visibilitychange", onHide);
   try {
-    const [a, b] = [await open(start), await open(start + out)]; // the clip itself, and its own ending to dissolve from
+    const a = await open(start), b = o.loop ? await open(start + out) : a; // the clip itself, and (for a loop) its own ending to dissolve from
     const w = a.videoWidth, h = a.videoHeight;
     const k = Math.min(1, size.side / Math.min(w, h), (size.side * 16) / 9 / Math.max(w, h));
     const c = document.createElement("canvas");
@@ -114,7 +119,7 @@ async function attempt(url: string, seconds: number, start: number, size: (typeo
     rec = new MediaRecorder(c.captureStream(FPS), { mimeType: type, videoBitsPerSecond: size.rate });
     rec.ondataavailable = (e) => { if (e.data.size) { parts.push(e.data); bytes += e.data.size; } };
     const stopped = new Promise<void>((ok) => { rec!.onstop = () => ok(); });
-    await Promise.all([a.play(), b.play()]);
+    await Promise.all(o.loop ? [a.play(), b.play()] : [a.play()]);
     rec.start(500);
     const over = await new Promise<number>((ok, no) => {
       hidden.on = () => no(new ClipError("Keep this page open while your video is being prepared, then try again."));
@@ -127,11 +132,11 @@ async function attempt(url: string, seconds: number, start: number, size: (typeo
         if (!due && t < out && !a.ended) { raf = requestAnimationFrame(step); return; }
         drawn = performance.now();
         draw(a, 1);
-        if (t < fade && !b.ended) draw(b, 1 - ease(Math.max(0, t) / fade)); else if (!b.paused) b.pause();
+        if (o.loop) { if (t < fade && !b.ended) draw(b, 1 - ease(Math.max(0, t) / fade)); else if (!b.paused) b.pause(); }
         onProgress(Math.min(1, Math.max(0, t / out)));
         if (frames.length < 5 && t >= (out * (frames.length + 0.5)) / 5) snap();
-        const heading = ((bytes / Math.max(t, 0.5)) * out) / CLIP_BYTES;
-        if (bytes > CLIP_BYTES || (t > 1.5 && t < out - 1 && heading > 1.35)) return ok(Math.max(1.01, heading)); // no need to wait for the end
+        const heading = ((bytes / Math.max(t, 0.5)) * out) / LIMIT;
+        if (bytes > LIMIT || (t > 1.5 && t < out - 1 && heading > 1.35)) return ok(Math.max(1.01, heading)); // no need to wait for the end
         if (t >= out || a.ended) ok(0); else raf = requestAnimationFrame(step);
       };
       step();
@@ -141,7 +146,7 @@ async function attempt(url: string, seconds: number, start: number, size: (typeo
     if (over) return over;
     const video = new Blob(parts, { type: type.split(";")[0] });
     if (!video.size) throw new ClipError("Your video couldn't be prepared. Try again, or pick another one.");
-    if (video.size > CLIP_BYTES) return video.size / CLIP_BYTES;
+    if (video.size > LIMIT) return video.size / LIMIT;
     if (!frames.length) snap();
     return { video, poster, frames, light };
   } catch (e) {

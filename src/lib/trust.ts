@@ -27,7 +27,7 @@ export async function getTrustPage(slug: string) {
     db.sale.count({ where: { linkId: link.id, createdAt: { gte: since90 } } }),
     db.handoff.count({ where: { linkId: link.id, isBot: false, occurredAt: { gte: since30 } } }),
     db.link.count({ where: { id: link.id, previewImage: { not: null } } }),
-    db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true, name: true, price: true, bigPrice: true, place: true }, orderBy: { position: "asc" } }),
+    db.linkPhoto.findMany({ where: { linkId: link.id }, select: { id: true, kind: true, name: true, price: true, bigPrice: true, place: true, story: true, took: true, _count: { select: { album: true } } }, orderBy: { position: "asc" } }),
   ]);
-  return { link, sales90, chats30, hasImage: img > 0, logo: photos.find((p) => p.kind === "logo")?.id ?? null, banner: photos.find((p) => p.kind === "banner")?.id ?? null, bannerVideo: photos.find((p) => p.kind === "bannervideo")?.id ?? null, photos: photos.filter((p) => p.kind === "photo").map((p) => p.id), items: photos.filter((p) => p.kind === "photo").map(({ id, name, price, bigPrice, place }) => ({ id, name, price: price ?? bigPrice, place })) };
+  return { link, sales90, chats30, hasImage: img > 0, logo: photos.find((p) => p.kind === "logo")?.id ?? null, banner: photos.find((p) => p.kind === "banner")?.id ?? null, bannerVideo: photos.find((p) => p.kind === "bannervideo")?.id ?? null, photos: photos.filter((p) => p.kind === "photo").map((p) => p.id), items: photos.filter((p) => p.kind === "photo").map(({ id, name, price, bigPrice, place, story, took, _count }) => ({ id, name, price: price ?? bigPrice, place, story, took, album: _count.album > 0 || !!story })) };
 }

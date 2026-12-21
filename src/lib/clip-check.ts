@@ -106,3 +106,25 @@ export async function watchClip(videoId: string, photoId: string) {
     revalidatePath(`/p/${slug}`);
   } catch (e) { log("banner", "warn", `Banner video on /p/${slug} wasn't watched in full yet. It will be tried again.`, { error: errInfo(e) }); }
 }
+
+/** The same full look for a project album's video (Profile → Photos → Album). */
+export async function watchAlbumClip(mediaId: string) {
+  const row = await db.albumMedia.findUnique({ where: { id: mediaId }, select: { data: true, poster: true, photo: { select: { link: { select: { slug: true, userId: true } } } } } });
+  if (!row?.poster) return; // already replaced
+  const { slug, userId } = row.photo.link;
+  try {
+    const r = await watch(row.data, row.data[0] === 0x1a ? "video/webm" : "video/mp4", Buffer.from(row.poster));
+    if (!r.block) { await db.albumMedia.updateMany({ where: { id: mediaId }, data: { watched: true } }); return; }
+    await db.albumMedia.deleteMany({ where: { id: mediaId } });
+    log("banner", "warn", `Album video taken down on /p/${slug}: ${r.kind}`, { why: r.why });
+    await db.userNotice.create({ data: { userId, title: "We removed a project video", body: message(r.kind), ctaLabel: "Choose another", ctaHref: "/dashboard/profile#photos" } }).catch(() => null);
+    revalidatePath(`/p/${slug}`, "layout");
+  } catch (e) { log("banner", "warn", `Album video on /p/${slug} wasn't watched in full yet. It will be tried again.`, { error: errInfo(e) }); }
+}
+
+/** The daily job, for album videos. */
+export async function watchMissedAlbum(take = 5) {
+  const rows = await db.albumMedia.findMany({ where: { kind: "video", watched: false }, orderBy: { createdAt: "asc" }, take, select: { id: true } });
+  for (const r of rows) await watchAlbumClip(r.id);
+  return rows.length;
+}

@@ -87,6 +87,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
   if (!t) notFound();
   const { sales90, chats30, logo, photos, items, banner, bannerVideo } = t;
   const productPages = googleProducts(t.link.user);
+  const albumsLive = t.link.user.role === "admin" || (await featureOn("albums")) || (await viewerIsAdmin()); // project album pages (Knotfy's own pages and admins always, to test)
   const itemOf = (id: string) => items.find((x) => x.id === id);
   // Unsaved edits from the seller's own dashboard preview. Only the signed-in owner ever sees a draft.
   const draft = sp.draft ? await readDraft(sp.draft, t.link.userId) : null;
@@ -263,7 +264,7 @@ export default async function ProfilePage({ params, searchParams }: P) {
       <section key="gallery" className="mt-5">
         <h2 className={`px-1 ${label}`}>{tr.on ? "Projects" : prop ? "Listings" : stay ? "Rooms and apartments" : `From ${link.title}`}</h2>
         <PhotoGallery seller={link.title} logo={logo ? `/api/photo/${logo}` : null} cta={mainCta} ctaHref={mainHref} chatHref={chatHref}
-          photos={photos.map((id) => { const it = itemOf(id); return { id, name: [it?.name, it?.place].filter(Boolean).join(" · ") || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: productPages && it?.name ? `/p/${link.slug}/item/${id}` : null }; })} />
+          photos={photos.map((id) => { const it = itemOf(id); return { id, name: [it?.name, it?.place].filter(Boolean).join(" · ") || null, price: it?.price != null ? fmtMoney(it.price, link.user.currency) : null, href: (productPages && it?.name) || (albumsLive && it?.album) ? `/p/${link.slug}/item/${id}` : null }; })} />
       </section>
     ),
     confirm: (

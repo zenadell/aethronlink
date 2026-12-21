@@ -15,7 +15,7 @@ import { Avatar } from "./avatar";
 import { StatusSheet } from "./status-sheet";
 
 /* ── Image upload: resized in the browser (logo 400px square, photos 1080px long side) ── */
-async function toJpeg(file: File, kind: "logo" | "photo") {
+export async function toJpeg(file: File, kind: "logo" | "photo") {
   const url = URL.createObjectURL(file);
   try {
     const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -135,7 +135,7 @@ export function ProfileHeader({ linkId, title, subtitle, logo, cover, previewHre
 type Item = { id: string; name: string; price: number | null; place?: string };
 
 /** Name and price for one product photo. */
-function ItemDetails({ item, currency, onDone }: { item: Item; currency: string; onDone: () => void }) {
+function ItemDetails({ item, currency, onDone, album }: { item: Item; currency: string; onDone: () => void; album?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updatePhotoDetails, undefined);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   return (
@@ -154,6 +154,11 @@ function ItemDetails({ item, currency, onDone }: { item: Item; currency: string;
         </div>
       </div>
       {state?.error && <p className="mt-2 text-[12.5px] text-red-600">{state.error}</p>}
+      {album && (
+        <Link href={`/dashboard/album/${item.id}`} className="mt-3 flex items-center justify-between rounded-[12px] bg-black/[.04] px-3 py-2.5 text-[13.5px] font-medium text-ink transition hover:bg-black/[.07]">
+          <span>Album: more photos, a video, before and after</span><span aria-hidden>→</span>
+        </Link>
+      )}
       <div className="mt-3 flex items-center justify-between gap-2">
         <p className="text-[11.5px] leading-snug text-faint">Named products can show on Google on the Business plan.</p>
         <div className="flex shrink-0 gap-2">
@@ -165,7 +170,7 @@ function ItemDetails({ item, currency, onDone }: { item: Item; currency: string;
   );
 }
 
-export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover = true }: { linkId: string; photos: string[]; items?: Item[]; currency?: string; cover?: boolean }) {
+export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover = true, albums = false }: { linkId: string; photos: string[]; items?: Item[]; currency?: string; cover?: boolean; albums?: boolean }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const info = (id: string) => items.find((x) => x.id === id);
@@ -176,6 +181,12 @@ export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover
         <h2 className="text-[13px] font-medium text-muted">Photos</h2>
         <span className="text-[12px] text-faint">{photos.length} of 6{cover ? " · first one is your cover" : ""}</span>
       </div>
+      {albums && photos.length > 0 && (
+        <p className="mb-2 rounded-[12px] bg-[#0a9f5c]/[.08] px-3 py-2 text-[12.5px] leading-snug text-ink-2">
+          <span className="mr-1.5 inline-block rounded-full bg-[#0a9f5c] px-1.5 py-px align-[1px] text-[10px] font-semibold uppercase tracking-wide text-white">New</span>
+          Tap a photo, then <b className="font-semibold text-ink">Album</b>, to add more photos, a video, before and after, and dates.
+        </p>
+      )}
       {/* A grid that always fits the screen: no half-hidden tiles or sideways scrolling on phones. */}
       <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
         {photos.map((id, i) => (
@@ -202,7 +213,7 @@ export function PhotoStrip({ linkId, photos, items = [], currency = "NGN", cover
         )}
       </div>
       {note && <p role="status" className="mt-2 px-1 text-[12.5px] font-medium text-[#0a7a47]">{note}</p>}
-      {open && <ItemDetails key={open.id} item={open} currency={currency} onDone={() => setEditing(null)} />}
+      {open && <ItemDetails key={open.id} item={open} currency={currency} album={albums} onDone={() => setEditing(null)} />}
       {!open && photos.length > 0 && <p className="mt-2 px-1 text-[12px] text-faint">Tap a photo to add its name and price.</p>}
     </section>
   );
